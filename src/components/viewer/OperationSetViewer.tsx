@@ -447,6 +447,8 @@ function finalizeAggregatedOperators(operatorsByName: Map<string, MutableAggrega
 export function aggregateOperationSetOperators(operations: readonly Operation[]): {
   operators: AggregatedOperator[]
   groups: AggregatedOperatorGroup[]
+  /** 组名 → 在作业集中的出现次数（每个作业的每个干员组各计一次），用于判断组名是否唯一 */
+  groupNameCounts: Map<string, number>
 } {
   const operatorsByName = new Map<string, MutableAggregatedOperator>()
   // 以排序后的干员名清单为指纹：仅清单完全一致的干员组（跨作业、组名可不同）才允许合并，
@@ -492,27 +494,52 @@ export function aggregateOperationSetOperators(operations: readonly Operation[])
     }
   }
 
-  return {
-    operators: finalizeAggregatedOperators(operatorsByName),
-    groups: Array.from(groupsByFingerprint, ([key, { titleSegments, operatorsByName }]) => ({
+  const groups: AggregatedOperatorGroup[] = Array.from(
+    groupsByFingerprint,
+    ([key, { titleSegments, operatorsByName }]) => ({
       key,
       titleSegments,
       operators: finalizeAggregatedOperators(operatorsByName),
-    })),
+    }),
+  )
+
+  const groupNameCounts = new Map<string, number>()
+  for (const { titleSegments } of groups) {
+    for (const { groupName } of titleSegments) {
+      groupNameCounts.set(groupName, (groupNameCounts.get(groupName) ?? 0) + 1)
+    }
+  }
+
+  return {
+    operators: finalizeAggregatedOperators(operatorsByName),
+    groups,
+    groupNameCounts,
   }
 }
 
-/** 同名簇：组名只写一次，各来源作业标题依次排列，如「奶【SR-5】【SR-7】」；
- * 异名簇：每段「组名【作业标题】」以管道符分隔，如「奶【SR-5】 | 治疗【SR-6】」 */
+/** 同名干员组只写一次组名，各来源作业标题依次排列，如「奶【SR-5】【SR-7】」；
+ * 组名在作业集内唯一时不追加作业标题——名字本身已足以标识该组，标题是冗余信息；
+ * 不同组名之间以管道符分隔，如「奶【SR-5】 | 治疗【SR-6】」 */
 export function formatAggregatedOperatorGroupTitle(
   titleSegments: readonly AggregatedOperatorGroupTitleSegment[],
+  groupNameCounts: ReadonlyMap<string, number>,
 ): string {
-  const groupNames = new Set(titleSegments.map(({ groupName }) => groupName))
-  if (groupNames.size === 1) {
-    const titles = titleSegments.map(({ operationTitle }) => `【${operationTitle}】`).join('')
-    return `${titleSegments[0].groupName}${titles}`
+  // 先按组名归并，同名跨作业的多个标题集中到一处，并保持组名首次出现的顺序
+  const operationTitlesByGroupName = new Map<string, string[]>()
+  for (const { groupName, operationTitle } of titleSegments) {
+    const operationTitles = operationTitlesByGroupName.get(groupName) ?? []
+    if (!operationTitles.includes(operationTitle)) {
+      operationTitles.push(operationTitle)
+    }
+    operationTitlesByGroupName.set(groupName, operationTitles)
   }
-  return titleSegments.map(({ groupName, operationTitle }) => `${groupName}【${operationTitle}】`).join(' | ')
+
+  return Array.from(operationTitlesByGroupName, ([groupName, operationTitles]) => {
+    if (groupNameCounts.get(groupName) === 1) {
+      return groupName
+    }
+    return `${groupName}${operationTitles.map((operationTitle) => `【${operationTitle}】`).join('')}`
+  }).join(' | ')
 }
 
 function OperationSetViewerOperators({
@@ -523,7 +550,7 @@ function OperationSetViewerOperators({
   operations: Operation[]
 }) {
   const t = useTranslation()
-  const { operators, groups } = aggregateOperationSetOperators(operations)
+  const { operators, groups, groupNameCounts } = aggregateOperationSetOperators(operations)
   const expectedOperationIds = new Set(operationSet.copilotIds)
   const loadedOperationIds = new Set(operations.map((operation) => operation.id))
   const missingOperationCount = Array.from(expectedOperationIds).filter((id) => !loadedOperationIds.has(id)).length
@@ -555,7 +582,9 @@ function OperationSetViewerOperators({
         <div className="flex flex-wrap gap-4 mt-4">
           {groups.map((group) => (
             <Card elevation={Elevation.ONE} className="!p-2 flex flex-col items-center" key={group.key}>
-              <H6 className="mb-3 text-gray-800">{formatAggregatedOperatorGroupTitle(group.titleSegments)}</H6>
+              <H6 className="mb-3 text-gray-800">
+                {formatAggregatedOperatorGroupTitle(group.titleSegments, groupNameCounts)}
+              </H6>
               <div className="flex flex-wrap px-2 gap-6">
                 {group.operators.map(({ operator, skills, modules }) => (
                   <OperatorCard key={operator.name} operator={operator} skills={skills} modules={modules} />
