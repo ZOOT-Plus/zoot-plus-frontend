@@ -447,8 +447,11 @@ function finalizeAggregatedOperators(operatorsByName: Map<string, MutableAggrega
 export function aggregateOperationSetOperators(operations: readonly Operation[]): {
   operators: AggregatedOperator[]
   groups: AggregatedOperatorGroup[]
-  /** 组名 → 在作业集中的出现次数（每个作业的每个干员组各计一次），用于判断组名是否唯一 */
-  groupNameCounts: Map<string, number>
+  /**
+   * 组名 → 使用该组名的不同干员组数量（按清单指纹区分，同一卡片内同名只计一次）。
+   * 大于 1 表示不同作业中存在重名干员组，需要作业标题辅助区分
+   */
+  groupNameFingerprintCounts: Map<string, number>
 } {
   const operatorsByName = new Map<string, MutableAggregatedOperator>()
   // 以排序后的干员名清单为指纹：仅清单完全一致的干员组（跨作业、组名可不同）才允许合并，
@@ -503,26 +506,27 @@ export function aggregateOperationSetOperators(operations: readonly Operation[])
     }),
   )
 
-  const groupNameCounts = new Map<string, number>()
+  const groupNameFingerprintCounts = new Map<string, number>()
   for (const { titleSegments } of groups) {
-    for (const { groupName } of titleSegments) {
-      groupNameCounts.set(groupName, (groupNameCounts.get(groupName) ?? 0) + 1)
+    // 一张卡片对应一个清单指纹；同一卡片内的同名标题段来自同一个干员组，只计一次
+    for (const groupName of new Set(titleSegments.map(({ groupName }) => groupName))) {
+      groupNameFingerprintCounts.set(groupName, (groupNameFingerprintCounts.get(groupName) ?? 0) + 1)
     }
   }
 
   return {
     operators: finalizeAggregatedOperators(operatorsByName),
     groups,
-    groupNameCounts,
+    groupNameFingerprintCounts,
   }
 }
 
-/** 同名干员组只写一次组名，各来源作业标题依次排列，如「奶【SR-5】【SR-7】」；
- * 组名在作业集内唯一时不追加作业标题——名字本身已足以标识该组，标题是冗余信息；
- * 不同组名之间以管道符分隔，如「奶【SR-5】 | 治疗【SR-6】」 */
+/** 组名后追加的【作业标题】只用于区分不同作业中的重名干员组（清单不同、各自成卡片）：
+ * 组名只被一个干员组使用时省略标题；同名干员组跨作业复用同一清单时组名只写一次；
+ * 一张卡片聚合多个不同组名时以管道符分隔，如「奶 | 治疗【SR-6】」 */
 export function formatAggregatedOperatorGroupTitle(
   titleSegments: readonly AggregatedOperatorGroupTitleSegment[],
-  groupNameCounts: ReadonlyMap<string, number>,
+  groupNameFingerprintCounts: ReadonlyMap<string, number>,
 ): string {
   // 先按组名归并，同名跨作业的多个标题集中到一处，并保持组名首次出现的顺序
   const operationTitlesByGroupName = new Map<string, string[]>()
@@ -535,7 +539,7 @@ export function formatAggregatedOperatorGroupTitle(
   }
 
   return Array.from(operationTitlesByGroupName, ([groupName, operationTitles]) => {
-    if (groupNameCounts.get(groupName) === 1) {
+    if (groupNameFingerprintCounts.get(groupName) === 1) {
       return groupName
     }
     return `${groupName}${operationTitles.map((operationTitle) => `【${operationTitle}】`).join('')}`
@@ -550,7 +554,7 @@ function OperationSetViewerOperators({
   operations: Operation[]
 }) {
   const t = useTranslation()
-  const { operators, groups, groupNameCounts } = aggregateOperationSetOperators(operations)
+  const { operators, groups, groupNameFingerprintCounts } = aggregateOperationSetOperators(operations)
   const expectedOperationIds = new Set(operationSet.copilotIds)
   const loadedOperationIds = new Set(operations.map((operation) => operation.id))
   const missingOperationCount = Array.from(expectedOperationIds).filter((id) => !loadedOperationIds.has(id)).length
@@ -583,7 +587,7 @@ function OperationSetViewerOperators({
           {groups.map((group) => (
             <Card elevation={Elevation.ONE} className="!p-2 flex flex-col items-center" key={group.key}>
               <H6 className="mb-3 text-gray-800">
-                {formatAggregatedOperatorGroupTitle(group.titleSegments, groupNameCounts)}
+                {formatAggregatedOperatorGroupTitle(group.titleSegments, groupNameFingerprintCounts)}
               </H6>
               <div className="flex flex-wrap px-2 gap-6">
                 {group.operators.map(({ operator, skills, modules }) => (
