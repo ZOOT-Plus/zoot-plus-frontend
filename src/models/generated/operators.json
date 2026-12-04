@@ -1006,6 +1006,20 @@
       ]
     },
     {
+      "id": "char_4241_renatu",
+      "prof": "MEDIC",
+      "subProf": "incantationmedic",
+      "name_en": "Renature",
+      "name": "初旬",
+      "alias": "chuxun cx 初旬",
+      "rarity": 5,
+      "alt_name": "Renature",
+      "modules": [
+        "",
+        "X"
+      ]
+    },
+    {
       "id": "char_1016_agoat2",
       "prof": "MEDIC",
       "subProf": "wandermedic",
@@ -2640,6 +2654,16 @@
       ]
     },
     {
+      "id": "token_10073_morphs_ghost",
+      "prof": "TOKEN",
+      "subProf": "notchar1",
+      "name_en": "Kalton",
+      "name": "卡尔顿",
+      "alias": "kaerdun kaerdu qiaerdun qiaerdu ked qed 卡爾頓",
+      "rarity": 0,
+      "alt_name": "Kalton"
+    },
+    {
       "id": "char_214_kafka",
       "prof": "SPECIAL",
       "subProf": "executor",
@@ -3040,6 +3064,7 @@
       "alt_name": "Lemuen",
       "modules": [
         "",
+        "X",
         "Y"
       ]
     },
@@ -3496,6 +3521,16 @@
       ]
     },
     {
+      "id": "char_4240_roland",
+      "prof": "SNIPER",
+      "subProf": "mechanizedrifleman",
+      "name_en": "Roland",
+      "name": "罗兰",
+      "alias": "luolan ll 羅蘭",
+      "rarity": 5,
+      "alt_name": "Roland"
+    },
+    {
       "id": "char_4040_rockr",
       "prof": "CASTER",
       "subProf": "funnel",
@@ -3536,6 +3571,16 @@
         "",
         "X"
       ]
+    },
+    {
+      "id": "token_10072_roland_rabbtr",
+      "prof": "TOKEN",
+      "subProf": "notchar1",
+      "name_en": "Mary Ann",
+      "name": "玛丽·安",
+      "alias": "mali·an ml·a 瑪麗·安",
+      "rarity": 0,
+      "alt_name": "Mary Ann"
     },
     {
       "id": "char_4141_marcil",
@@ -3803,6 +3848,20 @@
       "modules": [
         "",
         "Y"
+      ]
+    },
+    {
+      "id": "char_4152_morphs",
+      "prof": "CASTER",
+      "subProf": "soulcaster",
+      "name_en": "Morpheus",
+      "name": "莫菲丝",
+      "alias": "mofeisi mufeisi mfs 莫菲絲",
+      "rarity": 6,
+      "alt_name": "Morpheus",
+      "modules": [
+        "",
+        "X"
       ]
     },
     {
@@ -6469,7 +6528,8 @@
       "alt_name": "Thorns the Lodestar",
       "modules": [
         "",
-        "X"
+        "X",
+        "Y"
       ]
     },
     {
@@ -7354,6 +7414,11 @@
           "id": "skybreaker",
           "name": "裂空炮手",
           "name_en": "Skybreaker"
+        },
+        {
+          "id": "mechanizedrifleman",
+          "name": "阵地射手",
+          "name_en": "Mechanizedrifleman"
         }
       ]
     },
