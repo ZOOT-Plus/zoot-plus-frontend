@@ -114,13 +114,17 @@ const OperatorMenu: FC<{
   const edit = useEdit()
   const { addFavoriteOperator } = useFavoriteOperatorControls()
   const [favorites, setFavorites] = useAtom(editorFavOperatorsAtom)
-  const favorite = favorites.find((fav) => isSameOperatorConfig(fav, operator, true))
+  const favorite = favorites.find((fav) => isSameOperatorConfig(fav, operator))
   const roles = uniq([operator.role, ...getRolesByName(operator.name)]).filter((r): r is string => r !== undefined)
   return (
     <Menu>
       <MenuItem
         icon={favorite ? 'star-empty' : 'star'}
-        text={favorite ? t.components.editor2.OperatorItem.remove_from_favorites : t.components.editor2.OperatorItem.add_to_favorites}
+        text={
+          favorite
+            ? t.components.editor2.OperatorItem.remove_from_favorites
+            : t.components.editor2.OperatorItem.add_to_favorites
+        }
         onClick={() => {
           if (!favorite) return addFavoriteOperator(operator)
           setFavorites((prev) => prev.filter((fav) => fav !== favorite))

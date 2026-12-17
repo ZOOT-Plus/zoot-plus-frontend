@@ -177,9 +177,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
       <Dialog isOpen={confirmingFavorite} className={Classes.ALERT} onClose={() => setConfirmingFavorite(false)}>
         <div className={Classes.ALERT_BODY}>
           <Icon icon="info-sign" size={40} />
-          <div className={Classes.ALERT_CONTENTS}>
-            {t.components.editor2.GroupItem.replace_existing_favorite_group}
-          </div>
+          <div className={Classes.ALERT_CONTENTS}>{t.components.editor2.GroupItem.replace_existing_favorite_group}</div>
         </div>
         <div className={Classes.ALERT_FOOTER}>
           <Button
@@ -475,9 +473,7 @@ const isSameGroupConfig = (
   return (
     groupA.name === groupB.name &&
     operatorsA.length === operatorsB.length &&
-    operatorsA.every((operatorA) =>
-      operatorsB.some((operatorB) => isSameOperatorConfig(operatorA, operatorB, true)),
-    )
+    operatorsA.every((operatorA) => operatorsB.some((operatorB) => isSameOperatorConfig(operatorA, operatorB)))
   )
 }
 

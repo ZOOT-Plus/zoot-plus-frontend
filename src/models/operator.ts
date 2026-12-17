@@ -15,8 +15,7 @@ type NonDiscriminative<T, K extends keyof T = keyof T> = { [P in K]: T[P] }
 export type OperatorInfo = NonDiscriminative<(typeof OPERATORS)[number]>
 export type Profession = (typeof PROFESSIONS)[number]
 
-const OPERATOR_CONFIG_COMPARE_KEYS = [
-  'name',
+const OPERATOR_CONFIG_KEYS = [
   'role',
   'skill',
   'skillUsage',
@@ -28,13 +27,12 @@ const OPERATOR_CONFIG_COMPARE_KEYS = [
   'requirements.potentiality',
 ] as const
 
-export function isSameOperatorConfig(
-  operatorA: Partial<CopilotDocV1.Operator>,
-  operatorB: Partial<CopilotDocV1.Operator>,
-  deepCompare: boolean = false,
-) {
-  if (!deepCompare) return operatorA.name === operatorB.name
-  return isEqual(pick(operatorA, OPERATOR_CONFIG_COMPARE_KEYS), pick(operatorB, OPERATOR_CONFIG_COMPARE_KEYS))
+export function getOperatorConfig(operator: CopilotDocV1.Operator): CopilotDocV1.Operator {
+  return { name: operator.name, ...pick(operator, OPERATOR_CONFIG_KEYS) }
+}
+
+export function isSameOperatorConfig(a: CopilotDocV1.Operator, b: CopilotDocV1.Operator) {
+  return a.name === b.name && isEqual(getOperatorConfig(a), getOperatorConfig(b))
 }
 
 const OPERATORS_BY_ID = Object.fromEntries(OPERATORS.map((operator) => [operator.id, operator]))

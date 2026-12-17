@@ -3,6 +3,7 @@ import { FC, useCallback, useRef } from 'react'
 import { useTranslation } from '../../../../i18n/i18n'
 import { SheetContainerSkeleton } from './SheetContainerSkeleton'
 import { OperatorNoData } from './SheetNoneData'
+import { useSheet } from './SheetProvider'
 import { ProfClassificationWithFilters } from './sheetOperator/ProfClassificationWithFilters'
 import { OperatorFilterProvider, useOperatorFilterProvider } from './sheetOperator/SheetOperatorFilterProvider'
 import { SheetOperatorItem } from './sheetOperator/SheetOperatorItem'
@@ -49,9 +50,10 @@ const SheetOperator: FC<SheetOperatorProps> = () => {
 
 export const SheetOperatorContainer = (sheetOperatorProp: SheetOperatorProps) => {
   const t = useTranslation()
+  const { existedOperators, existedGroups } = useSheet()
   return (
     <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetOperator.select_operator} icon="person">
-      <OperatorFilterProvider>
+      <OperatorFilterProvider existedOperators={existedOperators} existedGroups={existedGroups}>
         <SheetOperator {...sheetOperatorProp} />
       </OperatorFilterProvider>
     </SheetContainerSkeleton>

@@ -2,10 +2,8 @@ import { useAtomValue } from 'jotai'
 import { Dispatch, FC, ReactNode, SetStateAction, createContext, useContext, useMemo, useState } from 'react'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
-import { findOperatorByName, OperatorInfo as ModelsOperator, OPERATORS } from 'models/operator'
+import { findOperatorByName, findOperatorsByIdentity, OperatorInfo as ModelsOperator, OPERATORS } from 'models/operator'
 import { favOperatorAtom } from 'store/useFavOperators'
-
-import { useSheet } from '../SheetProvider'
 
 type OperatorInfo = ModelsOperator & Partial<CopilotDocV1.Operator>
 
@@ -49,6 +47,8 @@ export const defaultPagination: PaginationFilter = {
 
 interface OperatorFilterProviderProp {
   children: ReactNode
+  existedOperators: CopilotDocV1.Operator[]
+  existedGroups: CopilotDocV1.Group[]
 }
 
 type UseState<T> = [T, Dispatch<SetStateAction<T>>]
@@ -67,7 +67,15 @@ type OperatorFilterProviderData = {
 
 const OperatorFilterContext = createContext<OperatorFilterProviderData>({} as OperatorFilterProviderData)
 
-export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({ children }) => {
+export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({
+  children,
+  existedOperators,
+  existedGroups,
+}) => {
+  const existedSheetOperators = useMemo(
+    () => [...existedOperators, ...existedGroups.flatMap(({ opers }) => opers ?? [])],
+    [existedGroups, existedOperators],
+  )
   const [paginationFilter, setPaginationFilter] = useState<PaginationFilter>(defaultPagination)
   const [profFilter, setProfFilter] = useState<ProfFilter>(defaultProfFilter)
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>(defaultRarityFilter)
@@ -78,7 +86,7 @@ export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({ childre
         usePaginationFilterState: [paginationFilter, setPaginationFilter],
         useProfFilterState: [profFilter, setProfFilter],
         useRarityFilterState: [rarityFilter, setRarityFilter],
-        operatorFiltered: useOperatorFiltered(profFilter, paginationFilter, rarityFilter),
+        operatorFiltered: useOperatorFiltered(profFilter, paginationFilter, rarityFilter, existedSheetOperators),
       }}
     >
       {children}
@@ -103,19 +111,16 @@ const useOperatorFiltered = (
   profFilter: ProfFilter,
   paginationFilter: PaginationFilter,
   rarityFilter: RarityFilter,
+  existedSheetOperators: CopilotDocV1.Operator[],
 ) => {
-  const { allOperators, favOperatorsInfo, selectedOperatorNames } = useOperatorFilterSource()
+  const { allOperators, favOperatorsInfo, selectedOperatorNames } = useOperatorFilterSource(existedSheetOperators)
 
   const filterResult = useMemo(() => {
-    const sourceOperators =
-      profFilter.selectedProf[0] === DEFAULTPROFID.FAV ? favOperatorsInfo : allOperators
+    const sourceOperators = profFilter.selectedProf[0] === DEFAULTPROFID.FAV ? favOperatorsInfo : allOperators
     const filteredOperators: OperatorInfo[] = []
 
     for (const operator of sourceOperators) {
-      if (
-        matchProfFilter(operator, profFilter, selectedOperatorNames) &&
-        matchRarityFilter(operator, rarityFilter)
-      ) {
+      if (matchProfFilter(operator, profFilter, selectedOperatorNames) && matchRarityFilter(operator, rarityFilter)) {
         filteredOperators.push(operator)
       }
     }
@@ -136,33 +141,24 @@ const useOperatorFiltered = (
   }
 }
 
-const useOperatorFilterSource = () => {
-  const { existedOperators, existedGroups } = useSheet()
+const useOperatorFilterSource = (existedSheetOperators: CopilotDocV1.Operator[]) => {
   const favOperators = useAtomValue(favOperatorAtom)
-  const existedSheetOperators = useMemo(
-    () => [...existedOperators, ...existedGroups.flatMap(({ opers }) => opers ?? [])],
-    [existedGroups, existedOperators],
-  )
+  const customizedOperatorsInfo = useMemo<OperatorInfo[]>(() => {
+    const customizedOperators = new Map<string, OperatorInfo>()
 
-  const customizedOperatorsInfo = useMemo<OperatorInfo[]>(
-    () => {
-      const customizedOperators = new Map<string, OperatorInfo>()
+    existedSheetOperators.forEach(({ name }) => {
+      if (!findOperatorByName(name)) {
+        customizedOperators.set(name, generateCustomizedOperInfo(name))
+      }
+    })
 
-      existedSheetOperators.forEach(({ name }) => {
-        if (!findOperatorByName(name)) {
-          customizedOperators.set(name, generateCustomizedOperInfo(name))
-        }
-      })
-
-      return [...customizedOperators.values()]
-    },
-    [existedSheetOperators],
-  )
+    return [...customizedOperators.values()]
+  }, [existedSheetOperators])
   const allOperators = useMemo(() => [...OPERATORS, ...customizedOperatorsInfo], [customizedOperatorsInfo])
   const favOperatorsInfo = useMemo<OperatorInfo[]>(
     () =>
       favOperators.map((operator) => ({
-        ...(findOperatorByName(operator.name) || generateCustomizedOperInfo(operator.name)),
+        ...(findOperatorsByIdentity(operator)[0] || generateCustomizedOperInfo(operator.name)),
         ...operator,
       })),
     [favOperators],
@@ -177,9 +173,7 @@ const useOperatorFilterSource = () => {
 
 const matchProfFilter = (
   operator: OperatorInfo,
-  {
-    selectedProf: [prof, subProf],
-  }: ProfFilter,
+  { selectedProf: [prof, subProf] }: ProfFilter,
   selectedOperatorNames: Set<string>,
 ) => {
   const profMatched =

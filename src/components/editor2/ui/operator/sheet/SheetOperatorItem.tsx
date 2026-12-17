@@ -1,7 +1,7 @@
 import { Button, Card, Icon, Intent } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useAtom } from 'jotai'
+import { useSetAtom } from 'jotai'
 import { FC } from 'react'
 
 import { MasteryIcon } from 'components/MasteryIcon'
@@ -18,89 +18,45 @@ import {
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
-import { useSheet } from '../../../../editor/operator/sheet/SheetProvider'
 import { editorFavOperatorsAtom } from '../../../core/models/favorite'
 
 export interface SheetOperatorItemProp {
   operator: CopilotDocV1.Operator
-  showSkillAbout?: boolean
+  fromFavorites: boolean
+  selected: boolean
+  grouped: boolean
+  onSelect: () => void
 }
 
 const skillDic = operatorSkillUsages as DetailedSelectChoice[]
 
-export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator: baseOperator, showSkillAbout = false }) => {
-  const { name } = baseOperator
+export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
+  operator,
+  fromFavorites,
+  selected,
+  grouped,
+  onSelect,
+}) => {
+  const { name, requirements } = operator
   const t = useTranslation()
-  const { existedOperators, existedGroups, submitOperatorInSheet, removeOperator } = useSheet()
-  const [favOperators, setFavOperators] = useAtom(editorFavOperatorsAtom)
-  const compareOperator = showSkillAbout
-    ? (operator: CopilotDocV1.Operator) => isSameOperatorConfig(operator, baseOperator, true)
-    : (operator: CopilotDocV1.Operator) => operator.name === name
-  const sameNameOperator = showSkillAbout
-    ? existedOperators.find(({ name: existedName }) => existedName === name) ||
-      existedGroups.flatMap(({ opers }) => opers ?? []).find(({ name: existedName }) => existedName === name)
-    : undefined
-  const sameNameOperatorInGroup = showSkillAbout
-    ? existedGroups.flatMap(({ opers }) => opers ?? []).find(({ name: existedName }) => existedName === name)
-    : undefined
-
-  const operatorNoneGroupedIndex = existedOperators.findIndex(compareOperator)
-  const operatorInGroup = existedGroups
-    .flatMap(({ opers }) => opers ?? [])
-    .find(compareOperator)
-  const selected = operatorNoneGroupedIndex !== -1
-  const grouped = !!operatorInGroup
-  const selectionLocked = grouped || !!sameNameOperatorInGroup
-  const operator = existedOperators?.[operatorNoneGroupedIndex] || operatorInGroup || baseOperator
-  const selectedInView = selected || grouped
-  const { skill, skillUsage, skillTimes, requirements: baseRequirements } = baseOperator
-  const requirements: CopilotDocV1.Requirements = {
-    ...(baseRequirements?.level !== undefined && { level: baseRequirements.level }),
-    ...(baseRequirements?.elite !== undefined && { elite: baseRequirements.elite }),
-    ...(baseRequirements?.skillLevel !== undefined && { skillLevel: baseRequirements.skillLevel }),
-    ...(baseRequirements?.module !== undefined && { module: baseRequirements.module }),
-  }
-  const operatorConfig = {
-    name,
-    ...(skill !== undefined && { skill }),
-    ...(skillUsage !== undefined && { skillUsage }),
-    ...(skillTimes !== undefined && { skillTimes }),
-    ...(Object.keys(requirements).length && { requirements }),
-  } satisfies CopilotDocV1.Operator
-  const favOperatorIndex = favOperators.findIndex((favOperator) =>
-    isSameOperatorConfig(favOperator, baseOperator, true),
-  )
-  const favorite = showSkillAbout && favOperatorIndex !== -1
+  const setFavOperators = useSetAtom(editorFavOperatorsAtom)
 
   const onOperatorSelect = () => {
-    if (selectionLocked) {
+    if (!fromFavorites && grouped) {
       AppToaster.show({
         message: t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.operator_in_group({ name }),
         intent: Intent.DANGER,
       })
       return
     }
-
-    if (selected) {
-      removeOperator(operatorNoneGroupedIndex)
-      return
-    }
-
-    let selectedOperator: CopilotDocV1.Operator = { name }
-    if (showSkillAbout) {
-      selectedOperator = operatorConfig
-      if (sameNameOperator) {
-        selectedOperator = {
-          ...operatorConfig,
-          id: (sameNameOperator as typeof sameNameOperator & { id: string }).id,
-        } as typeof baseOperator
-      }
-    }
-    submitOperatorInSheet(selectedOperator)
+    onSelect()
   }
 
   const removeFromFavorites = () => {
-    setFavOperators((prev) => prev.filter((_, index) => index !== favOperatorIndex))
+    setFavOperators((prev) => {
+      const index = prev.findIndex((fav) => isSameOperatorConfig(fav, operator))
+      return prev.filter((_, i) => i !== index)
+    })
     AppToaster.show({
       message: t.components.editor2.OperatorItem.removed_from_favorites,
       intent: 'success',
@@ -111,7 +67,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator: baseOpe
     <Card
       className={clsx(
         'flex items-center w-full h-full relative cursor-pointer flex-col !rounded-none',
-        selectedInView && 'scale-90 bg-gray-200',
+        selected && 'scale-90 bg-gray-200',
       )}
       elevation={0}
       interactive={false}
@@ -124,10 +80,16 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator: baseOpe
         )}
       >
         <div className="relative">
-          <OperatorAvatar className="!h-12 !w-12 shrink-0" name={name} size="large" sourceSize={96} />
-          <OperatorLevelBadge requirements={baseRequirements} />
+          <OperatorAvatar
+            className="!h-12 !w-12 shrink-0"
+            identity={operator}
+            name={name}
+            size="large"
+            sourceSize={96}
+          />
+          <OperatorLevelBadge requirements={requirements} />
         </div>
-        {favorite && (
+        {fromFavorites && (
           <Button
             minimal
             small
@@ -148,11 +110,13 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator: baseOpe
         >
           {useLocalizedOperatorName(name)}
         </p>
-        {showSkillAbout && <SheetOperatorSkillAbout operator={operator} />}
+        {fromFavorites && <SheetOperatorSkillAbout operator={operator} />}
         {grouped && (
           <div className={clsx('flex text-gray-500 items-center text-xs')}>
             <Icon icon="warning-sign" size={12} className="flex items-center mr-1" />
-            <p className="font-semibold">{t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.in_group}</p>
+            <p className="font-semibold">
+              {t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.in_group}
+            </p>
           </div>
         )}
       </div>
