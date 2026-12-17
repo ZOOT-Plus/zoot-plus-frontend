@@ -102,7 +102,7 @@ it('keeps previous results but only offers choices belonging to the current cata
     { scope: 'PERMANENT' as const },
     { days: 90 },
     { includeClosed: true },
-    { minOperationCount: 1 },
+    { minOperationCount: 5 },
     { category: '主题曲' },
   ]) {
     rerender({ ...initial, ...change })

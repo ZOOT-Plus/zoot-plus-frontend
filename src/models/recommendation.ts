@@ -1,3 +1,5 @@
+import { groupBy, partition } from 'lodash-es'
+
 export type RecommendationScope = 'RECENT' | 'PERMANENT' | 'HISTORY'
 
 export interface RecommendationParams {
@@ -76,9 +78,8 @@ export const coverageOptions = [
   { value: 0.8, label: 'practical' },
   { value: 0.9, label: 'extensive' },
 ] as const
-export const minOperationCounts = [1, 5, 10]
 export const defaultCoverage = 0.8
-export const defaultMinOperationCount = 5
+export const defaultMinOperationCount = 1
 
 export function recommendationParams(search: URLSearchParams): RecommendationParams {
   const rawScope = search.get('scope')
@@ -90,7 +91,9 @@ export function recommendationParams(search: URLSearchParams): RecommendationPar
     scope,
     days: dayOptions[scope].includes(days) ? days : defaultDays[scope],
     coverage: coverageOptions.some((option) => option.value === coverage) ? coverage : defaultCoverage,
-    minOperationCount: minOperationCounts.includes(minOperationCount) ? minOperationCount : defaultMinOperationCount,
+    // Keep the narrower catalogs of previously shared links.
+    minOperationCount:
+      minOperationCount === 5 || minOperationCount === 10 ? minOperationCount : defaultMinOperationCount,
     stageId: search.get('stageId')?.trim().slice(0, 200) || undefined,
     category: search.get('category')?.trim().slice(0, 200) || undefined,
     activity: search.get('activity')?.trim().slice(0, 200) || undefined,
@@ -98,4 +101,45 @@ export function recommendationParams(search: URLSearchParams): RecommendationPar
     includeAlternatives: search.get('alternatives') !== '0',
     includeUncertain: search.get('uncertain') === '1',
   }
+}
+
+export const roles = ['Pioneer', 'Warrior', 'Tank', 'Sniper', 'Caster', 'Medic', 'Support', 'Special'] as const
+export const rarities = ['6', '5', '4', '3', '2', '1']
+
+export function operatorFilters(search: URLSearchParams) {
+  const selectedRoles = search.get('role')?.split(',') ?? []
+  const rarity = search.get('rarity')
+  const selectedRarities = rarity?.split(',') ?? []
+  const stars = rarities.filter((star) => selectedRarities.includes(star))
+  return {
+    roles: roles.filter((role) => selectedRoles.includes(role)),
+    rarities: rarity === 'all' || stars.length ? stars : ['6', '5', '4'],
+  }
+}
+
+export function updateRecommendationSearch(search: URLSearchParams, key: string, value: string) {
+  const next = new URLSearchParams(search)
+  if (value) next.set(key, value)
+  else next.delete(key)
+  if (key === 'scope' && value !== recommendationParams(search).scope) {
+    for (const filter of ['days', 'category', 'activity', 'stageId', 'closed']) next.delete(filter)
+  }
+  if (key === 'category') {
+    next.delete('activity')
+    next.delete('stageId')
+  }
+  if (key === 'activity' && value !== (search.get('activity') ?? '')) next.delete('stageId')
+  return next
+}
+
+export const minBranchUsageShare = 0.005
+
+export function groupTrainingBranches(branches: TrainingBranch[]) {
+  // Parallel targets share demand and completeness, but each has its own coverage.
+  const groups = groupBy(branches, ({ target }) => `${target.skill}:${target.module ?? 'unknown'}`)
+  const [common, rare] = partition(
+    Object.entries(groups),
+    ([, targets]) => targets[0].usageShare >= minBranchUsageShare,
+  )
+  return { common, rare }
 }

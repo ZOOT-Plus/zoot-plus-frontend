@@ -73,6 +73,11 @@ beforeEach(() => {
   })
 })
 
+const pressed = (group: string) =>
+  within(screen.getByRole('group', { name: group }))
+    .getAllByRole('button', { pressed: true })
+    .map((button) => button.getAttribute('aria-label'))
+
 describe('recommendation filters', () => {
   it('restores validated URL filters and ignores unsupported values', () => {
     expect(
@@ -82,15 +87,15 @@ describe('recommendation filters', () => {
       scope: 'RECENT',
       days: 180,
       coverage: 0.8,
-      minOperationCount: 5,
+      minOperationCount: 1,
     })
   })
 
-  it('validates the minimum operation count and passes it to the server', () => {
+  it('defaults to the full catalog and lets users widen legacy links', () => {
     for (const value of ['0', '-1', '2', '6', '11', '1.5', 'bad', 'Infinity', '2147483648']) {
-      expect(recommendationParams(new URLSearchParams({ minOperationCount: value })).minOperationCount).toBe(5)
+      expect(recommendationParams(new URLSearchParams({ minOperationCount: value })).minOperationCount).toBe(1)
     }
-    expect(recommendationParams(new URLSearchParams('minOperationCount=1')).minOperationCount).toBe(1)
+    expect(recommendationParams(new URLSearchParams('minOperationCount=5')).minOperationCount).toBe(5)
     mount('/recommendations?minOperationCount=10')
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ minOperationCount: 10 }))
     fireEvent.click(screen.getByRole('button', { name: 'Use case' }))
@@ -98,24 +103,38 @@ describe('recommendation filters', () => {
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({ scope: 'PERMANENT', minOperationCount: 10 }),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Minimum operations per option' }))
-    fireEvent.click(screen.getByRole('option', { name: '1' }).querySelector('a')!)
+    fireEvent.click(screen.getByRole('button', { name: /Include events and stages with fewer than 10/ }))
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ minOperationCount: 1 }))
+    expect(screen.queryByRole('button', { name: /Include events and stages/ })).toBeNull()
   })
 
   it('keeps daily filters visible and folds optional settings without losing supported links', () => {
     mount()
     expect(screen.getByRole('button', { name: 'Use case' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Stage' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Stage category' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Training target' })).toBeNull()
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(screen.getByRole('button', { name: 'More options' }))
-    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Practical')
+    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Practical (80%)')
     expect(screen.getByRole('button', { name: 'Recent demand window' }).textContent).toBe('Last 180 days')
     cleanup()
     mount('/recommendations?days=365&coverage=0.9')
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Broad coverage')
+    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Broad coverage (90%)')
+  })
+
+  it('keeps the selected stage visible when the mobile filter drawer closes', async () => {
+    vi.stubGlobal('innerWidth', 390)
+    mount()
+    expect(screen.queryByRole('button', { name: 'Stage' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Stage' }))
+    fireEvent.click((await screen.findByRole('option', { name: /1-7/ })).querySelector('a')!)
+    fireEvent.click(screen.getByRole('button', { name: 'View results' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stage' })).toBeNull())
+    expect(screen.getByText('Current use · 1-7')).toBeTruthy()
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
   })
 
   it('normalizes unsupported presets and irrelevant permanent settings in old links', () => {
@@ -205,7 +224,7 @@ describe('recommendation filters', () => {
     expect(screen.queryByRole('option', { name: '第一章' })).toBeNull()
     expect(screen.queryByRole('combobox', { name: 'Search event or chapter names' })).toBeNull()
     expect(screen.getByRole('article', { name: 'Exusiai' })).toBeTruthy()
-    expect(activitySelect.textContent).toBe('All')
+    expect(activitySelect.textContent).toBe('Event or chapter')
     let search = new URLSearchParams(screen.getByTestId('location').textContent!)
     expect(search.get('category')).toBe('活动关卡')
     expect(search.has('activity')).toBe(false)
@@ -231,17 +250,17 @@ describe('recommendation filters', () => {
   })
 
   it.each([
-    ['role=bad', 'All', '4+ stars'],
-    ['rarity=7', 'All', '4+ stars'],
-    ['rarity=6.0', 'All', '4+ stars'],
-    ['rarity=6%0A', 'All', '4+ stars'],
-    ['role=bad&rarity=6', 'All', '6 stars'],
-    ['role=Sniper&rarity=NaN', 'Sniper', '4+ stars'],
+    ['role=bad', 'All', ['6 stars', '5 stars', '4 stars']],
+    ['rarity=7', 'All', ['6 stars', '5 stars', '4 stars']],
+    ['rarity=6.0', 'All', ['6 stars', '5 stars', '4 stars']],
+    ['rarity=6%0A', 'All', ['6 stars', '5 stars', '4 stars']],
+    ['role=bad&rarity=6', 'All', ['6 stars']],
+    ['role=Sniper&rarity=NaN', 'Sniper', ['6 stars', '5 stars', '4 stars']],
   ])('falls back for unsupported local URL filters: %s', (query, role, rarity) => {
     mount(`/recommendations?${query}`)
     expect(screen.getByRole('article', { name: 'Exusiai' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Class' }).textContent).toBe(role)
-    expect(screen.getByRole('button', { name: 'Rarity' }).textContent).toBe(rarity)
+    expect(pressed('Class')).toEqual([role])
+    expect(pressed('Rarity')).toEqual(rarity)
   })
 
   it('restores filters and updates the server query when scope changes', () => {
@@ -375,7 +394,23 @@ describe('recommendation filters', () => {
 })
 
 describe('recommendation rarity filters', () => {
-  it('labels the default and exact rarities and shows the result count once', () => {
+  it('reveals hidden name matches without clearing the query or stage filters', () => {
+    const item = data.recommendations[0]
+    const operator = { id: 'char_285_medic2', name: 'Lancet-2', role: 'Medic', rarity: 1 }
+    mock.useRecommendations.mockReturnValue({ data: { ...data, recommendations: [item, { ...item, operator }] } })
+    mount('/recommendations?stageId=s1&role=Sniper&q=Lancet')
+    expect(screen.queryByRole('article')).toBeNull()
+    expect(screen.queryByText(/widen the recent window/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all matches (1)' }))
+    expect(screen.getByRole('article').getAttribute('aria-label')).toBe('Lancet-2')
+    expect(pressed('Rarity')).toEqual(['All'])
+    expect(pressed('Class')).toEqual(['All'])
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+  })
+
+  it('combines class and rarity selections and preserves the server order', () => {
     const operators = [
       { id: 'char_120_hibisc', name: '芙蓉', role: 'Medic', rarity: 3 },
       { id: 'char_103_angel', name: '能天使', role: 'Sniper', rarity: 6 },
@@ -402,38 +437,36 @@ describe('recommendation rarity filters', () => {
       'Ptilopsis',
     ])
     expect(screen.getAllByText('3 operators')).toHaveLength(1)
-    expect(screen.getAllByText('4+ stars')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Rarity' }).textContent).toBe('4+ stars')
-
-    for (const [stars, name] of [
-      [1, 'Lancet-2'],
-      [2, 'Durin'],
-      [3, 'Hibiscus'],
-      [4, 'Gummy'],
-      [5, 'Ptilopsis'],
-      [6, 'Exusiai'],
-    ] as const) {
-      const label = stars === 1 ? '1 star' : `${stars} stars`
-      fireEvent.click(screen.getByRole('button', { name: 'Rarity' }))
-      fireEvent.click(screen.getByRole('option', { name: label }).querySelector('a')!)
-      expect(screen.getByRole('button', { name: 'Rarity' }).textContent).toBe(label)
-      expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual([name])
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Rarity' }))
-    fireEvent.click(screen.getByRole('option', { name: '4+ stars' }).querySelector('a')!)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Class' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Medic' }).querySelector('a')!)
-    expect(screen.getAllByRole('article')).toHaveLength(1)
-    expect(screen.getByRole('article', { name: 'Ptilopsis' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Rarity' }))
-    fireEvent.click(screen.getByRole('option', { name: '3 stars' }).querySelector('a')!)
-    expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(pressed('Rarity')).toEqual(['6 stars', '5 stars', '4 stars'])
+    const stars = within(screen.getByRole('group', { name: 'Rarity' }))
+    const classes = within(screen.getByRole('group', { name: 'Class' }))
+    const names = () => screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))
+    fireEvent.click(stars.getByRole('button', { name: 'All' }))
+    expect(names()).toHaveLength(6)
+    fireEvent.click(stars.getByRole('button', { name: '1 star' }))
+    expect(names()).toEqual(['Lancet-2'])
+    for (const label of ['3 stars', '4 stars', '6 stars']) fireEvent.click(stars.getByRole('button', { name: label }))
+    fireEvent.click(classes.getByRole('button', { name: 'Medic' }))
+    fireEvent.click(classes.getByRole('button', { name: 'Sniper' }))
+    expect(names()).toEqual(['Hibiscus', 'Exusiai', 'Lancet-2'])
+    fireEvent.click(stars.getByRole('button', { name: '1 star' }))
+    fireEvent.click(classes.getByRole('button', { name: 'Sniper' }))
+    expect(names()).toEqual(['Hibiscus'])
+    fireEvent.click(classes.getByRole('button', { name: 'Medic' }))
+    expect(pressed('Class')).toEqual(['All'])
+    expect(names()).toEqual(['Hibiscus', 'Exusiai', 'Gummy'])
     fireEvent.change(screen.getByLabelText('Search operators'), { target: { value: 'Hibiscus' } })
     expect(screen.getByRole('article', { name: 'Hibiscus' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Search operators'), { target: { value: 'does-not-exist' } })
     expect(screen.getByText('No recommendations match these filters')).toBeTruthy()
     expect(screen.queryByRole('article')).toBeNull()
+  })
+
+  it('restores multiple values from a link, ignoring unsupported and duplicate choices', () => {
+    mount('/recommendations?role=Sniper,Medic,bad&rarity=5,6,6,12')
+    expect(pressed('Class')).toEqual(['Sniper', 'Medic'])
+    expect(pressed('Rarity')).toEqual(['6 stars', '5 stars'])
+    expect(screen.getByRole('article', { name: 'Exusiai' })).toBeTruthy()
   })
 
   it('paginates the results and resets pagination when filters change', () => {
@@ -453,21 +486,36 @@ describe('recommendation rarity filters', () => {
     expect(screen.getAllByRole('article')).toHaveLength(30)
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
     expect(screen.getAllByRole('article')).toHaveLength(31)
-    fireEvent.click(screen.getByRole('button', { name: 'Rarity' }))
-    fireEvent.click(screen.getByRole('option', { name: '3 stars' }).querySelector('a')!)
+    fireEvent.click(screen.getByRole('button', { name: '3 stars' }))
     expect(screen.getAllByRole('article')).toHaveLength(30)
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
-    expect(screen.getAllByRole('article')).toHaveLength(31)
-    fireEvent.click(screen.getByRole('button', { name: 'Class' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Sniper' }).querySelector('a')!)
+    expect(screen.getAllByRole('article')).toHaveLength(60)
+    fireEvent.click(screen.getByRole('button', { name: 'Sniper' }))
     expect(screen.getAllByRole('article')).toHaveLength(30)
     fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
     expect(screen.getAllByRole('article')).toHaveLength(30)
-    expect(screen.getByRole('button', { name: 'Rarity' }).textContent).toBe('4+ stars')
+    expect(pressed('Rarity')).toEqual(['6 stars', '5 stars', '4 stars'])
   })
 })
 
 describe('recommendation evidence', () => {
+  it('summarizes missing requirements on the card but retains the details', async () => {
+    const item = data.recommendations[0]
+    const branches = [{ ...item.branches[0], target: { skill: 1 } }]
+    mock.useRecommendations.mockReturnValue({ data: { ...data, recommendations: [{ ...item, branches }] } })
+    mount()
+    const card = within(screen.getByRole('article'))
+    expect(card.getByText('Skill 1')).toBeTruthy()
+    expect(card.getByText('Training unspecified')).toBeTruthy()
+    expect(card.queryByText('Current use')).toBeNull()
+    fireEvent.click(card.getByRole('button'))
+    await screen.findByText('Elite phase and level unspecified')
+    expect(screen.getByText('Skill 1 · Level unspecified')).toBeTruthy()
+    expect(screen.getByText('Module unspecified')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByText('Module unspecified')).toBeNull())
+  })
+
   it('shows demand once per skill and module, with individual coverage and expandable rare branches', async () => {
     const item = data.recommendations[0]
     const branch = item.branches[0]
@@ -490,32 +538,27 @@ describe('recommendation evidence', () => {
     mount()
     expect(screen.getByText('E2 Lv.60')).toBeTruthy()
     expect(screen.getByText('4 targets')).toBeTruthy()
-    const details = screen.getByRole('article').querySelector('details')!
-    details.open = true
-    fireEvent(details, new Event('toggle'))
+    fireEvent.click(screen.getByRole('button', { name: 'Exusiai · Targets and sources' }))
     await screen.findByText('E2 Lv.15')
     expect(screen.getAllByText(/99% of demand/)).toHaveLength(1)
     expect(screen.getByText('96% branch coverage')).toBeTruthy()
-    expect(screen.getByText('Original module').closest('details')).toBe(details)
+    expect(screen.getByText('Original module').closest('details')).toBeNull()
     const rare = screen.getByText(/Skill 1 ·/).closest('details')!
-    expect(rare).not.toBe(details)
     expect(rare.open).toBe(false)
     expect(within(rare).getByText('<0.5% of demand')).toBeTruthy()
   })
 
-  it('renders sources on expansion and retains the row while searching', async () => {
+  it('lazily renders the detail drawer and retains the selected card while searching', async () => {
     mount()
-    expect(screen.getAllByText(/Module unspecified/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Module unspecified/)).toBeNull()
     expect(screen.queryByText('Source operation')).toBeNull()
     const article = screen.getByRole('article')
-    const details = article.querySelector('details')!
-    details.open = true
-    fireEvent(details, new Event('toggle'))
+    fireEvent.click(screen.getByRole('button', { name: 'Exusiai · Targets and sources' }))
     await screen.findByText('Source operation')
+    expect(screen.getByText('Module unspecified')).toBeTruthy()
     expect(screen.getByText('Source operation').closest('a')?.getAttribute('href')).toBe('/operation/123')
     fireEvent.change(screen.getByLabelText('Search operators'), { target: { value: 'Exusiai' } })
     expect(screen.getByRole('article')).toBe(article)
-    expect(details.open).toBe(true)
     expect(screen.getByText('Source operation')).toBeTruthy()
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'RECENT', days: 180 }))
     expect(screen.queryByText(/Module level/)).toBeNull()
