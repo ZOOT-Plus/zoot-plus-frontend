@@ -7,7 +7,6 @@ import { PROFESSIONS } from '../../../../../models/operator'
 import {
   DEFAULTPROFID,
   DEFAULTSUBPROFID,
-  defaultPagination,
   defaultProfFilter,
   defaultRarityFilter,
   useOperatorFilterProvider,
@@ -19,12 +18,7 @@ export const OperatorFilterSummary = () => {
   const {
     useProfFilterState: [{ selectedProf }, setProfFilter],
     useRarityFilterState: [{ selectedRarity, reverse }, setRarityFilter],
-    usePaginationFilterState: [_, setPaginationFilter],
   } = useOperatorFilterProvider()
-
-  const resetPagination = () => {
-    setPaginationFilter(defaultPagination)
-  }
 
   const getProfName = (profId: string) => {
     switch (profId) {
@@ -70,7 +64,6 @@ export const OperatorFilterSummary = () => {
           }),
           onRemove: () => {
             setProfFilter(defaultProfFilter)
-            resetPagination()
           },
         }
       : undefined,
@@ -85,7 +78,6 @@ export const OperatorFilterSummary = () => {
               ...rest,
               selectedProf: [selectedProf[0], DEFAULTSUBPROFID.ALL],
             }))
-            resetPagination()
           },
         }
       : undefined,
@@ -100,7 +92,6 @@ export const OperatorFilterSummary = () => {
           }),
           onRemove: () => {
             setRarityFilter(defaultRarityFilter)
-            resetPagination()
           },
         }
       : undefined,

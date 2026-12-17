@@ -1,13 +1,14 @@
 import { Button, PopoverNext } from '@blueprintjs/core'
 
 import { useAtomValue } from 'jotai'
+import { uniqWith } from 'lodash-es'
 import { FC, useCallback, useEffect, useRef } from 'react'
 
 import { OperatorBackToTop } from 'components/editor/operator/sheet/sheetOperator/toolBox/OperatorBackToTop'
 import { OperatorRaritySelect } from 'components/editor/operator/sheet/sheetOperator/toolBox/OperatorRaritySelect'
 
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
-import { getOperatorConfig, identityFromInfo, isSameOperatorConfig } from '../../../../../models/operator'
+import { getOperatorConfig, identityFromInfo, matchOperatorIdentity } from '../../../../../models/operator'
 import { favGroupAtom } from '../../../../../store/useFavGroups'
 import { OperatorNoData } from '../../../../editor/operator/sheet/SheetNoneData'
 import {
@@ -16,7 +17,6 @@ import {
   useOperatorFilterProvider,
 } from '../../../../editor/operator/sheet/sheetOperator/SheetOperatorFilterProvider'
 import { ShowMore } from '../../../../editor/operator/sheet/sheetOperator/ShowMore'
-import { EditorGroup, EditorOperator, findExistingOperator } from '../../../core/editor-state'
 import { FavGroupList } from './FavGroupList'
 import { OperatorFilterSummary } from './OperatorFilterSummary'
 import { ProfClassification } from './ProfClassification'
@@ -24,13 +24,15 @@ import { SheetOperatorItem } from './SheetOperatorItem'
 import { OperatorMutipleSelect } from './toolBox/OperatorMutipleSelect'
 
 interface SheetListProps {
-  opers: EditorOperator[]
-  groups: EditorGroup[]
+  getSelection: (
+    operator: CopilotDocV1.Operator,
+    fromFavorites: boolean,
+  ) => { selected: boolean; grouped: boolean; id?: string }
   submitOperators: (operators: CopilotDocV1.Operator[], fromFavorites: boolean) => void
   removeOperators: (ids: string[]) => void
 }
 
-export const SheetList: FC<SheetListProps> = ({ opers, groups, submitOperators, removeOperators }) => {
+export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, removeOperators }) => {
   const operatorScrollRef = useRef<HTMLDivElement>(null)
 
   const toTop = useCallback(
@@ -60,12 +62,11 @@ export const SheetList: FC<SheetListProps> = ({ opers, groups, submitOperators, 
   const showGroups = fromFavorites && favGroups.length > 0
   const items = operatorFilteredData.map((info) => {
     const operator = fromFavorites ? getOperatorConfig(info) : identityFromInfo(info)
-    const existing = findExistingOperator({ opers, groups }, operator)
-    const selected = !!existing && (!fromFavorites || isSameOperatorConfig(existing, operator))
-    const grouped = selected && !opers.includes(existing)
-    return { operator, selected, grouped, id: existing?.id }
+    return { operator, ...getSelection(operator, fromFavorites) }
   })
   const selectedIds = items.flatMap(({ id, grouped }) => (id && !grouped ? [id] : []))
+  // Bulk add never replaces a chosen variant; single clicks can still update it.
+  const missing = items.filter((item) => !item.id).map((item) => item.operator)
 
   return (
     <div className="flex flex-col h-full">
@@ -114,12 +115,9 @@ export const SheetList: FC<SheetListProps> = ({ opers, groups, submitOperators, 
           <OperatorMutipleSelect
             count={items.length}
             selectedCount={selectedIds.length}
-            selectAllDisabled={items.every((item) => item.selected)}
+            selectAllDisabled={!missing.length}
             onSelectAll={() =>
-              submitOperators(
-                items.map(({ operator }) => operator),
-                fromFavorites,
-              )
+              submitOperators(fromFavorites ? uniqWith(missing, matchOperatorIdentity) : missing, fromFavorites)
             }
             onDeselectAll={fromFavorites ? undefined : () => removeOperators(selectedIds)}
           />

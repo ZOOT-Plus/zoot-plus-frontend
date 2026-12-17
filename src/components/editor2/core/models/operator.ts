@@ -11,6 +11,7 @@ import {
   getDefaultRequirements,
   getLocalizedOperatorName,
   identityFromInfo,
+  matchOperatorIdentity,
 } from '../../../../models/operator'
 import { AppToaster } from '../../../Toaster'
 import { EditorOperator, editorAtoms, findExistingOperator, getEditorConfig, useEdit } from '../editor-state'
@@ -45,24 +46,25 @@ export function createOperator(
   return operator
 }
 
+export function warnDuplicateOperator({ name }: { name: string }) {
+  AppToaster.show({
+    message: i18n.components.editor2.misc.already_exists({
+      name: getLocalizedOperatorName(name, i18n.currentLanguage),
+    }),
+    intent: 'danger',
+  })
+}
+
 export function useOperatorControl() {
   const edit = useEdit()
   const addOperator = useAtomCallback(
     useCallback(
       (get, set, operator: EditorOperator, groupId?: string) => {
-        const existingOperator = findExistingOperator(
-          { opers: get(editorAtoms.operators), groups: get(editorAtoms.groups) },
-          operator,
-        )
-        if (existingOperator) {
-          AppToaster.show({
-            message: i18n.components.editor2.misc.already_exists({
-              name: getLocalizedOperatorName(operator.name, i18n.currentLanguage),
-            }),
-            intent: 'danger',
-          })
-          return
-        }
+        const opers = groupId
+          ? get(editorAtoms.groups).find((group) => group.id === groupId)?.opers
+          : get(editorAtoms.operators)
+        if (!opers) return
+        if (findExistingOperator({ opers }, operator)) return warnDuplicateOperator(operator)
         edit(() => {
           if (groupId) {
             set(editorAtoms.groups, (groups) =>
@@ -158,6 +160,12 @@ export function useOperatorDragEnd() {
           const { container: overContainer, index: overIndex } = locateOperator(over)
           if (!activeContainer || !overContainer || activeIndex === -1) return
 
+          if (
+            activeContainer !== overContainer &&
+            overContainer.opers.some((op) => matchOperatorIdentity(op, activeContainer.opers[activeIndex]))
+          ) {
+            return warnDuplicateOperator(activeContainer.opers[activeIndex])
+          }
           const activeOperator = activeContainer.opers.splice(activeIndex, 1)[0]
 
           let insertionIndex = overIndex

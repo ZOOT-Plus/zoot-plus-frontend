@@ -1,36 +1,20 @@
 import { Button, Card } from '@blueprintjs/core'
 
-import { useAtom } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { FC } from 'react'
 
-import { i18n, useTranslation } from '../../../../../i18n/i18n'
+import { useTranslation } from '../../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
-import { getOperatorConfig, useLocalizedOperatorName } from '../../../../../models/operator'
+import { useLocalizedOperatorName } from '../../../../../models/operator'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
-import { AppToaster } from '../../../../Toaster'
-import { editorAtoms, useEdit } from '../../../core/editor-state'
-import { createGroup } from '../../../core/models/group'
-import { createOperator } from '../../../core/models/operator'
-import { editorFavGroupsAtom } from '../../../core/models/favorite'
+import { editorFavGroupsAtom, useApplyFavoriteGroup, useFavoriteGroupControls } from '../../../core/models/favorite'
 import { OperatorLevelBadge, SheetOperatorSkillAbout } from './SheetOperatorItem'
 
 export const FavGroupList: FC = () => {
   const t = useTranslation()
-  const [favGroups, setFavGroups] = useAtom(editorFavGroupsAtom)
-  const edit = useEdit()
-
-  const addGroup = (group: (typeof favGroups)[number]) => {
-    edit((_, set) => {
-      const newGroup = createGroup({ name: group.name })
-      newGroup.opers = group.opers?.map((operator) => createOperator(getOperatorConfig(operator), false)) ?? []
-      set(editorAtoms.groups, (prev) => [...prev, newGroup])
-
-      return {
-        action: 'add-group',
-        desc: i18n.actions.editor2.add_group,
-      }
-    })
-  }
+  const favGroups = useAtomValue(editorFavGroupsAtom)
+  const { removeFavoriteGroup } = useFavoriteGroupControls()
+  const applyFavoriteGroup = useApplyFavoriteGroup()
 
   return (
     <section className="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700">
@@ -42,7 +26,7 @@ export const FavGroupList: FC = () => {
           <Card
             key={group.id}
             interactive
-            onClick={() => addGroup(group)}
+            onClick={() => applyFavoriteGroup(null, group, 'determine')}
             className="!p-0 relative inline-flex max-w-full w-fit flex-col overflow-hidden !rounded-none shadow-sm hover:!shadow"
           >
             <Button
@@ -53,11 +37,7 @@ export const FavGroupList: FC = () => {
               title={t.components.editor2.OperatorItem.remove_from_favorites}
               onClick={(event) => {
                 event.stopPropagation()
-                setFavGroups((prev) => prev.filter((fav) => fav.id !== group.id))
-                AppToaster.show({
-                  message: t.components.editor2.OperatorItem.removed_from_favorites,
-                  intent: 'success',
-                })
+                removeFavoriteGroup(group.id)
               }}
             />
             <div className="min-w-0 px-3 py-2 text-base font-bold italic text-slate-400">

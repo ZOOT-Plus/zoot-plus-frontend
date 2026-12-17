@@ -50,10 +50,10 @@ const SheetOperator: FC<SheetOperatorProps> = () => {
 
 export const SheetOperatorContainer = (sheetOperatorProp: SheetOperatorProps) => {
   const t = useTranslation()
-  const { existedOperators, existedGroups } = useSheet()
+  const { existedOperators } = useSheet()
   return (
     <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetOperator.select_operator} icon="person">
-      <OperatorFilterProvider existedOperators={existedOperators} existedGroups={existedGroups}>
+      <OperatorFilterProvider existedOperators={existedOperators}>
         <SheetOperator {...sheetOperatorProp} />
       </OperatorFilterProvider>
     </SheetContainerSkeleton>

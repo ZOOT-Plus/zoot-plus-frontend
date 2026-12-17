@@ -35,6 +35,19 @@ export function isSameOperatorConfig(a: CopilotDocV1.Operator, b: CopilotDocV1.O
   return a.name === b.name && isEqual(getOperatorConfig(a), getOperatorConfig(b))
 }
 
+export function isSameGroupConfig(group: CopilotDocV1.Group, favorite: CopilotDocV1.Group) {
+  const members = group.opers ?? []
+  const remaining = [...(favorite.opers ?? [])]
+  if (group.name !== favorite.name || members.length !== remaining.length) return false
+  // Legacy groups can contain duplicate members; each match can only be used once.
+  return members.every((member) => {
+    const index = remaining.findIndex((other) => isSameOperatorConfig(member, other))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+    return true
+  })
+}
+
 const OPERATORS_BY_ID = Object.fromEntries(OPERATORS.map((operator) => [operator.id, operator]))
 export function findOperatorById(id: string): OperatorInfo | undefined {
   return OPERATORS_BY_ID[id]
@@ -102,6 +115,12 @@ export function matchOperatorIdentity(a: CopilotDocV1.OperatorIdentity, b: Copil
     }
   }
   return false
+}
+
+export function findDuplicateOperator(operators: CopilotDocV1.OperatorIdentity[]) {
+  return operators.find((operator, index) =>
+    operators.some((other, i) => i < index && matchOperatorIdentity(other, operator)),
+  )
 }
 
 export function identityFromInfo(info: OperatorInfo): CopilotDocV1.OperatorIdentity {

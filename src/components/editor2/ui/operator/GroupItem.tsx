@@ -7,12 +7,10 @@ import { selectAtom, useAtomCallback } from 'jotai/utils'
 import { FC, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { i18n, useTranslation } from '../../../../i18n/i18n'
-import { CopilotDocV1 } from '../../../../models/copilot.schema'
-import { isSameOperatorConfig } from '../../../../models/operator'
+import { getLocalizedOperatorName, isSameGroupConfig } from '../../../../models/operator'
 import { FavGroup } from '../../../../store/useFavGroups'
 import { useDebouncedQuery } from '../../../../utils/useDebouncedQuery'
 import { Suggest } from '../../../Suggest'
-import { AppToaster } from '../../../Toaster'
 import { Droppable, Sortable } from '../../../dnd'
 import { BaseEditorGroup, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
 import {
@@ -21,6 +19,7 @@ import {
   useApplyFavoriteGroup,
   useFavoriteGroupControls,
 } from '../../core/models/favorite'
+import { availableGroupName } from '../../core/models/group'
 import { useOperatorControl } from '../../core/models/operator'
 import { WithId } from '../../core/reconciliation'
 import { useEntityErrors, useEntityWarnings } from '../../core/validation'
@@ -46,52 +45,25 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
       (a, b) => a.join() === b.join(),
     )
   }, [baseGroup.opersAtom])
-  const { addFavoriteGroup } = useFavoriteGroupControls()
+  const { addFavoriteGroup, removeFavoriteGroup } = useFavoriteGroupControls()
   const [active, setActive] = useActiveState(editorAtoms.activeGroupIdAtom as any, baseGroup.id)
   const operatorIds = useAtomValue(operatorIdsAtom)
   const { addOperatorById, addOperatorByName } = useOperatorControl()
   const t = useTranslation()
   const favGroups = useAtomValue(editorFavGroupsAtom)
-  const currentGroup = useMemo(() => ({ ...baseGroup, opers: groupOperators }), [baseGroup, groupOperators])
-  const isFavGroup = favGroups.some((group) => isSameGroupConfig(currentGroup, group))
+  const currentGroup = { id: baseGroup.id, name: baseGroup.name, opers: groupOperators }
+  const sameName = favGroups.filter((group) => group.name === baseGroup.name)
+  const favorite = sameName.find((group) => isSameGroupConfig(currentGroup, group))
   const [confirmingFavorite, setConfirmingFavorite] = useState(false)
 
   const actionContainerRef = useRef<HTMLDivElement>(null)
   const actionContainerInitialWidthRef = useRef(0)
 
-  const setFavorite = useAtomCallback(
-    useCallback(
-      (get, set, mode: 'determine' | 'append' | 'overwrite' | 'remove') => {
-        const baseGroupAtoms = get(editorAtoms.baseGroupAtoms)
-        const index = baseGroupAtoms.indexOf(baseGroupAtom)
-        const group = get(editorAtoms.groups)[index]
-        if (!group) {
-          return
-        }
-        const favGroups = get(editorFavGroupsAtom)
-        const isFavGroup = favGroups.some((favGroup) => isSameGroupConfig(group, favGroup))
-        if (mode === 'remove' || isFavGroup) {
-          set(editorFavGroupsAtom, (prev) => prev.filter((favGroup) => !isSameGroupConfig(group, favGroup)))
-          AppToaster.show({
-            message: i18n.components.editor2.OperatorItem.removed_from_favorites,
-            intent: 'success',
-          })
-          return
-        }
-
-        if (mode === 'determine' && favGroups.some((favGroup) => favGroup.name === group.name)) {
-          setConfirmingFavorite(true)
-          return
-        }
-
-        if (mode === 'overwrite') {
-          set(editorFavGroupsAtom, (prev) => prev.filter((favGroup) => favGroup.name !== group.name))
-        }
-        addFavoriteGroup(mode === 'append' ? { ...group, name: `${group.name}-副本` } : group)
-      },
-      [baseGroupAtom, addFavoriteGroup],
-    ),
-  )
+  const toggleFavorite = () => {
+    if (favorite) return removeFavoriteGroup(favorite.id)
+    if (sameName.length) return setConfirmingFavorite(true)
+    addFavoriteGroup(currentGroup)
+  }
 
   return (
     <Card
@@ -107,13 +79,13 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
           content={
             <Menu>
               <MenuItem
-                icon={isFavGroup ? 'star-empty' : 'star'}
+                icon={favorite ? 'star-empty' : 'star'}
                 text={
-                  isFavGroup
+                  favorite
                     ? t.components.editor2.OperatorItem.remove_from_favorites
                     : t.components.editor2.GroupItem.add_to_favorites
                 }
-                onClick={() => setFavorite(isFavGroup ? 'remove' : 'determine')}
+                onClick={toggleFavorite}
               />
               <MenuItem
                 icon="arrow-left"
@@ -171,7 +143,12 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
             </Menu>
           }
         >
-          <Button minimal icon={<Icon icon="more" className="rotate-90" />} className="h-full !p-0 !border-0" />
+          <Button
+            aria-label={t.components.editor2.GroupItem.group_actions}
+            minimal
+            icon={<Icon icon="more" className="rotate-90" />}
+            className="h-full !p-0 !border-0"
+          />
         </PopoverNext>
       </div>
       <Dialog isOpen={confirmingFavorite} className={Classes.ALERT} onClose={() => setConfirmingFavorite(false)}>
@@ -179,20 +156,38 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
           <Icon icon="info-sign" size={40} />
           <div className={Classes.ALERT_CONTENTS}>{t.components.editor2.GroupItem.replace_existing_favorite_group}</div>
         </div>
-        <div className={Classes.ALERT_FOOTER}>
-          <Button
-            intent="primary"
-            text={t.components.editor2.GroupItem.overwrite_favorite}
-            onClick={() => {
-              setFavorite('overwrite')
-              setConfirmingFavorite(false)
-            }}
-          />
+        <div className="flex flex-col gap-2">
+          {sameName.map((group, index) => (
+            <Button
+              key={group.id}
+              intent="primary"
+              onClick={() => {
+                addFavoriteGroup(currentGroup, group.id)
+                setConfirmingFavorite(false)
+              }}
+            >
+              {t.components.editor2.GroupItem.overwrite_favorite}
+              {sameName.length > 1 &&
+                ` #${index + 1}: ${
+                  group.opers
+                    ?.map(
+                      (op) =>
+                        getLocalizedOperatorName(op.name, i18n.currentLanguage) +
+                        (op.skill ? ' ' + t.models.operator.skill_number({ count: op.skill }) : ''),
+                    )
+                    .join(', ') ?? ''
+                }`}
+            </Button>
+          ))}
           <Button
             intent="primary"
             text={t.components.editor2.GroupItem.add_as_new_favorite}
             onClick={() => {
-              setFavorite('append')
+              const name = availableGroupName(
+                t.components.editor2.GroupItem.copy_name({ name: baseGroup.name }),
+                favGroups,
+              )
+              addFavoriteGroup({ ...currentGroup, name })
               setConfirmingFavorite(false)
             }}
           />
@@ -287,7 +282,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
           </Button>
           {!active && (
             <OperatorSelect
-              markPicked
+              pickedOperatorsAtom={baseGroup.opersAtom}
               onSelect={(name, { operatorId }) => {
                 if (operatorId) {
                   addOperatorById(operatorId, baseGroup.id)
@@ -311,9 +306,6 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
 })
 GroupItem.displayName = 'GroupItem'
 
-interface GroupItemProps {
-  baseGroupAtom: PrimitiveAtom<BaseEditorGroup>
-}
 const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
   const t = useTranslation()
   const edit = useEdit()
@@ -462,20 +454,6 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
   )
 })
 GroupTitle.displayName = 'GroupTitle'
-
-const isSameGroupConfig = (
-  groupA: { name?: string; opers?: CopilotDocV1.Operator[] },
-  groupB: { name?: string; opers?: CopilotDocV1.Operator[] },
-) => {
-  const operatorsA = groupA.opers ?? []
-  const operatorsB = groupB.opers ?? []
-
-  return (
-    groupA.name === groupB.name &&
-    operatorsA.length === operatorsB.length &&
-    operatorsA.every((operatorA) => operatorsB.some((operatorB) => isSameOperatorConfig(operatorA, operatorB)))
-  )
-}
 
 const GroupIssues: FC<{ id: string }> = ({ id }) => {
   const errors = useEntityErrors(id)

@@ -8,8 +8,8 @@ import * as z from 'zod'
 import { i18n, I18NTranslations, Language, languageChangeEmitter } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import JSON_SCHEMA from '../../../models/copilot.schema.json'
-import { OpDifficulty } from '../../../models/operation'
-import { getRolesByName, matchOperatorIdentity } from '../../../models/operator'
+import { CopilotType, OpDifficulty } from '../../../models/operation'
+import { findDuplicateOperator, getRolesByName, matchOperatorIdentity } from '../../../models/operator'
 
 export type ZodIssue = z.core.$ZodIssue
 
@@ -463,6 +463,36 @@ export const operationForParsing = z.looseObject({
   groups: z.array(groupForParsing).default([]),
   actions: z.array(actionForParsing).default([]),
 })
+
+// Keep old operations readable, but reject invalid formations on source edits and submission.
+export function getFormationIssues(
+  operation: {
+    opers: CopilotDocV1.OperatorIdentity[]
+    groups: { name: string; opers: CopilotDocV1.OperatorIdentity[] }[]
+  },
+  type: CopilotType,
+): ZodIssue[] {
+  const issues: ZodIssue[] = []
+  const messages = i18n.components.editor2.validation
+  // MAA treats each standalone operator as a single-member group with the operator's name.
+  const names = new Set(operation.opers.map((op) => op.name))
+  operation.groups.forEach(({ name, opers }, index) => {
+    if (!opers.length) return
+    if (type === CopilotType.PRTS && name && names.has(name)) {
+      issues.push({ code: 'custom', path: ['groups', index, 'name'], message: messages.formation_name_taken({ name }) })
+    }
+    names.add(name)
+    const duplicate = findDuplicateOperator(opers)
+    if (duplicate) {
+      issues.push({
+        code: 'custom',
+        path: ['groups', index, 'opers'],
+        message: messages.duplicate_group_member({ name: duplicate.name }),
+      })
+    }
+  })
+  return issues
+}
 
 export type ValidatedOperation = z.infer<typeof operationForValidation>
 export const operationForValidation = z

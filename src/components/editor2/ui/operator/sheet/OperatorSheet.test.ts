@@ -57,14 +57,105 @@ it('always appends independent groups without moving or replacing existing opera
   add()
   expect(store.get(editorAtoms.operators)).toEqual([existing])
   const [first, second] = store.get(editorAtoms.groups)
-  expect(store.get(editorAtoms.groups)).toMatchObject([group, group])
+  expect(store.get(editorAtoms.groups)).toMatchObject([group, { ...group, name: 'Vanguards (2)' }])
   expect(first.id).not.toBe(second.id)
   expect(first.opers[0].id).not.toBe(second.opers[0].id)
 
   act(() => store.set(editorAtoms.groups, [{ ...first, name: 'Edited' }, second]))
   add()
-  expect(store.get(editorAtoms.groups)).toMatchObject([{ name: 'Edited' }, group, group])
+  expect(store.get(editorAtoms.groups)).toMatchObject([{ name: 'Edited' }, second, group])
   expect(store.get(favGroupAtom)).toEqual([group])
+})
+
+it('avoids names used by standalone operators and rejects groups with duplicate members', () => {
+  const { store } = renderSheet()
+  const member = { name: '芬' }
+  act(() => {
+    store.set(editorAtoms.operators, [{ id: 'op', name: '先锋' }])
+    store.set(favGroupAtom, [
+      { name: '先锋', opers: [member] },
+      { name: 'Invalid', opers: [member, { ...member, skill: 2 }] },
+    ])
+  })
+  openFavorites()
+  fireEvent.click(screen.getByText('先锋'))
+  fireEvent.click(screen.getByText('Invalid'))
+  expect(store.get(editorAtoms.groups)).toMatchObject([{ name: '先锋 (2)', opers: [member] }])
+  expect(toaster.show).toHaveBeenLastCalledWith(expect.objectContaining({ intent: 'danger' }))
+})
+
+it('uses only the quick-edit group for selection, updates and additions', () => {
+  const { store } = renderSheet()
+  const favorite = { name: '阿米娅', skill: 2 }
+  act(() => {
+    store.set(
+      editorAtoms.groups,
+      ['a', 'b', 'c'].map((id) => ({
+        id,
+        name: id,
+        opers: id === 'c' ? [] : [{ id: id + '1', name: '阿米娅', skill: 1 }],
+      })),
+    )
+    store.set(editorAtoms.activeGroupIdAtom, 'b')
+    store.set(favOperatorAtom, [favorite])
+  })
+  openFavorites()
+  fireEvent.click(screen.getByText('Amiya'))
+  expect(store.get(editorAtoms.groups).map((g) => g.opers[0]?.skill)).toEqual([1, 2, undefined])
+  act(() => store.set(editorAtoms.activeGroupIdAtom, 'c'))
+  fireEvent.click(screen.getByText('Amiya'))
+  fireEvent.click(screen.getByText('Amiya'))
+  expect(store.get(editorAtoms.groups)[2].opers).toMatchObject([favorite])
+})
+
+it('prefers an exact group match over changing a different copy outside quick edit', () => {
+  const { store } = renderSheet()
+  const groups = ['a', 'b'].map((id, i) => ({ id, name: id, opers: [{ id: id + '1', name: '阿米娅', skill: i + 1 }] }))
+  act(() => {
+    store.set(editorAtoms.groups, groups)
+    store.set(favOperatorAtom, [{ name: '阿米娅', skill: 2 }])
+  })
+  openFavorites()
+  fireEvent.click(screen.getByText(sheet.sheetOperator.ProfClassificationWithFilters.selected))
+  fireEvent.click(screen.getByText('Amiya'))
+  expect(store.get(editorAtoms.groups)).toEqual(groups)
+})
+
+it('filters by favorite configuration and keeps the chosen variant on bulk add', () => {
+  const { store } = renderSheet()
+  const first = { name: '阿米娅', skill: 1, skillUsage: 0, skillTimes: 3 }
+  const existing = { ...first, id: 'op' }
+  act(() => {
+    store.set(editorAtoms.operators, [existing])
+    store.set(favOperatorAtom, [first, { name: first.name, skill: 2 }, { name: '芬' }])
+  })
+  openFavorites()
+  expect(screen.queryByText('×3')).toBeNull()
+  fireEvent.click(
+    screen.getByTitle(sheet.sheetOperator.toolbox.OperatorMutipleSelect.select_all_operators({ count: 3 })),
+  )
+  expect(store.get(editorAtoms.operators)).toMatchObject([existing, { name: '芬' }])
+  fireEvent.click(screen.getByText(sheet.sheetOperator.ProfClassificationWithFilters.selected))
+  expect(screen.getAllByText('Amiya')).toHaveLength(1)
+})
+
+it('adds only the first favorite per missing identity and shows active skill counts', () => {
+  const { store } = renderSheet()
+  const first = { name: '阿米娅', skill: 1, skillUsage: 2, skillTimes: 3 }
+  act(() => store.set(favOperatorAtom, [first, { name: '阿米娅', skill: 2 }]))
+  openFavorites()
+  expect(screen.queryByText('×3')).not.toBeNull()
+  fireEvent.click(
+    screen.getByTitle(sheet.sheetOperator.toolbox.OperatorMutipleSelect.select_all_operators({ count: 2 })),
+  )
+  expect(store.get(editorAtoms.operators)).toMatchObject([first])
+})
+
+it('distinguishes roles when filtering selected operators', () => {
+  const { store } = renderSheet()
+  act(() => store.set(editorAtoms.operators, [{ id: 'op', name: 'Mon3tr', role: 'Medic' }]))
+  fireEvent.click(screen.getByText(sheet.sheetOperator.ProfClassificationWithFilters.selected))
+  expect(screen.getAllByText('Mon3tr')).toHaveLength(1)
 })
 
 it('adds and updates the exact favorite configuration without deleting a selected operator', () => {

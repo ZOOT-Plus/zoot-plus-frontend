@@ -1,24 +1,17 @@
 import { Button, Card, Icon, Intent } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useSetAtom } from 'jotai'
 import { FC } from 'react'
 
 import { MasteryIcon } from 'components/MasteryIcon'
 import { AppToaster } from 'components/Toaster'
 import { DetailedSelectChoice } from 'components/editor/DetailedSelect'
 import { CopilotDocV1 } from 'models/copilot.schema'
-import {
-  getEliteIconUrl,
-  getModuleName,
-  isSameOperatorConfig,
-  operatorSkillUsages,
-  useLocalizedOperatorName,
-} from 'models/operator'
+import { getEliteIconUrl, getModuleName, operatorSkillUsages, useLocalizedOperatorName } from 'models/operator'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
-import { editorFavOperatorsAtom } from '../../../core/models/favorite'
+import { useFavoriteOperatorControls } from '../../../core/models/favorite'
 
 export interface SheetOperatorItemProp {
   operator: CopilotDocV1.Operator
@@ -39,7 +32,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
 }) => {
   const { name, requirements } = operator
   const t = useTranslation()
-  const setFavOperators = useSetAtom(editorFavOperatorsAtom)
+  const { removeFavoriteOperator } = useFavoriteOperatorControls()
 
   const onOperatorSelect = () => {
     if (!fromFavorites && grouped) {
@@ -50,17 +43,6 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
       return
     }
     onSelect()
-  }
-
-  const removeFromFavorites = () => {
-    setFavOperators((prev) => {
-      const index = prev.findIndex((fav) => isSameOperatorConfig(fav, operator))
-      return prev.filter((_, i) => i !== index)
-    })
-    AppToaster.show({
-      message: t.components.editor2.OperatorItem.removed_from_favorites,
-      intent: 'success',
-    })
   }
 
   return (
@@ -98,7 +80,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
             title={t.components.editor2.OperatorItem.remove_from_favorites}
             onClick={(event) => {
               event.stopPropagation()
-              removeFromFavorites()
+              removeFavoriteOperator(operator)
             }}
           />
         )}
@@ -153,7 +135,9 @@ export const SheetOperatorSkillAbout: FC<{ operator: CopilotDocV1.Operator }> = 
           size={12}
         />
       )}
-      {operator.skillTimes && <p>×{operator.skillTimes}</p>}
+      {operator.skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes && operator.skillTimes !== undefined && (
+        <p>×{operator.skillTimes}</p>
+      )}
       {operator.requirements?.module !== undefined && operator.requirements.module !== CopilotDocV1.Module.Default && (
         <>
           <p className="mx-1">·</p>

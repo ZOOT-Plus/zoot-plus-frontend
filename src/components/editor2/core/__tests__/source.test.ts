@@ -43,6 +43,36 @@ describe('parseSourceText', () => {
     expect(shapeError.warnings).toEqual([])
   })
 
+  it('blocks duplicate group members before replacing the operation from source', () => {
+    const opers = [
+      { name: '芬', skill: 1 },
+      { name: '芬', skill: 2 },
+    ]
+    const result = parseSourceText(JSON.stringify({ groups: [{ name: 'A', opers }] }))
+    expect(result.parsed).toBeUndefined()
+    expect(result.errors[0]).toMatch(/^groups\.0\.opers: .*芬/)
+  })
+
+  it('only counts nonempty groups towards MAA formation name conflicts', () => {
+    const group = { name: 'A', opers: [{ name: '芬' }] }
+    const empty = { name: 'A', opers: [] }
+    expect(parseSourceText(JSON.stringify({ groups: [empty, group, empty] })).errors).toEqual([])
+    const result = parseSourceText(JSON.stringify({ groups: [group, group] }))
+    expect(result.parsed).toBeUndefined()
+    expect(result.errors[0]).toMatch(/^groups\.1\.name:/)
+    expect(parseSourceText(JSON.stringify({ groups: [group, group] }), 'VIDEO').errors).toEqual([])
+  })
+
+  it('allows the same identity in different groups and different roles within one group', () => {
+    const opers = [
+      { name: 'Mon3tr', role: 'Medic' },
+      { name: 'Mon3tr', role: 'Token' },
+    ]
+    const result = parseSourceText(JSON.stringify({ groups: ['A', 'B'].map((name) => ({ name, opers })) }))
+    expect(result.errors).toEqual([])
+    expect(result.parsed?.groups).toHaveLength(2)
+  })
+
   it('returns semantically invalid operations with warnings', () => {
     const result = parseSourceText('{}')
 
@@ -72,7 +102,9 @@ describe('useSourceEditorSync', () => {
     act(() => result.current.requestSync())
     expect(result.current.syncState).toBe('pending')
 
-    act(() => vi.advanceTimersByTime(25))
+    act(() => {
+      vi.advanceTimersByTime(25)
+    })
 
     expect(submit).toHaveBeenCalledTimes(1)
     expect(result.current.syncState).toBe('idle')
@@ -91,7 +123,9 @@ describe('useSourceEditorSync', () => {
     })
 
     act(() => result.current.requestSync())
-    act(() => vi.advanceTimersByTime(25))
+    act(() => {
+      vi.advanceTimersByTime(25)
+    })
 
     expect(result.current.syncState).toBe('failed')
     expect(store.get(editorAtoms.operation)).toEqual(originalOperation)

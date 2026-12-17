@@ -1,7 +1,7 @@
 import { Button, Card, Classes, Icon, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useAtom } from 'jotai'
+import { useAtom, useAtomValue } from 'jotai'
 import { clamp, uniq } from 'lodash-es'
 import { FC, memo } from 'react'
 
@@ -19,17 +19,18 @@ import {
   getSkillCount,
   getSkillUsageAltTitle,
   isSameOperatorConfig,
+  matchOperatorIdentity,
   useLocalizedOperatorName,
 } from '../../../../models/operator'
 import { MasteryIcon } from '../../../MasteryIcon'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
-import { AppToaster } from '../../../Toaster'
 import { SortableItemProps } from '../../../dnd'
 import { DetailedSelect } from '../../../editor/DetailedSelect'
 import { NumericInput2 } from '../../../editor/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
 import { editorFavOperatorsAtom, useFavoriteOperatorControls } from '../../core/models/favorite'
+import { warnDuplicateOperator } from '../../core/models/operator'
 
 interface OperatorItemProps extends Partial<SortableItemProps> {
   operator: EditorOperator
@@ -112,10 +113,24 @@ const OperatorMenu: FC<{
 }> = memo(({ operator, onChange, onRemove }) => {
   const t = useTranslation()
   const edit = useEdit()
-  const { addFavoriteOperator } = useFavoriteOperatorControls()
-  const [favorites, setFavorites] = useAtom(editorFavOperatorsAtom)
+  const { addFavoriteOperator, removeFavoriteOperator } = useFavoriteOperatorControls()
+  const favorites = useAtomValue(editorFavOperatorsAtom)
   const favorite = favorites.find((fav) => isSameOperatorConfig(fav, operator))
   const roles = uniq([operator.role, ...getRolesByName(operator.name)]).filter((r): r is string => r !== undefined)
+  const setRole = (role?: string) => {
+    edit((get, _, skip) => {
+      const next = { ...operator, role }
+      const list =
+        get(editorAtoms.groups).find((group) => group.opers.some((op) => op.id === operator.id))?.opers ??
+        get(editorAtoms.operators)
+      if (list.some((op) => op.id !== operator.id && matchOperatorIdentity(op, next))) {
+        warnDuplicateOperator(next)
+        return skip
+      }
+      onChange?.(next)
+      return { action: 'set-operator-role', desc: i18n.actions.editor2.set_operator_role }
+    })
+  }
   return (
     <Menu>
       <MenuItem
@@ -125,11 +140,7 @@ const OperatorMenu: FC<{
             ? t.components.editor2.OperatorItem.remove_from_favorites
             : t.components.editor2.OperatorItem.add_to_favorites
         }
-        onClick={() => {
-          if (!favorite) return addFavoriteOperator(operator)
-          setFavorites((prev) => prev.filter((fav) => fav !== favorite))
-          AppToaster.show({ message: t.components.editor2.OperatorItem.removed_from_favorites, intent: 'success' })
-        }}
+        onClick={() => (favorite ? removeFavoriteOperator(favorite) : addFavoriteOperator(operator))}
       />
       {(roles.length > 1 || operator.role !== undefined) && (
         <MenuItem icon="team" text={t.components.editor2.OperatorItem.select_role}>
@@ -139,18 +150,7 @@ const OperatorMenu: FC<{
               text={t.models.operator.role[role] || role}
               roleStructure="listoption"
               selected={operator.role === role}
-              onClick={() => {
-                edit(() => {
-                  onChange?.({
-                    ...operator,
-                    role,
-                  })
-                  return {
-                    action: 'set-operator-role',
-                    desc: i18n.actions.editor2.set_operator_role,
-                  }
-                })
-              }}
+              onClick={() => setRole(role)}
             />
           ))}
           <MenuItem
@@ -158,18 +158,7 @@ const OperatorMenu: FC<{
             text={t.components.editor2.OperatorItem.unset_role}
             roleStructure="listoption"
             selected={operator.role === undefined}
-            onClick={() => {
-              edit(() => {
-                onChange?.({
-                  ...operator,
-                  role: undefined,
-                })
-                return {
-                  action: 'set-operator-role',
-                  desc: i18n.actions.editor2.set_operator_role,
-                }
-              })
-            }}
+            onClick={() => setRole()}
           />
         </MenuItem>
       )}

@@ -488,6 +488,14 @@
         }
       },
       "validation": {
+        "formation_name_taken": {
+          "cn": "组名“{{name}}”与其他干员组或独立干员重名，会导致 MAA 自动编队失败，请修改组名。",
+          "en": "Group name “{{name}}” conflicts with another group or standalone operator. Rename the group to allow MAA to form the squad."
+        },
+        "duplicate_group_member": {
+          "cn": "同一干员组内不能重复添加“{{name}}”。",
+          "en": "An operator group cannot contain “{{name}}” twice."
+        },
         "required": {
           "cn": "必填",
           "en": "Required"
@@ -936,6 +944,10 @@
         }
       },
       "GroupItem": {
+        "group_actions": {
+          "cn": "干员组操作",
+          "en": "Group actions"
+        },
         "add_to_favorites": {
           "cn": "添加到收藏",
           "en": "Add to Favorites"
@@ -983,6 +995,10 @@
         "replace_existing_favorite_group": {
           "cn": "存在同名收藏分组，要覆盖已有收藏还是添加为新的收藏？",
           "en": "A favorite group with the same name already exists. Overwrite it or add this as a new favorite?"
+        },
+        "copy_name": {
+          "cn": "{{name}}-副本",
+          "en": "{{name}} - Copy"
         },
         "append": {
           "cn": "追加",
