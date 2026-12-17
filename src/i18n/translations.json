@@ -98,7 +98,7 @@
         "en": "Change Visibility"
       },
       "set_action_target": {
-        "cn": "修改动作的目标",
+        "cn": "修改动作的对象",
         "en": "Change Action's Target"
       },
       "set_action_location": {
@@ -120,6 +120,46 @@
       "set_action_skill_times": {
         "cn": "修改动作的技能使用次数",
         "en": "Change Action's Skill Usage Count"
+      },
+      "set_action_rect": {
+        "cn": "修改动作的像素区域",
+        "en": "Change Action's Pixel Rect"
+      },
+      "set_action_begin": {
+        "cn": "修改动作的滑动起点",
+        "en": "Change Action's Swipe Begin Rect"
+      },
+      "set_action_end": {
+        "cn": "修改动作的滑动终点",
+        "en": "Change Action's Swipe End Rect"
+      },
+      "set_action_duration": {
+        "cn": "修改动作的滑动时长",
+        "en": "Change Action's Swipe Duration"
+      },
+      "set_action_extra_swipe": {
+        "cn": "修改动作的补偿滑动方向",
+        "en": "Change Action's Extra Swipe Direction"
+      },
+      "set_action_slope_in": {
+        "cn": "修改动作的滑动起始斜率",
+        "en": "Change Action's Swipe Start Slope"
+      },
+      "set_action_slope_out": {
+        "cn": "修改动作的滑动结束斜率",
+        "en": "Change Action's Swipe End Slope"
+      },
+      "set_action_with_pause": {
+        "cn": "修改动作的滑动暂停设置",
+        "en": "Change Action's Swipe With-Pause Setting"
+      },
+      "set_action_high_resolution_swipe_fix": {
+        "cn": "修改动作的高分辨率滑动修正设置",
+        "en": "Change Action's Hi-Res Swipe Fix Setting"
+      },
+      "set_action_keep_kills": {
+        "cn": "修改动作的保持击杀数设置",
+        "en": "Change Action's Keep-Kills Setting"
       },
       "duplicate_action": {
         "cn": "复制动作",
@@ -168,6 +208,10 @@
       "move_operator": {
         "cn": "移动干员",
         "en": "Move Operator"
+      },
+      "set_operator_role": {
+        "cn": "修改干员角色",
+        "en": "Change Operator Role"
       },
       "set_operator_level": {
         "cn": "修改干员等级",
@@ -285,8 +329,12 @@
               "en": "Action Type"
             },
             "name": {
-              "cn": "目标",
+              "cn": "对象",
               "en": "Target"
+            },
+            "role": {
+              "cn": "角色",
+              "en": "Role"
             },
             "location": {
               "cn": "位置",
@@ -343,6 +391,50 @@
             "doc_color": {
               "cn": "日志颜色",
               "en": "Log Color"
+            },
+            "keep_kills": {
+              "cn": "保持击杀数",
+              "en": "Keep Kills"
+            },
+            "rect": {
+              "cn": "像素区域",
+              "en": "Pixel Rect"
+            },
+            "begin": {
+              "cn": "起点区域",
+              "en": "Begin Rect"
+            },
+            "end": {
+              "cn": "终点区域",
+              "en": "End Rect"
+            },
+            "duration": {
+              "cn": "时长 (ms)",
+              "en": "Duration (ms)"
+            },
+            "extra_swipe": {
+              "cn": "补偿滑动",
+              "en": "Extra Swipe"
+            },
+            "slope_in": {
+              "cn": "起始斜率",
+              "en": "Start Slope"
+            },
+            "slope_out": {
+              "cn": "结束斜率",
+              "en": "End Slope"
+            },
+            "with_pause": {
+              "cn": "附带暂停",
+              "en": "With Pause"
+            },
+            "high_resolution_swipe_fix": {
+              "cn": "高分辨率修正",
+              "en": "Hi-Res Swipe Fix"
+            },
+            "high_resolution_swipe_fix_tip": {
+              "cn": "绝大多数情况下无需开启：该修正仅针对未使用 Unity 滑动方式的界面（现阶段仅主线关卡导航的章节滑动需要），自动战斗中的滑动不涉及",
+              "en": "In most cases there is no need to enable this: the fix only applies to screens that don't use Unity swiping (currently only the chapter swiping in main story stage navigation); swiping during auto battles is never affected"
             }
           }
         },
@@ -354,6 +446,10 @@
           "name": {
             "cn": "名称",
             "en": "Name"
+          },
+          "role": {
+            "cn": "角色",
+            "en": "Role"
           },
           "skill": {
             "cn": "技能",
@@ -395,6 +491,38 @@
         "required": {
           "cn": "必填",
           "en": "Required"
+        },
+        "role_ambiguous": {
+          "cn": "\"{{name}}\" 对应的干员不唯一，可能是 {{roles}}，请指定角色",
+          "en": "\"{{name}}\" corresponds to multiple operators, possibly {{roles}}. Please specify the role."
+        },
+        "role_fix": {
+          "cn": "点击干员 -> 选择角色",
+          "en": "Click the operator -> Select Role"
+        },
+        "role_fix_action": {
+          "cn": "重新选择干员",
+          "en": "Re-select the operator"
+        },
+        "skill_locked": {
+          "cn": "技能 {{skill}} 在精 {{elite}} 时尚未解锁",
+          "en": "Skill {{skill}} is not unlocked at Elite {{elite}}"
+        },
+        "skill_level_locked": {
+          "cn": "技能等级 {{skill_level}} 在精 {{elite}} 时尚未解锁",
+          "en": "Skill level {{skill_level}} is not unlocked at Elite {{elite}}"
+        },
+        "name_or_location_required": {
+          "cn": "对象或位置至少需要填写一项",
+          "en": "Either target or location is required"
+        },
+        "rect_or_location_required": {
+          "cn": "像素区域或位置至少需要填写一项",
+          "en": "Either rect or location is required"
+        },
+        "action_name_not_found": {
+          "cn": "\"{{name}}\" 不是已有的干员或干员组",
+          "en": "\"{{name}}\" is not an existing operator or operator group"
         }
       },
       "EditorToolbar": {
@@ -442,8 +570,8 @@
           "en": "Undo History (limit {{limit}})"
         },
         "errors_header": {
-          "cn": "错误",
-          "en": "Errors"
+          "cn": "问题",
+          "en": "Problems"
         },
         "no_errors": {
           "cn": "无错误",
@@ -594,7 +722,7 @@
             "0": "{{count}}星（通常为召唤物）",
             "other": "{{count}}星"
           },
-          "en":{
+          "en": {
             "0": "{{count}}-star (usually a summon)",
             "other": "{{count}}-star"
           }
@@ -613,28 +741,40 @@
           "cn": "编辑 JSON",
           "en": "Edit JSON"
         },
-        "auto_sync_note": {
-          "cn": "编辑后的 JSON 内容会自动同步到编辑器里",
-          "en": "Edited JSON content will automatically sync to the editor"
+        "format_json": {
+          "cn": "格式化 JSON",
+          "en": "Format JSON"
         },
-        "has_errors": {
-          "cn": "存在错误",
-          "en": "Has Errors"
+        "auto_sync": {
+          "cn": "自动同步",
+          "en": "Auto Sync"
+        },
+        "auto_sync_note": {
+          "cn": "编辑后的 JSON 会自动校验并同步到编辑器里。如果将延迟设置为 0，则会禁用自动校验和同步，仅在关闭 JSON 编辑器时才会执行。",
+          "en": "The edited JSON will be automatically validated and synchronized to the editor. If the delay is set to 0, automatic validation and synchronization will be disabled, and will only be executed when the JSON editor is being closed."
+        },
+        "auto_sync_timeout": {
+          "cn": "自动同步延迟 (毫秒)",
+          "en": "Auto Sync Delay (ms)"
+        },
+        "validation_failed": {
+          "cn": "验证未通过",
+          "en": "Validation Failed"
         },
         "validation_passed": {
           "cn": "验证通过",
           "en": "Validation Passed"
         },
         "error_count": {
-          "cn": "{{count}} 个错误",
+          "cn": "{{count}} 个问题",
           "en": {
-            "1": "{{count}} error",
-            "other": "{{count}} errors"
+            "1": "{{count}} problem",
+            "other": "{{count}} problems"
           }
         },
         "json_syntax_error": {
-          "cn": "JSON 语法错误",
-          "en": "JSON Syntax Error"
+          "cn": "JSON 语法错误：{{error}}",
+          "en": "JSON Syntax Error: {{error}}"
         },
         "unknown_error": {
           "cn": "未知错误: {{error}}",
@@ -647,6 +787,18 @@
         "unsaved_warning": {
           "cn": "未保存的修改将在关闭 JSON 编辑器后丢失，是否仍要关闭？",
           "en": "Unsaved changes will be lost after closing the JSON editor. Do you still want to close it?"
+        },
+        "submit": {
+          "cn": "提交",
+          "en": "Submit"
+        },
+        "recovery_note": {
+          "cn": "作业解析失败，无法进行编辑。请修正 JSON 后提交以恢复编辑器状态。",
+          "en": "Failed to parse operation, cannot edit. Please fix the JSON and submit to recover the editor state."
+        },
+        "recovery_submit_failed": {
+          "cn": "验证未通过，请修正后再提交",
+          "en": "Validation failed, please fix the issues before submitting"
         }
       },
       "SelectorPanel": {
@@ -679,7 +831,7 @@
           "en": "(Unnamed Group)"
         },
         "select_target": {
-          "cn": "选择目标",
+          "cn": "选择对象",
           "en": "Select Target"
         },
         "group": {
@@ -699,8 +851,16 @@
           "en": "Unknown Unit"
         },
         "target_or_location": {
-          "cn": "目标或位置只需填入其中一项",
+          "cn": "对象或位置只需填入其中一项",
           "en": "Only one of target or location is required"
+        },
+        "rect_or_location": {
+          "cn": "像素区域与位置至少填一项；同时填写时优先使用像素区域",
+          "en": "At least one of pixel rect or location is required; when both are set, the pixel rect takes precedence"
+        },
+        "disabled": {
+          "cn": "不启用",
+          "en": "Disabled"
         },
         "or": {
           "cn": "或",
@@ -869,6 +1029,14 @@
         "removed_from_favorites": {
           "cn": "已取消收藏",
           "en": "Removed from favorites"
+        },
+        "select_role": {
+          "cn": "选择角色",
+          "en": "Select Role"
+        },
+        "unset_role": {
+          "cn": "不指定",
+          "en": "Don't Specify"
         },
         "elite": {
           "cn": "精英{{level}}",
@@ -1275,6 +1443,34 @@
             "cn": "移动距离一般不需要修改，只填写前置延迟（15000）和击杀数条件即可",
             "en": "Movement distance usually doesn't need modification, just fill in pre-delay (15000) and Kill Count conditions"
           },
+          "keep_kills": {
+            "cn": "保持击杀数",
+            "en": "Keep kills"
+          },
+          "click_hint": {
+            "cn": "直接点击像素区域或战场格子，不做任何识别，空格子也可点击；两者至少填一项，同时填写时优先使用像素区域",
+            "en": "Directly click a pixel rect or a battlefield tile without any recognition; empty tiles are clickable too. At least one of them is required; when both are set, the pixel rect takes precedence"
+          },
+          "swipe_hint": {
+            "cn": "从起点矩形滑动到终点矩形（720p 基准像素，起点/终点在各自区域内随机取点并自动缩放适配分辨率），其余参数可选",
+            "en": "Swipe from the begin rect to the end rect (720p-based pixels; the begin/end points are picked randomly inside each rect and scaled to the actual resolution). All other parameters are optional"
+          },
+          "set_unit_location_hint": {
+            "cn": "设置战场单位（干员/装置）的格子坐标，用于位移后修正位置或登记装置位置；名称与位置均为必填",
+            "en": "Set the tile location of a battlefield unit (operator or device), to correct its position after displacement or register a device. Both name and location are required"
+          },
+          "pixel_rect": {
+            "cn": "像素区域",
+            "en": "Pixel Rect"
+          },
+          "swipe_begin": {
+            "cn": "起点区域",
+            "en": "Begin Rect"
+          },
+          "swipe_end": {
+            "cn": "终点区域",
+            "en": "End Rect"
+          },
           "execution_conditions": {
             "cn": "执行条件",
             "en": "Execution Conditions"
@@ -1308,6 +1504,66 @@
           "post_delay": {
             "cn": "后置延时",
             "en": "Post-Delay"
+          }
+        },
+        "EditorActionRect": {
+          "rect_required": {
+            "cn": "必须填写像素矩形",
+            "en": "Pixel rect is required"
+          },
+          "not_valid_rect": {
+            "cn": "像素矩形不合法",
+            "en": "Not a valid pixel rect"
+          },
+          "x": {
+            "cn": "X",
+            "en": "X"
+          },
+          "y": {
+            "cn": "Y",
+            "en": "Y"
+          },
+          "w": {
+            "cn": "宽",
+            "en": "W"
+          },
+          "h": {
+            "cn": "高",
+            "en": "H"
+          }
+        },
+        "EditorActionSwipeParams": {
+          "duration": {
+            "cn": "时长 (ms)",
+            "en": "Duration (ms)"
+          },
+          "extra_swipe": {
+            "cn": "补偿滑动",
+            "en": "Extra Swipe"
+          },
+          "extra_swipe_disabled": {
+            "cn": "不启用",
+            "en": "Disabled"
+          },
+          "slope_in": {
+            "cn": "起始斜率",
+            "en": "Start Slope"
+          },
+          "slope_out": {
+            "cn": "结束斜率",
+            "en": "End Slope"
+          },
+          "with_pause": {
+            "cn": "附带暂停",
+            "en": "With Pause"
+          },
+          "high_resolution_swipe_fix": {
+            "cn": "高分辨率修正",
+            "en": "Hi-Res Swipe Fix"
+          },
+          "high_resolution_swipe_fix_tip": {
+            "cn": "绝大多数情况下无需开启：该修正仅针对未使用 Unity 滑动方式的界面（现阶段仅主线关卡导航的章节滑动需要），自动战斗中的滑动不涉及",
+            "en": "In most cases there is no need to enable this: the fix only applies to screens that don't use Unity swiping (currently only the chapter swiping in main story stage navigation); swiping during auto battles is never affected"
           }
         },
         "EditorActionDistance": {
@@ -1468,6 +1724,10 @@
           "name_or_location_required": {
             "cn": "类型为技能、撤退或子弹时间时，必须填写名称或位置其中一个",
             "en": "When type is Skill, Retreat, or BulletTime, you must provide either a name or location"
+          },
+          "rect_or_location_required": {
+            "cn": "类型为点击时，像素区域与位置至少需要填写其中一个",
+            "en": "When type is Click, you must provide either a pixel rect or a location"
           }
         }
       },
@@ -2554,6 +2814,10 @@
         }
       },
       "OperationSetEditor": {
+        "operation_unavailable": {
+          "cn": "作业详情不可用",
+          "en": "Job details unavailable"
+        },
         "create_job_set": {
           "cn": "创建作业集",
           "en": "Create Job Set"
@@ -2954,6 +3218,25 @@
           "cn": "作者",
           "en": "Author"
         },
+        "operators_and_groups": {
+          "cn": "所需干员与干员组",
+          "en": "Required Operators and Groups"
+        },
+        "no_explicit_operators": {
+          "cn": "无所需干员与干员组",
+          "en": "No required operators or operator groups"
+        },
+        "operations_over_limit": {
+          "cn": "作业数量过多，请自行核对所需干员。",
+          "en": "There are too many operations; please check the required operators yourself."
+        },
+        "operations_incomplete": {
+          "cn": "{{count}} 个作业无法读取，所需干员汇总可能不完整。",
+          "en": {
+            "1": "{{count}} operation could not be read, so the required operator summary may be incomplete.",
+            "other": "{{count}} operations could not be read, so the required operator summary may be incomplete."
+          }
+        },
         "render_preview_problem": {
           "cn": "渲染此作业集的预览时出现了问题 Σ(っ °Д °;)っ",
           "en": "There was a problem rendering the preview of this Job set Σ(っ °Д °;)っ"
@@ -3112,10 +3395,6 @@
           "cn": "干员与干员组",
           "en": "Operators and Operator Groups"
         },
-        "operators_and_groups_note": {
-          "cn": "{{operators(干员)}}\n作业必需的干员。\n干员练度（等级、模组）仅供参考，客户端的自动编队仅支持技能选择，其余信息暂未支持。\n\n{{groups(干员组)}}\n一系列可替换干员的编组。\n组内干员可以任选其一，客户端自动编队时按最高练度来选择。",
-          "en": "{{operators(Operators)}}\nOperators required for this Job. \nThe requirements (level and module) are for reference only. The client's auto-formation only supports skill selection, and other information is not yet supported.\n\n{{groups(Operator Groups)}}\nGroups of interchangeable operators. \nYou can choose any operator in a group. The client's auto-formation selects the one with the highest level."
-        },
         "no_operators": {
           "cn": "暂无干员",
           "en": "No Operators"
@@ -3190,6 +3469,16 @@
           "cn": "PRTS",
           "en": "PRTS"
         }
+      },
+      "OperatorsAndGroupsHelpNote": {
+        "note": {
+          "cn": "{{operators(干员)}}\n作业必需的干员。\n干员练度（等级、模组）仅供参考，客户端的自动编队仅支持技能选择，其余信息暂未支持。\n\n{{groups(干员组)}}\n一系列可替换干员的编组。\n组内干员可以任选其一，客户端自动编队时按最高练度来选择。",
+          "en": "{{operators(Operators)}}\nOperators required for this Job. \nThe requirements (level and module) are for reference only. The client's auto-formation only supports skill selection, and other information is not yet supported.\n\n{{groups(Operator Groups)}}\nGroups of interchangeable operators. \nYou can choose any operator in a group. The client's auto-formation selects the one with the highest level."
+        },
+        "toggle_label": {
+          "cn": "干员与干员组说明",
+          "en": "Help for operators and operator groups"
+        }
       }
     },
     "AccountManager": {
@@ -3242,6 +3531,18 @@
       "coordinates": {
         "cn": "坐标",
         "en": "Coordinates"
+      },
+      "rect": {
+        "cn": "像素区域",
+        "en": "Pixel Rect"
+      },
+      "swipe_range": {
+        "cn": "滑动范围",
+        "en": "Swipe Range"
+      },
+      "keep_kills": {
+        "cn": "保持击杀数",
+        "en": "Keep Kills"
       },
       "direction": {
         "cn": "朝向",
@@ -3528,6 +3829,18 @@
       "token_required": {
         "cn": "请输入 Token",
         "en": "Enter a token first"
+      },
+      "import_local": {
+        "cn": "本地导入 JSON",
+        "en": "Import local JSON"
+      },
+      "local_import_help": {
+        "cn": "如不想使用 Token 拉取，也可以使用 MAA 导出干员的 JSON 数据。",
+        "en": "If you prefer not to fetch with a token, you can also use the operator JSON data exported from MAA."
+      },
+      "invalid_file": {
+        "cn": "JSON 文件格式不正确，无法解析出干员数据。",
+        "en": "The JSON file is invalid and no operator data could be parsed."
       },
       "fetch_failed": {
         "cn": "获取干员数据失败",
@@ -3816,6 +4129,52 @@
       "elite": {
         "cn": "精英{{level}}",
         "en": "Elite {{level}}"
+      },
+      "role": {
+        "Unknown": {
+          "cn": "未知",
+          "en": "Unknown"
+        },
+        "Pioneer": {
+          "cn": "先锋",
+          "en": "Pioneer"
+        },
+        "Warrior": {
+          "cn": "近卫",
+          "en": "Warrior"
+        },
+        "Tank": {
+          "cn": "重装",
+          "en": "Tank"
+        },
+        "Sniper": {
+          "cn": "狙击",
+          "en": "Sniper"
+        },
+        "Caster": {
+          "cn": "术士",
+          "en": "Caster"
+        },
+        "Medic": {
+          "cn": "医疗",
+          "en": "Medic"
+        },
+        "Support": {
+          "cn": "辅助",
+          "en": "Support"
+        },
+        "Special": {
+          "cn": "特种",
+          "en": "Special"
+        },
+        "Token": {
+          "cn": "召唤物",
+          "en": "Summon (Token)"
+        },
+        "Trap": {
+          "cn": "装置",
+          "en": "Device (Trap)"
+        }
       },
       "skill_usage": {
         "none": {
@@ -4123,6 +4482,48 @@
           "description": {
             "cn": "仅用于引航者试炼模式中切换区域",
             "en": "Only used for switching areas in Integrated Strategies mode"
+          }
+        },
+        "click": {
+          "title": {
+            "cn": "点击",
+            "en": "Click"
+          },
+          "short_title": {
+            "cn": "点击",
+            "en": "Click"
+          },
+          "description": {
+            "cn": "直接点击像素区域或战场格子，不做任何识别，空格子也可点击；两者至少填一项，同时填写时优先使用像素区域",
+            "en": "Directly click a pixel rect or a battlefield tile without any recognition; empty tiles are clickable too. At least one of rect and location is required; when both are set, the rect takes precedence"
+          }
+        },
+        "swipe": {
+          "title": {
+            "cn": "滑动",
+            "en": "Swipe"
+          },
+          "short_title": {
+            "cn": "滑动",
+            "en": "Swipe"
+          },
+          "description": {
+            "cn": "从起点矩形滑动到终点矩形，直接下发底层滑动指令，可配置时长、补偿滑动、斜率等参数",
+            "en": "Swipe from the begin rect to the end rect, sending the raw controller swipe command, with optional duration, extra swipe, slopes and more"
+          }
+        },
+        "set_unit_location": {
+          "title": {
+            "cn": "设置单位坐标",
+            "en": "Set Unit Location"
+          },
+          "short_title": {
+            "cn": "设置坐标",
+            "en": "Set Loc"
+          },
+          "description": {
+            "cn": "设置战场单位（干员/装置）的位置，用于位移后修正或装置登记",
+            "en": "Set the position of a battlefield unit (operator or device), for correcting displacement or registering devices"
           }
         },
         "skill_daemon": {
