@@ -1,4 +1,5 @@
 import { Button, Callout, Checkbox, Icon, InputGroup, Menu, MenuItem, Spinner, Tag } from '@blueprintjs/core'
+import { groupBy, partition } from 'lodash-es'
 import { cloneElement, memo, ReactElement, useDeferredValue, useId, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -8,25 +9,37 @@ import { Select } from 'components/Select'
 import { useTranslation } from 'i18n/i18n'
 import { CopilotDocV1 } from 'models/copilot.schema'
 import { findOperatorById, getModuleName, useLocalizedOperatorName } from 'models/operator'
-import { OperatorRecommendation, TrainingBranch, recommendationParams } from 'models/recommendation'
+import {
+  OperatorRecommendation,
+  TrainingBranch,
+  recommendationParams,
+  coverageOptions,
+  dayOptions,
+  defaultDays,
+  defaultCoverage,
+  defaultMinOperationCount,
+  minOperationCounts,
+} from 'models/recommendation'
 import 'styles/recommendations.css'
 
 const ROLES = ['Pioneer', 'Warrior', 'Tank', 'Sniper', 'Caster', 'Medic', 'Support', 'Special'] as const
 const RARITIES = ['1', '2', '3', '4', '5', '6'] as const
 const MIN_BRANCH_USAGE_SHARE = 0.005
+const MAX_MATCHES = 50
 const percent = (value: number) => Math.round(value * 100)
 
 export const RecommendationsPage = () => {
-  const t = useTranslation().pages.recommendations
   const translations = useTranslation()
+  const t = translations.pages.recommendations
   const [search, setSearch] = useSearchParams()
   const params = recommendationParams(search)
-  const { data, activities, error, isLoading, isValidating, mutate } = useRecommendations(params)
+  const { data, activities, stages, error, invalidFilter, isLoading, isValidating, mutate } = useRecommendations(params)
   const [filtersVisible, setFiltersVisible] = useState(false)
   const [moreVisible, setMoreVisible] = useState(
     () =>
-      params.days !== (params.scope === 'HISTORY' ? 0 : 180) ||
-      params.coverage !== 0.8 ||
+      params.days !== defaultDays[params.scope] ||
+      params.coverage !== defaultCoverage ||
+      params.minOperationCount !== defaultMinOperationCount ||
       params.includeClosed ||
       !params.includeAlternatives ||
       params.includeUncertain,
@@ -81,21 +94,12 @@ export const RecommendationsPage = () => {
         .map(({ item }) => item),
     [searchable, role, rarity, query],
   )
-  const stages = useMemo(
-    () =>
-      data?.stages.filter(
-        (stage) =>
-          (!params.category || stage.category === params.category) &&
-          (!params.activity || stage.activity === params.activity),
-      ) ?? [],
-    [data?.stages, params.category, params.activity],
-  )
   const activityItems = useMemo(() => (activities ?? []).map((name) => ({ id: name, name })), [activities])
   const stageNames = useMemo(() => new Map(data?.stages.map((stage) => [stage.id, stage.name])), [data?.stages])
   const filterKey = JSON.stringify([params, query, role, rarity])
 
   return (
-    <main id="recommendations" className="recommendations-page max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-8 min-w-0">
+    <div id="recommendations" className="recommendations-page max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-8 min-w-0">
       <header className="mb-7 max-w-3xl">
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight mb-3 break-words">{t.title}</h1>
         <p className="text-zinc-600 dark:text-slate-300 leading-relaxed">{t.intro}</p>
@@ -143,6 +147,7 @@ export const RecommendationsPage = () => {
             <Filter label={t.activity}>
               <FilterSelect
                 items={activityItems}
+                searchable
                 disabled={activities === undefined}
                 value={params.activity ?? ''}
                 onChange={(value) => patch('activity', value)}
@@ -152,7 +157,9 @@ export const RecommendationsPage = () => {
             </Filter>
             <Filter label={t.stage}>
               <FilterSelect
-                items={stages}
+                items={stages ?? []}
+                searchable
+                disabled={stages === undefined}
                 value={params.stageId ?? ''}
                 onChange={(value) => patch('stageId', value)}
                 placeholder={t.stage_search}
@@ -174,7 +181,7 @@ export const RecommendationsPage = () => {
                 {params.scope !== 'PERMANENT' && (
                   <Filter label={t.days}>
                     <FilterSelect
-                      items={(params.scope === 'HISTORY' ? [90, 180, 365, 0] : [90, 180, 365]).map((days) => ({
+                      items={dayOptions[params.scope].map((days) => ({
                         id: String(days),
                         name: days ? t.day_count({ count: days }) : t.all_time,
                       }))}
@@ -186,17 +193,22 @@ export const RecommendationsPage = () => {
                 )}
                 <Filter label={t.coverage}>
                   <FilterSelect
-                    items={[
-                      { id: '0.6', name: t.basic },
-                      { id: '0.8', name: t.practical },
-                      { id: '0.9', name: t.extensive },
-                    ]}
+                    items={coverageOptions.map(({ value, label }) => ({ id: String(value), name: t[label] }))}
                     value={String(params.coverage)}
                     onChange={(value) => patch('coverage', value)}
                     label={t.coverage}
                   />
                 </Filter>
                 <p className="text-xs text-zinc-500 dark:text-slate-400 leading-relaxed">{t.target_help}</p>
+                <Filter label={t.minimum_operations}>
+                  <FilterSelect
+                    items={minOperationCounts.map((count) => ({ id: String(count), name: String(count) }))}
+                    value={String(params.minOperationCount)}
+                    onChange={(value) => patch('minOperationCount', value)}
+                    label={t.minimum_operations}
+                  />
+                </Filter>
+                <p className="text-xs text-zinc-500 dark:text-slate-400 leading-relaxed">{t.minimum_help}</p>
                 <Checkbox
                   checked={params.includeAlternatives}
                   onChange={(event) => patch('alternatives', event.currentTarget.checked ? '' : '0')}
@@ -261,10 +273,18 @@ export const RecommendationsPage = () => {
           </div>
           <p className="text-xs text-zinc-500 dark:text-slate-400 mb-5 leading-relaxed">{t.note}</p>
           {error && (
-            <Callout className="mb-4" intent="danger" title={t.error}>
+            <Callout
+              className="mb-4"
+              intent={invalidFilter ? 'warning' : 'danger'}
+              title={invalidFilter ? t.invalid_filter : t.error}
+            >
               {data && <p className="mb-2">{t.previous_results}</p>}
-              <Button intent="primary" icon="refresh" onClick={() => mutate()}>
-                {t.retry}
+              <Button
+                intent="primary"
+                icon={invalidFilter ? 'reset' : 'refresh'}
+                onClick={() => (invalidFilter ? patch('category', '') : mutate())}
+              >
+                {invalidFilter ? t.clear_stage_filters : t.retry}
               </Button>
             </Callout>
           )}
@@ -284,7 +304,10 @@ export const RecommendationsPage = () => {
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm mb-5" aria-live="polite">
                 <strong>{t.results({ count: recommendations.length })}</strong>
                 <span className="text-zinc-500 dark:text-slate-400">
-                  {t.summary({ operations: data.operationCount, families: data.familyCount })}
+                  {t.summary({
+                    operations: t.operations({ count: data.operationCount }),
+                    families: t.families({ count: data.familyCount }),
+                  })}
                 </span>
               </div>
               {recommendations.length === 0 ? (
@@ -304,7 +327,7 @@ export const RecommendationsPage = () => {
           )}
         </section>
       </div>
-    </main>
+    </div>
   )
 }
 
@@ -334,6 +357,7 @@ const FilterSelect = ({
   items,
   value,
   onChange,
+  searchable = false,
   placeholder,
   label,
   disabled,
@@ -342,6 +366,7 @@ const FilterSelect = ({
   items: { id: string; name: string }[]
   value: string
   onChange: (value: string) => void
+  searchable?: boolean
   placeholder?: string
   label: string
   disabled?: boolean
@@ -359,14 +384,14 @@ const FilterSelect = ({
     <Select
       fill
       disabled={disabled}
-      className={`recommendations-select ${placeholder && value ? 'recommendations-select-clearable' : ''}`}
-      filterable={!!placeholder}
-      canReset={!!placeholder && !!value}
+      className={`recommendations-select ${searchable && value ? 'recommendations-select-clearable' : ''}`}
+      filterable={searchable}
+      canReset={searchable && !!value}
       items={items}
       itemsEqual="id"
       query={query}
       onQueryChange={setQuery}
-      itemListPredicate={() => (placeholder ? matches.slice(0, 50) : matches)}
+      itemListPredicate={() => (searchable ? matches.slice(0, MAX_MATCHES) : matches)}
       selectedItem={selected}
       onReset={() => onChange('')}
       resetButtonProps={{ 'aria-label': t.clear_filter({ filter: label }), className: 'recommendations-clear' }}
@@ -374,20 +399,20 @@ const FilterSelect = ({
       resetOnSelect
       onItemSelect={(item) => onChange(item.id)}
       inputProps={{ placeholder, 'aria-label': placeholder, className: 'recommendations-menu-search' }}
-      popoverTargetProps={placeholder ? undefined : { 'aria-labelledby': buttonProps['aria-labelledby'] }}
+      popoverTargetProps={searchable ? undefined : { 'aria-labelledby': buttonProps['aria-labelledby'] }}
       popoverProps={{
         minimal: true,
-        matchTargetWidth: !!placeholder,
+        matchTargetWidth: searchable,
         placement: 'bottom-start',
         modifiers: { offset: { options: { offset: [0, 8] } } },
-        popoverClassName: `recommendations-popover ${placeholder ? '' : 'recommendations-popover-options'}`,
+        popoverClassName: `recommendations-popover ${searchable ? '' : 'recommendations-popover-options'}`,
       }}
       itemListRenderer={({ filteredItems, renderItem, itemsParentRef, menuProps }) => (
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Blueprint QueryList requires a Menu listbox for keyboard navigation.
         <Menu {...menuProps} role="listbox" ulRef={itemsParentRef} className="recommendations-menu">
-          {(matches.length === 0 || (placeholder && matches.length > 50)) && (
+          {(matches.length === 0 || (searchable && matches.length > MAX_MATCHES)) && (
             <li role="presentation" className="px-2 py-3 text-sm text-zinc-600 dark:text-slate-300">
-              <output>{matches.length === 0 ? t.no_matches : t.refine_search}</output>
+              <output>{matches.length === 0 ? t.no_matches : t.refine_search({ count: MAX_MATCHES })}</output>
             </li>
           )}
           {filteredItems.map(renderItem)}
@@ -399,16 +424,16 @@ const FilterSelect = ({
           id={id}
           ref={ref}
           roleStructure="listoption"
-          multiline={!placeholder}
+          multiline={!searchable}
           active={modifiers.active}
           selected={item.id === value}
           onClick={handleClick}
           onFocus={handleFocus}
-          htmlTitle={`${item.name || item.id}${placeholder && item.name && item.name !== item.id ? ` · ${item.id}` : ''}`}
+          htmlTitle={`${item.name || item.id}${searchable && item.name && item.name !== item.id ? ` · ${item.id}` : ''}`}
           text={
             <>
-              <div className={placeholder ? 'truncate' : 'whitespace-nowrap'}>{item.name || item.id}</div>
-              {placeholder && item.name && item.name !== item.id && (
+              <div className={searchable ? 'truncate' : 'whitespace-nowrap'}>{item.name || item.id}</div>
+              {searchable && item.name && item.name !== item.id && (
                 <div className="truncate text-xs text-zinc-600 dark:text-slate-300">{item.id}</div>
               )}
             </>
@@ -471,7 +496,7 @@ const RecommendationRow = memo(
     const t = translations.pages.recommendations
     const name = useLocalizedOperatorName(item.operator.name)
     const [expanded, setExpanded] = useState(false)
-    const branches = item.branches.filter((branch) => branch.usageShare >= MIN_BRANCH_USAGE_SHARE)
+    const { branches } = item
     return (
       <article className="recommendations-card min-w-0" aria-label={name}>
         <div className="flex gap-3 items-center min-w-0 p-5 pb-4">
@@ -509,7 +534,10 @@ const RecommendationRow = memo(
             </div>
           )}
           <p className="text-xs mt-3.5 text-zinc-500 dark:text-slate-400 leading-relaxed">
-            {t.evidence({ stages: item.stageCount, families: item.familyCount })}
+            {t.evidence({
+              stages: t.stages({ count: item.stageCount }),
+              families: t.families({ count: item.familyCount }),
+            })}
           </p>
         </div>
         <details
@@ -528,15 +556,12 @@ const RecommendationRow = memo(
           {expanded && (
             <div className="px-5 pb-5 pt-1">
               <p className="text-xs text-zinc-500 dark:text-slate-400">
-                {t.recent_evidence({ stages: item.recentStageCount, families: item.recentFamilyCount })}
+                {t.recent_evidence({
+                  stages: t.stages({ count: item.recentStageCount }),
+                  families: t.families({ count: item.recentFamilyCount }),
+                })}
               </p>
-              <div className="grid gap-2 mt-3">
-                {branches.map((branch, index) => (
-                  <div key={index} className="recommendations-target p-3.5 min-w-0">
-                    <Branch branch={branch} detailed />
-                  </div>
-                ))}
-              </div>
+              <BranchDetails branches={branches} />
               <h4 className="text-sm font-semibold mt-5 mb-2">{t.sources}</h4>
               <ul className="recommendations-sources space-y-3">
                 {item.sources.map((source) => (
@@ -564,6 +589,51 @@ const RecommendationRow = memo(
     )
   },
 )
+
+const BranchDetails = ({ branches }: { branches: TrainingBranch[] }) => {
+  const t = useTranslation().pages.recommendations
+  // Parallel targets share demand and completeness, but each has its own coverage.
+  const groups = groupBy(branches, ({ target }) => `${target.skill}:${target.module ?? 'unknown'}`)
+  const [common, rare] = partition(
+    Object.entries(groups),
+    ([, targets]) => targets[0].usageShare >= MIN_BRANCH_USAGE_SHARE,
+  )
+  const renderGroup = ([key, targets]: [string, TrainingBranch[]]) => {
+    const branch = targets[0]
+    const share =
+      branch.usageShare < MIN_BRANCH_USAGE_SHARE ? `<${MIN_BRANCH_USAGE_SHARE * 100}` : percent(branch.usageShare)
+    return (
+      <div key={key} className="recommendations-target p-3.5 min-w-0">
+        <p className="text-xs font-medium mb-2">{t.branch_share({ share })}</p>
+        <div className="grid gap-3">
+          {targets.map((target, index) => (
+            <Branch key={index} branch={target} detailed />
+          ))}
+        </div>
+        <p className="text-xs mt-2 text-zinc-500 dark:text-slate-400">
+          {t.completeness({
+            level: percent(branch.levelDataRatio),
+            skill: percent(branch.skillDataRatio),
+            module: percent(branch.moduleDataRatio),
+          })}
+        </p>
+      </div>
+    )
+  }
+  return (
+    <div className="grid gap-2 mt-3">
+      {common.map(renderGroup)}
+      {rare.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-sm py-2">
+            {t.rare_branches({ threshold: MIN_BRANCH_USAGE_SHARE * 100 })}
+          </summary>
+          <div className="grid gap-2">{rare.map(renderGroup)}</div>
+        </details>
+      )}
+    </div>
+  )
+}
 
 const Branch = ({ branch, detailed }: { branch: TrainingBranch; detailed?: boolean }) => {
   const t = useTranslation().pages.recommendations
@@ -600,18 +670,9 @@ const Branch = ({ branch, detailed }: { branch: TrainingBranch; detailed?: boole
         <span>{module}</span>
       </div>
       {detailed && (
-        <>
-          <p className="text-xs mt-2 text-zinc-600 dark:text-slate-300">
-            {t.branch_share({ share: percent(branch.usageShare), coverage: percent(branch.coverage) })}
-          </p>
-          <p className="text-xs mt-1 text-zinc-500 dark:text-slate-400">
-            {t.completeness({
-              level: percent(branch.levelDataRatio),
-              skill: percent(branch.skillDataRatio),
-              module: percent(branch.moduleDataRatio),
-            })}
-          </p>
-        </>
+        <p className="text-xs mt-1 text-zinc-600 dark:text-slate-300">
+          {t.branch_coverage({ coverage: percent(branch.coverage) })}
+        </p>
       )}
     </div>
   )

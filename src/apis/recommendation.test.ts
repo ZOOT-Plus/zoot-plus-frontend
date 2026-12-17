@@ -82,6 +82,41 @@ it('tracks activity ownership through failed requests, cached categories, and la
   await waitFor(() => expect(result.current.activities).toEqual(['新活动']))
 })
 
+it('keeps previous results but only offers choices belonging to the current catalog filters', async () => {
+  const stages = [{ id: 's1', name: 'EV-1' }]
+  const activities = ['新活动']
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ status_code: 200, data: { stages, activities } }))
+      .mockImplementation(() => new Promise(() => {})),
+  )
+  const initial = recommendationParams(new URLSearchParams())
+  const { result, rerender } = renderHook(useRecommendations, {
+    initialProps: initial,
+    wrapper: ({ children }) => createElement(SWRConfig, { value: { provider: () => new Map() } }, children),
+  })
+  await waitFor(() => expect(result.current.activities).toEqual(activities))
+  for (const change of [
+    { scope: 'PERMANENT' as const },
+    { days: 90 },
+    { includeClosed: true },
+    { minOperationCount: 1 },
+    { category: '主题曲' },
+  ]) {
+    rerender({ ...initial, ...change })
+    expect(result.current.data?.stages).toEqual(stages)
+    expect(result.current.activities).toBeUndefined()
+    expect(result.current.stages).toBeUndefined()
+  }
+  rerender({ ...initial, activity: '新活动' })
+  expect(result.current.activities).toEqual(activities)
+  expect(result.current.stages).toBeUndefined()
+  rerender({ ...initial, stageId: 's1', coverage: 0.9 })
+  expect(result.current.stages).toEqual(stages)
+})
+
 it('aborts a stalled request with a 30-second timeout and allows retrying', async () => {
   const controller = new AbortController()
   const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(controller.signal)

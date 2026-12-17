@@ -68,23 +68,29 @@ export interface RecommendationResult {
   recommendations: OperatorRecommendation[]
 }
 
+const recentDays = [90, 180, 365]
+export const dayOptions = { RECENT: recentDays, HISTORY: [...recentDays, 0], PERMANENT: [180] }
+export const defaultDays = { RECENT: 180, HISTORY: 0, PERMANENT: 180 }
+export const coverageOptions = [
+  { value: 0.6, label: 'basic' },
+  { value: 0.8, label: 'practical' },
+  { value: 0.9, label: 'extensive' },
+] as const
+export const minOperationCounts = [1, 5, 10]
+export const defaultCoverage = 0.8
+export const defaultMinOperationCount = 5
+
 export function recommendationParams(search: URLSearchParams): RecommendationParams {
-  const scope = search.get('scope')
-  const days = Number(search.get('days') ?? (scope === 'HISTORY' ? 0 : 180))
-  const coverage = Number(search.get('coverage') ?? 0.8)
-  const minOperationCount = Number(search.get('minOperationCount') ?? 5)
+  const rawScope = search.get('scope')
+  const scope = rawScope === 'PERMANENT' || rawScope === 'HISTORY' ? rawScope : 'RECENT'
+  const days = Number(search.get('days') ?? defaultDays[scope])
+  const coverage = Number(search.get('coverage'))
+  const minOperationCount = Number(search.get('minOperationCount'))
   return {
-    scope: scope === 'PERMANENT' || scope === 'HISTORY' ? scope : 'RECENT',
-    days:
-      scope === 'PERMANENT'
-        ? 180
-        : (scope === 'HISTORY' ? [0, 90, 180, 365] : [90, 180, 365]).includes(days)
-          ? days
-          : scope === 'HISTORY'
-            ? 0
-            : 180,
-    coverage: [0.6, 0.8, 0.9].includes(coverage) ? coverage : 0.8,
-    minOperationCount: [1, 5, 10].includes(minOperationCount) ? minOperationCount : 5,
+    scope,
+    days: dayOptions[scope].includes(days) ? days : defaultDays[scope],
+    coverage: coverageOptions.some((option) => option.value === coverage) ? coverage : defaultCoverage,
+    minOperationCount: minOperationCounts.includes(minOperationCount) ? minOperationCount : defaultMinOperationCount,
     stageId: search.get('stageId')?.trim().slice(0, 200) || undefined,
     category: search.get('category')?.trim().slice(0, 200) || undefined,
     activity: search.get('activity')?.trim().slice(0, 200) || undefined,

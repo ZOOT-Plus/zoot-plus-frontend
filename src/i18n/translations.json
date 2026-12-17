@@ -4617,6 +4617,11 @@
         }
       },
       "more_options": { "cn": "更多条件", "en": "More options" },
+      "minimum_operations": { "cn": "选项最低作业数", "en": "Minimum operations per option" },
+      "minimum_help": {
+        "cn": "仅影响活动和关卡下拉列表，不改变推荐结果。选择 1 可查找作业较少的关卡。",
+        "en": "Only affects event and stage lists, not the recommendations. Choose 1 to find stages with few operations."
+      },
       "days": { "cn": "近期需求范围", "en": "Recent demand window" },
       "day_count": { "cn": "近 {{count}} 天", "en": "Last {{count}} days" },
       "all_time": { "cn": "不限近期窗口", "en": "Any age" },
@@ -4635,8 +4640,8 @@
       "stage_search": { "cn": "搜索关卡编号、名称或 ID", "en": "Search stage code, name, or ID" },
       "no_matches": { "cn": "未找到匹配项，请尝试其他关键词", "en": "No matches. Try another search." },
       "refine_search": {
-        "cn": "仅显示前 50 项，请输入更多关键词",
-        "en": "Showing the first 50 matches. Refine your search."
+        "cn": "仅显示前 {{count}} 项，请输入更多关键词",
+        "en": "Showing the first {{count}} matches. Refine your search."
       },
       "clear_filter": { "cn": "清除{{filter}}筛选", "en": "Clear {{filter}} filter" },
       "all": { "cn": "全部", "en": "All" },
@@ -4650,30 +4655,47 @@
       "four_stars_and_above": { "cn": "4 星及以上", "en": "4+ stars" },
       "reset": { "cn": "重置筛选", "en": "Reset filters" },
       "error": { "cn": "暂时无法获取推荐，请重试。", "en": "Recommendations could not be loaded. Please retry." },
+      "invalid_filter": {
+        "cn": "所选关卡类型、活动或关卡已失效或不匹配，请清除后重新选择。",
+        "en": "The stage category, event, or stage is no longer available or the filters do not match."
+      },
+      "clear_stage_filters": { "cn": "清除关卡相关筛选", "en": "Clear stage filters" },
       "retry": { "cn": "重试", "en": "Retry" },
       "updating": {
         "cn": "正在更新推荐，暂时显示上次结果…",
         "en": "Updating recommendations. Showing the previous results…"
       },
       "previous_results": {
-        "cn": "已保留上次结果，请重试以获取当前筛选的推荐。",
-        "en": "Previous results are still shown. Retry to load recommendations for the current filters."
+        "cn": "当前仍显示上次的推荐结果。",
+        "en": "Previous results are still shown."
       },
-      "target_count": { "cn": "{{count}} 种配置", "en": "{{count}} targets" },
+      "target_count": { "cn": "{{count}} 种配置", "en": { "1": "1 target", "other": "{{count}} targets" } },
       "empty": { "cn": "当前条件下没有推荐", "en": "No recommendations match these filters" },
       "empty_help": {
         "cn": "可以选择具体活动或关卡，或在更多条件中扩大近期范围、包含待观察干员。",
         "en": "Try a specific event or stage, or use More options to widen the recent window or include operators with limited evidence."
       },
-      "results": { "cn": "{{count}} 名干员", "en": "{{count}} operators" },
+      "results": { "cn": "{{count}} 名干员", "en": { "1": "1 operator", "other": "{{count}} operators" } },
+      "operations": {
+        "cn": "{{count}} 份自动作业",
+        "en": { "1": "1 automatic operation", "other": "{{count}} automatic operations" }
+      },
+      "families": {
+        "cn": "{{count}} 个独立打法",
+        "en": { "1": "1 independent strategy", "other": "{{count}} independent strategies" }
+      },
+      "stages": { "cn": "{{count}} 个关卡", "en": { "1": "1 stage", "other": "{{count}} stages" } },
       "summary": {
-        "cn": "统计了 {{operations}} 份自动作业、{{families}} 个独立打法",
-        "en": "Based on {{operations}} automatic operations and {{families}} independent strategies"
+        "cn": "统计了 {{operations}}、{{families}}",
+        "en": "Based on {{operations}} and {{families}}"
       },
       "updated": { "cn": "统计时间：{{time}}", "en": "Calculated at {{time}}" },
       "invalid": {
         "cn": "另有 {{count}} 份作业缺少可识别的有效数据，未参与计算。",
-        "en": "{{count}} other operations lacked recognizable valid data and were excluded."
+        "en": {
+          "1": "1 other operation lacked recognizable valid data and was excluded.",
+          "other": "{{count}} other operations lacked recognizable valid data and were excluded."
+        }
       },
       "status": {
         "CURRENT": { "cn": "近期适用", "en": "Current use" },
@@ -4682,12 +4704,12 @@
         "INSUFFICIENT": { "cn": "反馈不足", "en": "Limited feedback" }
       },
       "evidence": {
-        "cn": "覆盖 {{stages}} 个关卡 · {{families}} 个独立打法",
-        "en": "{{stages}} stages · {{families}} independent strategies"
+        "cn": "覆盖 {{stages}} · {{families}}",
+        "en": "{{stages}} · {{families}}"
       },
       "recent_evidence": {
-        "cn": "近期支持：{{stages}} 个关卡 · {{families}} 个打法",
-        "en": "Recent support: {{stages}} stages · {{families}} strategies"
+        "cn": "近期支持：{{stages}} · {{families}}",
+        "en": "Recent support: {{stages}} · {{families}}"
       },
       "elite_level": { "cn": "精{{elite}} Lv.{{level}}", "en": "E{{elite}} Lv.{{level}}" },
       "elite_only": { "cn": "精{{elite}} · 等级未注明", "en": "E{{elite}} · level unspecified" },
@@ -4701,9 +4723,11 @@
       "module_target": { "cn": "{{name}} 模组", "en": "Module {{name}}" },
       "module_none": { "cn": "初始模组", "en": "Original module" },
       "module_unknown": { "cn": "模组未注明", "en": "Module unspecified" },
-      "branch_share": {
-        "cn": "需求占比 {{share}}% · 本分支覆盖 {{coverage}}%",
-        "en": "{{share}}% of demand · {{coverage}}% branch coverage"
+      "branch_share": { "cn": "需求占比 {{share}}%", "en": "{{share}}% of demand" },
+      "branch_coverage": { "cn": "本分支覆盖 {{coverage}}%", "en": "{{coverage}}% branch coverage" },
+      "rare_branches": {
+        "cn": "其他分支（需求占比低于 {{threshold}}%）",
+        "en": "Other branches (below {{threshold}}% of demand)"
       },
       "completeness": {
         "cn": "已注明数据：精英化与等级 {{level}}% · 技能等级 {{skill}}% · 模组类型 {{module}}%",
@@ -4711,8 +4735,8 @@
       },
       "details": { "cn": "练度与来源", "en": "Targets and sources" },
       "sources": { "cn": "代表作业", "en": "Source operations" },
-      "votes": { "cn": "{{likes}} 好评 / {{dislikes}} 差评", "en": "{{likes}} likes / {{dislikes}} dislikes" },
-      "views": { "cn": "{{count}} 浏览", "en": "{{count}} views" },
+      "votes": { "cn": "{{likes}} 好评 / {{dislikes}} 差评", "en": "Likes: {{likes}} / Dislikes: {{dislikes}}" },
+      "views": { "cn": "{{count}} 浏览", "en": { "1": "1 view", "other": "{{count}} views" } },
       "alternative_source": { "cn": "群组备选", "en": "Group alternative" },
       "show_more": { "cn": "显示更多", "en": "Show more" }
     },

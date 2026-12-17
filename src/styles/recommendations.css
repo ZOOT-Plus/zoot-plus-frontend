@@ -267,7 +267,7 @@ body .recommendations-popover .bp6-input::placeholder {
   padding: 1px 6px;
 }
 
-.recommendations-details summary {
+.recommendations-details > summary {
   min-height: 46px;
   color: var(--recommendations-accent);
   border-radius: 0 0 16px 16px;
@@ -275,20 +275,20 @@ body .recommendations-popover .bp6-input::placeholder {
   transition: background-color 150ms;
 }
 
-.recommendations-details summary::-webkit-details-marker {
+.recommendations-details > summary::-webkit-details-marker {
   display: none;
 }
 
-.recommendations-details summary > .text-xs {
+.recommendations-details > summary > .text-xs {
   color: var(--recommendations-secondary);
 }
 
-.recommendations-details summary:hover,
-.recommendations-details[open] summary {
+.recommendations-details > summary:hover,
+.recommendations-details[open] > summary {
   background: var(--recommendations-accent-soft);
 }
 
-.recommendations-details[open] summary {
+.recommendations-details[open] > summary {
   border-radius: 0;
   margin-bottom: 12px;
 }

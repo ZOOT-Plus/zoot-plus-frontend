@@ -224,7 +224,7 @@ JSONApiResponse.prototype.value = async function value() {
   if (validateStatusCode === 'always' || (validateStatusCode === 'if-object' && isObject(result))) {
     if (result.statusCode !== 200) {
       console.error('response.statusCode is not 200', result)
-      throw new ApiError(result.message || i18n.utils.api_client.server_error)
+      throw new ApiError(result.message || i18n.utils.api_client.server_error, this.raw.status, result.statusCode)
     }
   }
 

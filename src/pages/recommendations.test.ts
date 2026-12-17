@@ -65,6 +65,7 @@ beforeEach(() => {
   mock.useRecommendations.mockReturnValue({
     data,
     activities: data.activities,
+    stages: data.stages,
     isLoading: false,
     isValidating: false,
     error: undefined,
@@ -97,6 +98,9 @@ describe('recommendation filters', () => {
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({ scope: 'PERMANENT', minOperationCount: 10 }),
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Minimum operations per option' }))
+    fireEvent.click(screen.getByRole('option', { name: '1' }).querySelector('a')!)
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ minOperationCount: 1 }))
   })
 
   it('keeps daily filters visible and folds optional settings without losing supported links', () => {
@@ -196,6 +200,7 @@ describe('recommendation filters', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     const activitySelect = screen.getByLabelText('Event or chapter') as HTMLButtonElement
     expect(activitySelect.disabled).toBe(true)
+    expect((screen.getByLabelText('Stage') as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(activitySelect)
     expect(screen.queryByRole('option', { name: '第一章' })).toBeNull()
     expect(screen.queryByRole('combobox', { name: 'Search event or chapter names' })).toBeNull()
@@ -208,6 +213,7 @@ describe('recommendation filters', () => {
 
     await act(async () => resolveCategory(response(['新活动'])))
     await waitFor(() => expect(activitySelect.disabled).toBe(false))
+    expect((screen.getByLabelText('Stage') as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(activitySelect)
     const option = await screen.findByRole('option', { name: '新活动' })
     expect(screen.queryByRole('option', { name: '第一章' })).toBeNull()
@@ -257,14 +263,12 @@ describe('recommendation filters', () => {
 
   it('searches every stage by code and ID while limiting the displayed options', async () => {
     mock.useRecommendations.mockReturnValue({
-      data: {
-        ...data,
-        stages: [
-          ...Array.from({ length: 1000 }, (_, index) => ({ id: `stage_${index}`, name: `Other stage ${index}` })),
-          { id: 'main_01-07', name: '1-7 Supply' },
-          { id: 'main_01-07-hard', name: '1-7 Supply' },
-        ],
-      },
+      data,
+      stages: [
+        ...Array.from({ length: 1000 }, (_, index) => ({ id: `stage_${index}`, name: `Other stage ${index}` })),
+        { id: 'main_01-07', name: '1-7 Supply' },
+        { id: 'main_01-07-hard', name: '1-7 Supply' },
+      ],
       isLoading: false,
       mutate: mock.retry,
     })
@@ -288,19 +292,13 @@ describe('recommendation filters', () => {
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: undefined }))
   })
 
-  it('excludes stages without matching category and activity metadata from parent filters', async () => {
+  it('keeps server-filtered stages when a shared stage ID carries another entry’s metadata', async () => {
+    const stages = [{ id: 's1', name: '1-7', category: '主题曲', activity: '第一章' }]
     mock.useRecommendations.mockReturnValue({
-      data: {
-        ...data,
-        stages: [
-          { id: 's1', name: '1-7', category: '主题曲', activity: '第一章' },
-          { id: 'no-category', name: 'Missing category', activity: '第一章' },
-          { id: 'no-activity', name: 'Missing activity', category: '主题曲' },
-          { id: 'no-metadata', name: 'Missing metadata' },
-        ],
-      },
+      data: { ...data, stages },
+      stages,
     })
-    mount('/recommendations?category=主题曲&activity=第一章')
+    mount('/recommendations?category=活动关卡&activity=新活动')
     fireEvent.click(screen.getByLabelText('Stage'))
     await screen.findByRole('option', { name: /1-7/ })
     expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1)
@@ -333,18 +331,14 @@ describe('recommendation filters', () => {
   })
 
   it('limits event and stage choices to their parent filters and clears incompatible selections', async () => {
-    mock.useRecommendations.mockReturnValue({
+    mock.useRecommendations.mockImplementation(({ category }) => ({
       data: {
         ...data,
         categories: ['主题曲', '活动关卡'],
-        activities: ['第一章', '新活动'],
-        stages: [
-          { id: 's1', name: '1-7', category: '主题曲', activity: '第一章' },
-          { id: 's2', name: 'EV-1', category: '活动关卡', activity: '新活动' },
-        ],
       },
-      activities: ['第一章', '新活动'],
-    })
+      activities: category === '活动关卡' ? ['新活动'] : data.activities,
+      stages: category === '活动关卡' ? [{ id: 's2', name: 'EV-1' }] : data.stages,
+    }))
     mount('/recommendations?category=主题曲&activity=第一章&stageId=s1')
     fireEvent.click(screen.getByRole('button', { name: 'Stage category' }))
     fireEvent.click(screen.getByRole('option', { name: '活动关卡' }).querySelector('a')!)
@@ -474,33 +468,39 @@ describe('recommendation rarity filters', () => {
 })
 
 describe('recommendation evidence', () => {
-  it('hides branches below 0.5% usage and includes branches at the threshold', async () => {
+  it('shows demand once per skill and module, with individual coverage and expandable rare branches', async () => {
     const item = data.recommendations[0]
+    const branch = item.branches[0]
     mock.useRecommendations.mockReturnValue({
       data: {
         ...data,
         recommendations: [
           {
             ...item,
-            branches: [0, 0.004999, 0.005, 0.005001].map((usageShare, index) => ({
-              ...item.branches[0],
-              target: { ...item.branches[0].target, level: 20 + index * 10 },
-              usageShare,
-            })),
+            branches: [
+              { ...branch, usageShare: 0.991 },
+              { ...branch, target: { skill: 3, elite: 2, level: 15 }, usageShare: 0.991, coverage: 0.96 },
+              { ...branch, target: { skill: 3, module: 0 }, usageShare: 0.005 },
+              { ...branch, target: { skill: 1 }, usageShare: 0.004 },
+            ],
           },
         ],
       },
     })
     mount()
-    expect(screen.getByText('E2 Lv.40')).toBeTruthy()
-    expect(screen.getByText('2 targets')).toBeTruthy()
+    expect(screen.getByText('E2 Lv.60')).toBeTruthy()
+    expect(screen.getByText('4 targets')).toBeTruthy()
     const details = screen.getByRole('article').querySelector('details')!
     details.open = true
     fireEvent(details, new Event('toggle'))
-    await screen.findByText('E2 Lv.50')
-    expect(screen.getAllByText('E2 Lv.40')).toHaveLength(2)
-    expect(screen.queryByText('E2 Lv.20')).toBeNull()
-    expect(screen.queryByText('E2 Lv.30')).toBeNull()
+    await screen.findByText('E2 Lv.15')
+    expect(screen.getAllByText(/99% of demand/)).toHaveLength(1)
+    expect(screen.getByText('96% branch coverage')).toBeTruthy()
+    expect(screen.getByText('Original module').closest('details')).toBe(details)
+    const rare = screen.getByText(/Skill 1 ·/).closest('details')!
+    expect(rare).not.toBe(details)
+    expect(rare.open).toBe(false)
+    expect(within(rare).getByText('<0.5% of demand')).toBeTruthy()
   })
 
   it('renders sources on expansion and retains the row while searching', async () => {
@@ -520,7 +520,8 @@ describe('recommendation evidence', () => {
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'RECENT', days: 180 }))
     expect(screen.queryByText(/Module level/)).toBeNull()
     expect(screen.getByText(/100 automatic operations and 10 independent strategies/)).toBeTruthy()
-    expect(screen.getByText(/1 other operations lacked/)).toBeTruthy()
+    expect(screen.getByText('1 operator')).toBeTruthy()
+    expect(screen.getByText(/1 other operation lacked/)).toBeTruthy()
   })
 
   it('keeps previous results visible during loading and after a refresh failure', () => {
@@ -534,6 +535,37 @@ describe('recommendation evidence', () => {
     expect(screen.getByText(/Previous results are still shown/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(mock.retry).toHaveBeenCalled()
+  })
+
+  it('clears invalid catalog filters instead of retrying a legacy HTTP 200 business error', async () => {
+    const { useRecommendations } =
+      await vi.importActual<typeof import('../apis/recommendation')>('../apis/recommendation')
+    mock.useRecommendations.mockImplementation(useRecommendations)
+    const onErrorRetry = vi.fn()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ status_code: 400, message: 'Invalid filter' }))
+      .mockResolvedValueOnce(Response.json({ status_code: 200, data }))
+    vi.stubGlobal('fetch', fetchMock)
+    render(
+      createElement(
+        SWRConfig,
+        { value: { provider: () => new Map(), onErrorRetry } },
+        createElement(
+          MemoryRouter,
+          { initialEntries: ['/recommendations?scope=HISTORY&category=old&activity=old&stageId=missing'] },
+          createElement(RecommendationsPage),
+        ),
+      ),
+    )
+    const clear = await screen.findByRole('button', { name: 'Clear stage filters' })
+    expect(onErrorRetry).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    fireEvent.click(clear)
+    await screen.findByRole('article')
+    const params = new URL(fetchMock.mock.calls[1][0]).searchParams
+    expect(params.get('scope')).toBe('HISTORY')
+    for (const name of ['category', 'activity', 'stageId']) expect(params.has(name)).toBe(false)
   })
 
   it('announces loading while waiting for results', () => {
