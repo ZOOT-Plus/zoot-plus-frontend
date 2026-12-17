@@ -1390,6 +1390,7 @@
     },
     "drawer": {
       "NavAside": {
+        "menu": { "cn": "导航菜单", "en": "Navigation menu" },
         "create_job_set": {
           "cn": "创建作业集...",
           "en": "Create Job Set"
@@ -4650,6 +4651,163 @@
     }
   },
   "pages": {
+    "recommendations": {
+      "title": { "cn": "干员养成推荐", "en": "Operator training" },
+      "filters": { "cn": "推荐筛选", "en": "Recommendation filters" },
+      "open_filters": { "cn": "筛选", "en": "Filters" },
+      "view_results": { "cn": "查看推荐", "en": "View results" },
+      "scope": { "cn": "推荐用途", "en": "Use case" },
+      "scopes": {
+        "RECENT": { "cn": "近期通用", "en": "Current use" },
+        "PERMANENT": { "cn": "常驻补课", "en": "Permanent stages" },
+        "HISTORY": { "cn": "长期参考", "en": "Long-term reference" }
+      },
+      "scope_help": {
+        "RECENT": {
+          "cn": "优先查看近期有可靠打法支持的干员，也参考常驻关卡的长期需求。",
+          "en": "Focus on operators with recent reliable strategies, with permanent-stage needs as context."
+        },
+        "PERMANENT": {
+          "cn": "参考主线、资源收集和剿灭的养成需求，保留较早的可靠作业。",
+          "en": "Find training needs for story, supply, and annihilation stages, including older reliable operations."
+        },
+        "HISTORY": {
+          "cn": "参考当前收录的长期需求；已结束活动可在更多条件中开启。",
+          "en": "Explore older needs in the current data. Enable closed content in More options to include past events."
+        }
+      },
+      "more_options": { "cn": "更多条件", "en": "More options" },
+      "full_catalog": {
+        "cn": "显示作业少于 {{count}} 份的活动和关卡",
+        "en": "Include events and stages with fewer than {{count}} operations"
+      },
+      "days": { "cn": "近期需求范围", "en": "Recent demand window" },
+      "day_count": { "cn": "近 {{count}} 天", "en": "Last {{count}} days" },
+      "all_time": { "cn": "不限近期窗口", "en": "Any age" },
+      "coverage": { "cn": "培养目标", "en": "Training target" },
+      "basic": { "cn": "基础参考", "en": "Basic" },
+      "practical": { "cn": "实用推荐", "en": "Practical" },
+      "extensive": { "cn": "高覆盖", "en": "Broad coverage" },
+      "target_help": {
+        "cn": "百分比是同一技能和模组下，目标练度预计能满足的作业需求比例，不是通关率。未注明的要求不代表无需培养。",
+        "en": "The percentage is the target share of requirements covered for the same skill and module, not a clear rate. Unspecified requirements may still matter."
+      },
+      "category": { "cn": "关卡类型", "en": "Stage category" },
+      "activity": { "cn": "活动或章节", "en": "Event or chapter" },
+      "stage": { "cn": "指定关卡", "en": "Stage" },
+      "activity_search": { "cn": "搜索活动或章节名称", "en": "Search event or chapter names" },
+      "stage_search": { "cn": "搜索关卡编号、名称或 ID", "en": "Search stage code, name, or ID" },
+      "no_matches": { "cn": "未找到匹配项，请尝试其他关键词", "en": "No matches. Try another search." },
+      "refine_search": {
+        "cn": "仅显示前 {{count}} 项，请输入更多关键词",
+        "en": "Showing the first {{count}} matches. Refine your search."
+      },
+      "clear_filter": { "cn": "清除{{filter}}筛选", "en": "Clear {{filter}} filter" },
+      "all": { "cn": "全部", "en": "All" },
+      "closed": { "cn": "包含已关闭内容", "en": "Include closed content" },
+      "alternatives": { "cn": "包含可替代干员", "en": "Include alternatives" },
+      "uncertain": { "cn": "包含待观察干员", "en": "Include operators with limited evidence" },
+      "search": { "cn": "搜索干员", "en": "Search operators" },
+      "profession": { "cn": "职业", "en": "Class" },
+      "rarity": { "cn": "星级", "en": "Rarity" },
+      "stars": { "cn": "{{count}} 星", "en": { "1": "1 star", "other": "{{count}} stars" } },
+      "hidden_matches": {
+        "cn": "职业或星级筛选隐藏了匹配的干员。",
+        "en": "Class or rarity filters are hiding matching operators."
+      },
+      "show_matches": { "cn": "显示全部匹配干员（{{count}}）", "en": "Show all matches ({{count}})" },
+      "clear_search": { "cn": "清除搜索", "en": "Clear search" },
+      "reset": { "cn": "重置筛选", "en": "Reset filters" },
+      "error": { "cn": "暂时无法获取推荐，请重试。", "en": "Recommendations could not be loaded. Please retry." },
+      "invalid_filter": {
+        "cn": "所选关卡类型、活动或关卡已失效或不匹配，请清除后重新选择。",
+        "en": "The stage category, event, or stage is no longer available or the filters do not match."
+      },
+      "clear_stage_filters": { "cn": "清除关卡相关筛选", "en": "Clear stage filters" },
+      "retry": { "cn": "重试", "en": "Retry" },
+      "updating": {
+        "cn": "正在更新推荐，暂时显示上次结果…",
+        "en": "Updating recommendations. Showing the previous results…"
+      },
+      "previous_results": {
+        "cn": "当前仍显示上次的推荐结果。",
+        "en": "Previous results are still shown."
+      },
+      "target_count": { "cn": "{{count}} 种配置", "en": { "1": "1 target", "other": "{{count}} targets" } },
+      "empty": { "cn": "当前条件下没有推荐", "en": "No recommendations match these filters" },
+      "empty_help": {
+        "cn": "可以选择具体活动或关卡，或在更多条件中扩大近期范围、包含待观察干员。",
+        "en": "Try a specific event or stage, or use More options to widen the recent window or include operators with limited evidence."
+      },
+      "results": { "cn": "{{count}} 名干员", "en": { "1": "1 operator", "other": "{{count}} operators" } },
+      "operations": {
+        "cn": "{{count}} 份自动作业",
+        "en": { "1": "1 automatic operation", "other": "{{count}} automatic operations" }
+      },
+      "families": {
+        "cn": "{{count}} 个独立打法",
+        "en": { "1": "1 independent strategy", "other": "{{count}} independent strategies" }
+      },
+      "stages": { "cn": "{{count}} 个关卡", "en": { "1": "1 stage", "other": "{{count}} stages" } },
+      "summary": {
+        "cn": "统计了 {{operations}}、{{families}}",
+        "en": "Based on {{operations}} and {{families}}"
+      },
+      "updated": { "cn": "统计时间：{{time}}", "en": "Calculated at {{time}}" },
+      "invalid": {
+        "cn": "另有 {{count}} 份作业缺少可识别的有效数据，未参与计算。",
+        "en": {
+          "1": "1 other operation lacked recognizable valid data and was excluded.",
+          "other": "{{count}} other operations lacked recognizable valid data and were excluded."
+        }
+      },
+      "status": {
+        "CURRENT": { "cn": "近期适用", "en": "Current use" },
+        "LIMITED": { "cn": "适用范围有限", "en": "Limited use" },
+        "HISTORICAL": { "cn": "历史适用", "en": "Historical use" },
+        "INSUFFICIENT": { "cn": "反馈不足", "en": "Limited feedback" }
+      },
+      "evidence": {
+        "cn": "覆盖 {{stages}} · {{families}}",
+        "en": "{{stages}} · {{families}}"
+      },
+      "recent_evidence": {
+        "cn": "近期支持：{{stages}} · {{families}}",
+        "en": "Recent support: {{stages}} · {{families}}"
+      },
+      "elite_level": { "cn": "精{{elite}} Lv.{{level}}", "en": "E{{elite}} Lv.{{level}}" },
+      "elite_only": { "cn": "精{{elite}} · 等级未注明", "en": "E{{elite}} · level unspecified" },
+      "level_only": { "cn": "Lv.{{level}} · 精英化未注明", "en": "Lv.{{level}} · elite phase unspecified" },
+      "level_unknown": { "cn": "精英化与等级未注明", "en": "Elite phase and level unspecified" },
+      "elite": { "cn": "精{{elite}}", "en": "E{{elite}}" },
+      "level": { "cn": "Lv.{{level}}", "en": "Lv.{{level}}" },
+      "skill": { "cn": "{{skill}} 技能", "en": "Skill {{skill}}" },
+      "training_unknown": { "cn": "具体练度未注明", "en": "Training unspecified" },
+      "skill_target": { "cn": "{{skill}} 技能 · {{level}}", "en": "Skill {{skill}} · {{level}}" },
+      "skill_level": { "cn": "{{level}} 级", "en": "Level {{level}}" },
+      "mastery_level": { "cn": "专精 {{level}}", "en": "Mastery {{level}}" },
+      "unspecified": { "cn": "等级未注明", "en": "Level unspecified" },
+      "no_skill": { "cn": "无主动技能", "en": "No active skill" },
+      "module_target": { "cn": "{{name}} 模组", "en": "Module {{name}}" },
+      "module_none": { "cn": "初始模组", "en": "Original module" },
+      "module_unknown": { "cn": "模组未注明", "en": "Module unspecified" },
+      "branch_share": { "cn": "需求占比 {{share}}%", "en": "{{share}}% of demand" },
+      "branch_coverage": { "cn": "本分支覆盖 {{coverage}}%", "en": "{{coverage}}% branch coverage" },
+      "rare_branches": {
+        "cn": "其他分支（需求占比低于 {{threshold}}%）",
+        "en": "Other branches (below {{threshold}}% of demand)"
+      },
+      "completeness": {
+        "cn": "已注明数据：精英化与等级 {{level}}% · 技能等级 {{skill}}% · 模组类型 {{module}}%",
+        "en": "Specified data: elite and level {{level}}% · skill level {{skill}}% · module type {{module}}%"
+      },
+      "details": { "cn": "练度与来源", "en": "Targets and sources" },
+      "sources": { "cn": "代表作业", "en": "Source operations" },
+      "votes": { "cn": "{{likes}} 好评 / {{dislikes}} 差评", "en": "Likes: {{likes}} / Dislikes: {{dislikes}}" },
+      "views": { "cn": "{{count}} 浏览", "en": { "1": "1 view", "other": "{{count}} views" } },
+      "alternative_source": { "cn": "群组备选", "en": "Group alternative" },
+      "show_more": { "cn": "显示更多", "en": "Show more" }
+    },
     "_404": {
       "page_not_found": {
         "cn": "未找到页面",
@@ -4920,6 +5078,7 @@
     }
   },
   "links": {
+    "recommendations": { "cn": "养成推荐", "en": "Training" },
     "home": {
       "cn": "首页",
       "en": "Home"
