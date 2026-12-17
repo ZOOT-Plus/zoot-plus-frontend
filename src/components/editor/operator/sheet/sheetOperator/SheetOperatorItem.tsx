@@ -2,13 +2,11 @@ import { Button, Card, Icon, Intent, PopoverNext } from '@blueprintjs/core'
 
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
-import { isEqual, omit } from 'lodash-es'
 import { FC } from 'react'
 
 import { AppToaster } from 'components/Toaster'
 import { CopilotDocV1 } from 'models/copilot.schema'
-import { useLocalizedOperatorName } from 'models/operator'
-import { ignoreKeyDic } from 'store/useFavGroups'
+import { isSameOperatorConfig, matchOperatorIdentity, useLocalizedOperatorName } from 'models/operator'
 import { favOperatorAtom } from 'store/useFavOperators'
 
 import { useTranslation } from '../../../../../i18n/i18n'
@@ -40,13 +38,9 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ name }) => {
     }
   const selectedInView = selected || grouped
 
-  const pinned = isEqual(
-    omit(operator, [...ignoreKeyDic]),
-    omit(
-      favOperators.find(({ name: exsitedName }) => exsitedName === name),
-      [...ignoreKeyDic],
-    ),
-  )
+  const variants = favOperators.filter((fav) => matchOperatorIdentity(fav, operator))
+  const pinned = variants.find((fav) => isSameOperatorConfig(fav, operator))
+  const replacement = variants.length === 1 ? variants[0] : undefined
 
   const onOperatorSelect = () => {
     if (grouped)
@@ -69,12 +63,16 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ name }) => {
       skillUsage: skillUsage || 0,
       skillTimes: skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes ? skillTimes || 1 : undefined,
     }
-    setFavOperators([...[...favOperators].filter(({ name }) => name !== formattedValue.name), { ...formattedValue }])
+    setFavOperators(
+      replacement
+        ? favOperators.map((fav) => (fav === replacement ? formattedValue : fav))
+        : [...favOperators, formattedValue],
+    )
     submitOperatorInSheet(formattedValue)
   }
 
   const onPinnedChange = () => {
-    if (pinned) setFavOperators([...favOperators].filter(({ name: existedName }) => existedName !== name))
+    if (pinned) setFavOperators(favOperators.filter((fav) => fav !== pinned))
     else updateFavOperator()
   }
 
@@ -101,30 +99,25 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ name }) => {
 
         {selected && (
           <div className="absolute top-2 right-2" onClick={(e) => e.stopPropagation()} role="presentation">
-            {(() => {
-              const isFavDuplicate = favOperators.find(({ name: existedName }) => existedName === name)
-              return (
-                <PopoverNext
-                  content={
-                    <Button minimal onClick={onPinnedChange}>
-                      <Icon icon={pinned ? 'pin' : 'warning-sign'} className={clsx(pinned && '-rotate-45')} />
-                      <span>
-                        {pinned
-                          ? t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.remove_from_favorites
-                          : t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.will_replace_operator}
-                      </span>
-                    </Button>
-                  }
-                  disabled={!pinned && !isFavDuplicate}
-                >
-                  <Icon
-                    icon={pinned ? 'pin' : 'unpin'}
-                    className={clsx(pinned && '-rotate-45')}
-                    onClick={!pinned && !isFavDuplicate ? onPinnedChange : undefined}
-                  />
-                </PopoverNext>
-              )
-            })()}
+            <PopoverNext
+              content={
+                <Button minimal onClick={onPinnedChange}>
+                  <Icon icon={pinned ? 'pin' : 'warning-sign'} className={clsx(pinned && '-rotate-45')} />
+                  <span>
+                    {pinned
+                      ? t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.remove_from_favorites
+                      : t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.will_replace_operator}
+                  </span>
+                </Button>
+              }
+              disabled={!pinned && !replacement}
+            >
+              <Icon
+                icon={pinned ? 'pin' : 'unpin'}
+                className={clsx(pinned && '-rotate-45')}
+                onClick={!pinned && !replacement ? onPinnedChange : undefined}
+              />
+            </PopoverNext>
           </div>
         )}
       </>

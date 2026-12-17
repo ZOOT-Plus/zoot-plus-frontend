@@ -18,9 +18,11 @@ import { FC, useEffect, useMemo, useState } from 'react'
 import { Control, UseFormGetValues, useFieldArray, useWatch } from 'react-hook-form'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
+import { findDuplicateOperator, matchOperatorIdentity } from 'models/operator'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { FactItem } from '../../FactItem'
+import { AppToaster } from '../../Toaster'
 import { Droppable, Sortable, useStableArray } from '../../dnd'
 import { EditorGroupItem } from './EditorGroupItem'
 import { EditorOperatorItem } from './EditorOperatorItem'
@@ -279,18 +281,16 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
     const targetGroup = currentGroups[targetGroupIndex]
     if (!targetGroup) return
+    const alreadyInTargetGroup = targetGroup.opers?.some(
+      (operator) => operator && matchOperatorIdentity(operator, location.operator),
+    )
+    if (alreadyInTargetGroup) return
 
     removeOperatorFromLocation(location, currentOperators, currentGroups)
-
-    const alreadyInTargetGroup = targetGroup.opers?.some(
-      (operator) => !!operator && operator._id === getId(location.operator),
-    )
-    if (!alreadyInTargetGroup) {
-      updateGroup(targetGroupIndex, {
-        ...targetGroup,
-        opers: [location.operator, ...normalizeOperators(targetGroup.opers)],
-      })
-    }
+    updateGroup(targetGroupIndex, {
+      ...targetGroup,
+      opers: [location.operator, ...normalizeOperators(targetGroup.opers)],
+    })
   }
 
   const handleDragStart = ({ active }: DragStartEvent) => {
@@ -495,6 +495,16 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
       return false
     }
 
+    const opers = normalizeOperators(group.opers)
+    const duplicate = findDuplicateOperator(opers)
+    if (duplicate) {
+      AppToaster.show({
+        message: t.components.editor2.validation.duplicate_group_member({ name: duplicate.name }),
+        intent: 'danger',
+      })
+      return false
+    }
+
     if (editingGroup || (fromSheet && group._id)) {
       const existingGroup = fromSheet ? group : findGroupById(getId(editingGroup!))
       if (existingGroup) {
@@ -509,7 +519,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
         updateGroup(groupIndex, {
           ...group,
           _id: getId(existingGroup),
-          opers: normalizeOperators(group.opers),
+          opers,
         })
         setEditingGroup(undefined)
       } else {
@@ -520,7 +530,6 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
       }
     } else {
       const currentOperators = getValues('opers') || []
-      const opers = normalizeOperators(group.opers)
       appendGroup({
         ...group,
         _id: uniqueId(),

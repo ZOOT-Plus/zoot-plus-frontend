@@ -29,12 +29,8 @@ export const OperatorMutipleSelect: FC<OperatorMutipleSelectProp> = () => {
     })
 
   const cancelAll = () => {
-    const deleteIndexList: number[] = []
-    operatorFilteredData.forEach(({ name }) => {
-      const index = existedOperators.findIndex((item) => item.name === name)
-      if (index !== -1) deleteIndexList.push(index)
-    })
-    removeOperator(deleteIndexList)
+    const names = new Set(operatorFilteredData.map(({ name }) => name))
+    removeOperator(existedOperators.flatMap(({ name }, index) => (names.has(name) ? [index] : [])))
   }
 
   return (
