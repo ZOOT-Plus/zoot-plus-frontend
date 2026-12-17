@@ -18,7 +18,7 @@ import { FC, useEffect, useMemo, useState } from 'react'
 import { Control, UseFormGetValues, useFieldArray, useWatch } from 'react-hook-form'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
-import { findDuplicateOperator, matchOperatorIdentity } from 'models/operator'
+import { findDuplicateOperator, getLocalizedOperatorName, matchOperatorIdentity } from 'models/operator'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { FactItem } from '../../FactItem'
@@ -499,7 +499,9 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
     const duplicate = findDuplicateOperator(opers)
     if (duplicate) {
       AppToaster.show({
-        message: t.components.editor2.validation.duplicate_group_member({ name: duplicate.name }),
+        message: t.components.editor2.validation.duplicate_group_member({
+          name: getLocalizedOperatorName(duplicate.name),
+        }),
         intent: 'danger',
       })
       return false

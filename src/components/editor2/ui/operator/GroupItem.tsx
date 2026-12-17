@@ -165,7 +165,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
                   group.opers
                     ?.map(
                       (op) =>
-                        getLocalizedOperatorName(op.name, i18n.currentLanguage) +
+                        getLocalizedOperatorName(op.name) +
                         (op.skill ? ' ' + t.models.operator.skill_number({ count: op.skill }) : ''),
                     )
                     .join(', ') ?? ''

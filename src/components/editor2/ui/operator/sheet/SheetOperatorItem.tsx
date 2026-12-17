@@ -6,7 +6,13 @@ import { FC } from 'react'
 import { MasteryIcon } from 'components/MasteryIcon'
 import { AppToaster } from 'components/Toaster'
 import { CopilotDocV1 } from 'models/copilot.schema'
-import { findOperatorSkillUsage, getEliteIconUrl, getModuleName, useLocalizedOperatorName } from 'models/operator'
+import {
+  findOperatorSkillUsage,
+  getEliteIconUrl,
+  getLocalizedOperatorName,
+  getModuleName,
+  useLocalizedOperatorName,
+} from 'models/operator'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
@@ -21,12 +27,12 @@ export interface SheetOperatorItemProp {
 }
 
 export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator, favoriteId, selected, grouped, onSelect }) => {
-  const { name } = operator
   const t = useTranslation()
   const { removeFavoriteOperator } = useFavoriteOperatorControls()
 
   const onOperatorSelect = () => {
     if (!favoriteId && grouped) {
+      const name = getLocalizedOperatorName(operator.name)
       AppToaster.show({
         message: t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.operator_in_group({ name }),
         intent: Intent.DANGER,

@@ -50,7 +50,7 @@ describe('parseSourceText', () => {
     ]
     const result = parseSourceText(JSON.stringify({ groups: [{ name: 'A', opers }] }))
     expect(result.parsed).toBeUndefined()
-    expect(result.errors[0]).toMatch(/^groups\.0\.opers: .*芬/)
+    expect(result.errors[0]).toMatch(/^groups\.0\.opers: .*Fang/)
   })
 
   it('only counts nonempty groups towards MAA formation name conflicts', () => {

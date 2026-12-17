@@ -9,7 +9,12 @@ import { i18n, I18NTranslations, Language, languageChangeEmitter } from '../../.
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import JSON_SCHEMA from '../../../models/copilot.schema.json'
 import { CopilotType, OpDifficulty } from '../../../models/operation'
-import { findDuplicateOperator, getRolesByName, matchOperatorIdentity } from '../../../models/operator'
+import {
+  findDuplicateOperator,
+  getLocalizedOperatorName,
+  getRolesByName,
+  matchOperatorIdentity,
+} from '../../../models/operator'
 
 export type ZodIssue = z.core.$ZodIssue
 
@@ -99,12 +104,15 @@ function withOperatorIdentityForValidation<
     }
     // 检查是否有歧义：name 对应的干员有多个角色，但 role 没有指定
     if (roles.length > 1 && !identity.role) {
+      const messages = i18n.components.editor2.validation
+      const name = getLocalizedOperatorName(identity.name)
+      const fix = isAction ? messages.role_fix_action : messages.role_fix
       const rolesString = roles.map((r) => `"${i18n.models.operator.role[r] || r}"`).join(' / ')
       ctx.addIssue({
         code: 'custom',
         input: value,
         path: ['name'],
-        message: `${i18n.components.editor2.validation.role_ambiguous({ name: identity.name, roles: rolesString })} (${isAction ? i18n.components.editor2.validation.role_fix_action : i18n.components.editor2.validation.role_fix})`,
+        message: `${messages.role_ambiguous({ name, roles: rolesString })} (${fix})`,
       })
     }
   }
@@ -487,7 +495,7 @@ export function getFormationIssues(
       issues.push({
         code: 'custom',
         path: ['groups', index, 'opers'],
-        message: messages.duplicate_group_member({ name: duplicate.name }),
+        message: messages.duplicate_group_member({ name: getLocalizedOperatorName(duplicate.name) }),
       })
     }
   })
@@ -537,7 +545,9 @@ export const operationForValidation = z
           code: 'custom',
           input: actionWithIdentity.name,
           path: ['actions', index, 'name'],
-          message: i18n.components.editor2.validation.action_name_not_found({ name: actionWithIdentity.name }),
+          message: i18n.components.editor2.validation.action_name_not_found({
+            name: getLocalizedOperatorName(actionWithIdentity.name),
+          }),
         })
       })
     },

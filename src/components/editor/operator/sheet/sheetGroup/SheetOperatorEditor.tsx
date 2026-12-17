@@ -70,7 +70,7 @@ const SheetOperatorEditorForm: FC<SheetOperatorEditorFormProp> = ({ name, opers 
     const duplicate = names.find((name, index) => names.indexOf(name) !== index)
     if (duplicate) {
       AppToaster.show({
-        message: t.components.editor2.validation.duplicate_group_member({ name: duplicate }),
+        message: t.components.editor2.validation.duplicate_group_member({ name: getLocalizedOperatorName(duplicate) }),
         intent: 'danger',
       })
       return

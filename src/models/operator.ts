@@ -488,11 +488,8 @@ export const actionDocColors: ActionDocColor[] = [
   },
 ]
 
-export function getLocalizedOperatorName(name: string, lang: Language): string {
-  if (lang === 'cn') return name
-  const operator = findOperatorByName(name)
-  if (operator) return operator.name_en
-  return name
+export function getLocalizedOperatorName(name: string, lang: Language = i18n.currentLanguage): string {
+  return lang === 'cn' ? name : (findOperatorByName(name)?.name_en ?? name)
 }
 
 export function useLocalizedOperatorName(name: string): string {

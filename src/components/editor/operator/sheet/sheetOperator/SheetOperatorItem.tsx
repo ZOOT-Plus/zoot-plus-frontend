@@ -25,8 +25,8 @@ export interface SheetOperatorItemProp {
 }
 
 export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteId }) => {
-  const { name } = config
   const t = useTranslation()
+  const name = useLocalizedOperatorName(config.name)
   const { existedOperators, existedGroups, submitOperatorInSheet, removeOperator } = useSheet()
   const favOperators = useAtomValue(favOperatorsWithIdAtom)
   const setFavOperators = useSetAtom(favOperatorAtom)
@@ -86,14 +86,14 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
       onClick={onOperatorSelect}
     >
       <>
-        <OperatorAvatar className="mt-3" identity={config} name={name} size="large" />
+        <OperatorAvatar className="mt-3" identity={config} name={config.name} size="large" />
         <p
           className={clsx(
             'mt-1 font-bold leading-tight text-center',
             'break-words', // Allow text to break to next line
           )}
         >
-          {useLocalizedOperatorName(name)}
+          {name}
         </p>
 
         {selected && (!favoriteId || pinned || replacement) && (

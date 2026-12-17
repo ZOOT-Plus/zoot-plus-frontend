@@ -48,9 +48,7 @@ export function createOperator(
 
 export function warnDuplicateOperator({ name }: { name: string }) {
   AppToaster.show({
-    message: i18n.components.editor2.misc.already_exists({
-      name: getLocalizedOperatorName(name, i18n.currentLanguage),
-    }),
+    message: i18n.components.editor2.misc.already_exists({ name: getLocalizedOperatorName(name) }),
     intent: 'danger',
   })
 }
