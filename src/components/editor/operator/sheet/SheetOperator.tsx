@@ -29,9 +29,9 @@ const SheetOperator: FC<SheetOperatorProps> = () => {
               key="operatorContainer"
               className="flex flex-wrap items-start content-start overscroll-contain relative"
             >
-              {operatorFilteredData.map(({ name }, index) => (
-                <div className="flex items-center flex-0 w-32 h-32" key={index}>
-                  <SheetOperatorItem {...{ name }} />
+              {operatorFilteredData.map(({ operator, favoriteId }, index) => (
+                <div className="flex items-center flex-0 w-32 h-32" key={favoriteId ?? index}>
+                  <SheetOperatorItem config={operator} favoriteId={favoriteId} />
                 </div>
               ))}
             </div>

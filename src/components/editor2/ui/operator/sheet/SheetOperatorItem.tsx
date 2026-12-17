@@ -15,7 +15,7 @@ import { useFavoriteOperatorControls } from '../../../core/models/favorite'
 
 export interface SheetOperatorItemProp {
   operator: CopilotDocV1.Operator
-  fromFavorites: boolean
+  favoriteId?: string
   selected: boolean
   grouped: boolean
   onSelect: () => void
@@ -23,19 +23,13 @@ export interface SheetOperatorItemProp {
 
 const skillDic = operatorSkillUsages as DetailedSelectChoice[]
 
-export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
-  operator,
-  fromFavorites,
-  selected,
-  grouped,
-  onSelect,
-}) => {
+export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator, favoriteId, selected, grouped, onSelect }) => {
   const { name, requirements } = operator
   const t = useTranslation()
   const { removeFavoriteOperator } = useFavoriteOperatorControls()
 
   const onOperatorSelect = () => {
-    if (!fromFavorites && grouped) {
+    if (!favoriteId && grouped) {
       AppToaster.show({
         message: t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.operator_in_group({ name }),
         intent: Intent.DANGER,
@@ -71,7 +65,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
           />
           <OperatorLevelBadge requirements={requirements} />
         </div>
-        {fromFavorites && (
+        {favoriteId && (
           <Button
             minimal
             small
@@ -80,7 +74,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
             title={t.components.editor2.OperatorItem.remove_from_favorites}
             onClick={(event) => {
               event.stopPropagation()
-              removeFavoriteOperator(operator)
+              removeFavoriteOperator(favoriteId)
             }}
           />
         )}
@@ -92,7 +86,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({
         >
           {useLocalizedOperatorName(name)}
         </p>
-        {fromFavorites && <SheetOperatorSkillAbout operator={operator} />}
+        {favoriteId && <SheetOperatorSkillAbout operator={operator} />}
         {grouped && (
           <div className={clsx('flex text-gray-500 items-center text-xs')}>
             <Icon icon="warning-sign" size={12} className="flex items-center mr-1" />

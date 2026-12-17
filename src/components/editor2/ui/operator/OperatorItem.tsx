@@ -140,7 +140,7 @@ const OperatorMenu: FC<{
             ? t.components.editor2.OperatorItem.remove_from_favorites
             : t.components.editor2.OperatorItem.add_to_favorites
         }
-        onClick={() => (favorite ? removeFavoriteOperator(favorite) : addFavoriteOperator(operator))}
+        onClick={() => (favorite ? removeFavoriteOperator(favorite.id) : addFavoriteOperator(operator))}
       />
       {(roles.length > 1 || operator.role !== undefined) && (
         <MenuItem icon="team" text={t.components.editor2.OperatorItem.select_role}>

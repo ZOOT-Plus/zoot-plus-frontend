@@ -1,13 +1,18 @@
 import { Button, Card, Icon, Intent, PopoverNext } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { FC } from 'react'
 
 import { AppToaster } from 'components/Toaster'
 import { CopilotDocV1 } from 'models/copilot.schema'
-import { isSameOperatorConfig, matchOperatorIdentity, useLocalizedOperatorName } from 'models/operator'
-import { favOperatorAtom } from 'store/useFavOperators'
+import {
+  getOperatorConfig,
+  isSameOperatorConfig,
+  matchOperatorIdentity,
+  useLocalizedOperatorName,
+} from 'models/operator'
+import { favOperatorAtom, favOperatorsWithIdAtom } from 'store/useFavOperators'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
@@ -15,43 +20,37 @@ import { SkillAboutTrigger } from '../SheetOperatorSkillAbout'
 import { useSheet } from '../SheetProvider'
 
 export interface SheetOperatorItemProp {
-  name: string
+  config: CopilotDocV1.Operator
+  favoriteId?: string
 }
 
-export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ name }) => {
+export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteId }) => {
+  const { name } = config
   const t = useTranslation()
   const { existedOperators, existedGroups, submitOperatorInSheet, removeOperator } = useSheet()
-  const [favOperators, setFavOperators] = useAtom(favOperatorAtom)
+  const favOperators = useAtomValue(favOperatorsWithIdAtom)
+  const setFavOperators = useSetAtom(favOperatorAtom)
 
-  const operatorNoneGroupedIndex = existedOperators.findIndex(({ name: existedName }) => existedName === name)
-  const operatorInGroup = existedGroups
-    .map(({ opers }) => opers)
-    .flat()
-    .filter((item) => !!item)
-    .find(({ name: existedName }) => existedName === name)
-  const selected = operatorNoneGroupedIndex !== -1
-  const grouped = !!operatorInGroup
-  const operator = existedOperators?.[operatorNoneGroupedIndex] ||
-    operatorInGroup ||
-    favOperators.find(({ name: exsitedName }) => exsitedName === name) || {
-      name,
-    }
+  const matches = (op: CopilotDocV1.Operator) => matchOperatorIdentity(op, config)
+  const operatorIndex = existedOperators.findIndex(matches)
+  const grouped = existedGroups.some((group) => group.opers?.some(matches))
+  const selected = operatorIndex !== -1
   const selectedInView = selected || grouped
-
-  const variants = favOperators.filter((fav) => matchOperatorIdentity(fav, operator))
-  const pinned = variants.find((fav) => isSameOperatorConfig(fav, operator))
+  const variants = favOperators.filter(matches)
+  const operator = existedOperators[operatorIndex] ?? config
+  const pinned = variants.find((fav) => (!favoriteId || fav.id === favoriteId) && isSameOperatorConfig(fav, operator))
   const replacement = variants.length === 1 ? variants[0] : undefined
 
   const onOperatorSelect = () => {
-    if (grouped)
+    if (grouped) {
       AppToaster.show({
         message: t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.operator_in_group({ name }),
         intent: Intent.DANGER,
       })
-    else {
-      if (selected) {
-        removeOperator(operatorNoneGroupedIndex)
-      } else submitOperatorInSheet(operator)
+    } else if (selected) {
+      removeOperator(operatorIndex)
+    } else {
+      submitOperatorInSheet(!favoriteId && variants.length ? getOperatorConfig(variants[0]) : config)
     }
   }
 
@@ -65,14 +64,14 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ name }) => {
     }
     setFavOperators(
       replacement
-        ? favOperators.map((fav) => (fav === replacement ? formattedValue : fav))
+        ? favOperators.map((fav) => (fav.id === replacement.id ? formattedValue : fav))
         : [...favOperators, formattedValue],
     )
     submitOperatorInSheet(formattedValue)
   }
 
   const onPinnedChange = () => {
-    if (pinned) setFavOperators(favOperators.filter((fav) => fav !== pinned))
+    if (pinned) setFavOperators(favOperators.filter((fav) => fav.id !== pinned.id))
     else updateFavOperator()
   }
 
@@ -87,7 +86,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ name }) => {
       onClick={onOperatorSelect}
     >
       <>
-        <OperatorAvatar className="mt-3" name={name} size="large" />
+        <OperatorAvatar className="mt-3" identity={config} name={name} size="large" />
         <p
           className={clsx(
             'mt-1 font-bold leading-tight text-center',
@@ -97,7 +96,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ name }) => {
           {useLocalizedOperatorName(name)}
         </p>
 
-        {selected && (
+        {selected && (!favoriteId || pinned || replacement) && (
           <div className="absolute top-2 right-2" onClick={(e) => e.stopPropagation()} role="presentation">
             <PopoverNext
               content={

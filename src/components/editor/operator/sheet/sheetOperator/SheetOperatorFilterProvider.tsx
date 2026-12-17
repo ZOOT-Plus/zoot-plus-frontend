@@ -5,13 +5,19 @@ import { CopilotDocV1 } from 'models/copilot.schema'
 import {
   findOperatorByName,
   findOperatorsByIdentity,
+  getOperatorConfig,
   identityFromInfo,
+  matchOperatorIdentity,
   OperatorInfo as ModelsOperator,
   OPERATORS,
 } from 'models/operator'
-import { favOperatorAtom } from 'store/useFavOperators'
+import { favOperatorsWithIdAtom, FavOperator } from 'store/useFavOperators'
 
-type OperatorInfo = ModelsOperator & Partial<CopilotDocV1.Operator>
+type OperatorInfo = ModelsOperator & { favorite?: FavOperator & { id: string } }
+
+function sheetOperatorConfig(info: OperatorInfo): CopilotDocV1.Operator {
+  return info.favorite ? getOperatorConfig(info.favorite) : identityFromInfo(info)
+}
 
 export enum DEFAULTPROFID {
   ALL = 'allProf',
@@ -64,7 +70,7 @@ type OperatorFilterProviderData = {
   useProfFilterState: UseState<ProfFilter>
   useRarityFilterState: UseState<RarityFilter>
   operatorFiltered: {
-    data: OperatorInfo[]
+    data: { operator: CopilotDocV1.Operator; favoriteId?: string }[]
     meta: {
       dataTotal: number
     }
@@ -116,15 +122,16 @@ const useOperatorFiltered = (
 
   const filterResult = useMemo(() => {
     const fromFavorites = profFilter.selectedProf[0] === DEFAULTPROFID.FAV
-    const sourceOperators = fromFavorites ? favOperatorsInfo : allOperators
+    const sourceOperators: OperatorInfo[] = fromFavorites ? favOperatorsInfo : allOperators
     const filteredOperators: OperatorInfo[] = []
 
     for (const operator of sourceOperators) {
       if (!matchProfFilter(operator, profFilter) || !matchRarityFilter(operator, rarityFilter)) continue
       if (profFilter.selectedProf[1] === DEFAULTSUBPROFID.SELECTED) {
+        const config = sheetOperatorConfig(operator)
         const selected = isSelected
-          ? isSelected(fromFavorites ? operator : identityFromInfo(operator), fromFavorites)
-          : existedSheetOperators.some((op) => op.name === operator.name)
+          ? isSelected(config, fromFavorites)
+          : existedSheetOperators.some((op) => matchOperatorIdentity(op, config))
         if (!selected) continue
       }
       filteredOperators.push(operator)
@@ -138,8 +145,10 @@ const useOperatorFiltered = (
   }, [allOperators, favOperatorsInfo, profFilter, rarityFilter, existedSheetOperators, isSelected])
 
   return {
-    // return data after being paginated
-    data: filterResult.slice(0, paginationFilter.current * paginationFilter.size),
+    data: filterResult.slice(0, paginationFilter.current * paginationFilter.size).map((info) => ({
+      operator: sheetOperatorConfig(info),
+      favoriteId: info.favorite?.id,
+    })),
     meta: {
       dataTotal: filterResult.length,
     },
@@ -147,7 +156,7 @@ const useOperatorFiltered = (
 }
 
 const useOperatorFilterSource = (existedSheetOperators: CopilotDocV1.Operator[]) => {
-  const favOperators = useAtomValue(favOperatorAtom)
+  const favOperators = useAtomValue(favOperatorsWithIdAtom)
   const customizedOperatorsInfo = useMemo<OperatorInfo[]>(() => {
     const customizedOperators = new Map<string, OperatorInfo>()
 
@@ -164,7 +173,7 @@ const useOperatorFilterSource = (existedSheetOperators: CopilotDocV1.Operator[])
     () =>
       favOperators.map((operator) => ({
         ...(findOperatorsByIdentity(operator)[0] || generateCustomizedOperInfo(operator.name)),
-        ...operator,
+        favorite: operator,
       })),
     [favOperators],
   )

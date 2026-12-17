@@ -39,6 +39,30 @@ it('only removes a matching operator once when multiple favorites share its name
   expect(result.current.get()).toEqual([{ name: '芬' }])
 })
 
+it('only removes the listed role on both single and bulk deselection', () => {
+  const medic = { name: 'Mon3tr', role: 'Medic' }
+  const token = { name: 'Mon3tr', role: 'Token' }
+  const removeOperator = vi.fn()
+  localStorage.setItem('zoot-plus-fav-operator', JSON.stringify([medic]))
+  renderSheet({ existedOperators: [token, medic], removeOperator })
+  fireEvent.click(screen.getByTitle(sheet.ProfClassificationWithFilters.favorites))
+  fireEvent.click(screen.getByTitle(sheet.toolbox.OperatorMutipleSelect.deselect_all_operators({ count: 2 })))
+  expect(removeOperator).toHaveBeenCalledWith([1])
+  fireEvent.click(screen.getByText('Mon3tr'))
+  expect(removeOperator).toHaveBeenLastCalledWith(1)
+})
+
+it('does not submit group members or catalog fields when selecting all favorites in v1', () => {
+  const medic = { name: 'Mon3tr', role: 'Medic', skill: 1 }
+  const grouped = { name: '芬' }
+  const submitOperator = vi.fn()
+  localStorage.setItem('zoot-plus-fav-operator', JSON.stringify([medic, grouped]))
+  renderSheet({ existedGroups: [{ name: 'Group', opers: [grouped] }], submitOperator })
+  fireEvent.click(screen.getByTitle(sheet.ProfClassificationWithFilters.favorites))
+  fireEvent.click(screen.getByTitle(sheet.toolbox.OperatorMutipleSelect.select_all_operators({ count: 2 })))
+  expect(submitOperator).toHaveBeenCalledExactlyOnceWith(medic, undefined, true)
+})
+
 it('does not offer grouped operators as standalone selections in v1', () => {
   renderSheet({ existedGroups: [{ name: 'Group', opers: [{ name: '阿米娅' }] }] })
   fireEvent.click(screen.getByText(sheet.ProfClassificationWithFilters.selected))
@@ -54,6 +78,26 @@ it('unpinning the selected v1 operator leaves other favorite skills intact', asy
   fireEvent.click(document.querySelector('[data-icon="pin"]')!)
   fireEvent.click(await screen.findByText(sheet.SheetOperatorItem.remove_from_favorites))
   expect(JSON.parse(localStorage.getItem(key)!)).toEqual([variants[1]])
+})
+
+it('unpins the clicked duplicate favorite in v1 without reordering the others', async () => {
+  const key = 'zoot-plus-fav-operator'
+  const first = { name: '阿米娅', skill: 1 }
+  const second = { name: '阿米娅', skill: 2 }
+  localStorage.setItem(key, JSON.stringify([first, second, first]))
+  renderSheet({ existedOperators: [first] })
+  fireEvent.click(screen.getByTitle(sheet.ProfClassificationWithFilters.favorites))
+  fireEvent.click([...document.querySelectorAll('[data-icon="pin"]')].at(-1)!)
+  fireEvent.click(await screen.findByText(sheet.SheetOperatorItem.remove_from_favorites))
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([first, second])
+})
+
+it('allows replacing the only saved variant after a skill change in v1', async () => {
+  localStorage.setItem('zoot-plus-fav-operator', JSON.stringify([{ name: '阿米娅', skill: 1 }]))
+  renderSheet({ existedOperators: [{ name: '阿米娅', skill: 2 }] })
+  fireEvent.click(screen.getByTitle(sheet.ProfClassificationWithFilters.favorites))
+  fireEvent.click(document.querySelector('[data-icon="unpin"]')!)
+  expect(await screen.findByText(sheet.SheetOperatorItem.will_replace_operator)).toBeTruthy()
 })
 
 it('unpins just the chosen group when v1 opens same-name favorites', async () => {

@@ -203,6 +203,16 @@ it('keeps catalog metadata out of bulk-added favorites and preserves roles', () 
   expect(store.get(editorAtoms.operators)).toEqual([token, { id: expect.any(String), ...favorite }])
 })
 
+it('deletes the clicked operator, not an earlier identical record', () => {
+  const { store } = renderSheet()
+  const first = { name: '阿米娅', skill: 1 }
+  const second = { name: '阿米娅', skill: 2 }
+  act(() => store.set(favOperatorAtom, [first, second, { ...first }]))
+  openFavorites()
+  fireEvent.click(screen.getAllByTitle(i18n.components.editor2.OperatorItem.remove_from_favorites)[2])
+  expect(store.get(favOperatorAtom)).toEqual([first, second])
+})
+
 it('removes only the pinned group when two favorites share a name', () => {
   const { store } = renderSheet()
   const first = { name: 'Squad', opers: [{ name: '芬', skill: 1 }] }

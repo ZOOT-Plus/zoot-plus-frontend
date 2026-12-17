@@ -1,108 +1,36 @@
 import { atom, PrimitiveAtom, useSetAtom } from 'jotai'
 import { useAtomCallback } from 'jotai/utils'
-import { uniqueId } from 'lodash-es'
+import { omit, uniqueId } from 'lodash-es'
 import { useCallback } from 'react'
-import { SetOptional } from 'type-fest'
 
 import { i18n } from '../../../../i18n/i18n'
-import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import { CopilotType } from '../../../../models/operation'
-import { findDuplicateOperator, getOperatorConfig, isSameOperatorConfig } from '../../../../models/operator'
+import { findDuplicateOperator, getOperatorConfig } from '../../../../models/operator'
 import { FavGroup, favGroupAtom } from '../../../../store/useFavGroups'
-import { FavOperator, favOperatorAtom } from '../../../../store/useFavOperators'
+import { FavOperator, favOperatorAtom, favOperatorsWithIdAtom } from '../../../../store/useFavOperators'
 import { AppToaster } from '../../../Toaster'
 import { EditorGroup, EditorOperator, editorAtoms, useEdit } from '../editor-state'
 import { WithId } from '../reconciliation'
 import { availableGroupName, createGroup } from './group'
 import { createOperator, warnDuplicateOperator } from './operator'
 
-const favOperatorCache = new WeakMap<FavOperator, WithId<FavOperator>>()
-const favOperatorReverseCache = new WeakMap<WithId<FavOperator> | EditorOperator, FavOperator>()
-export const editorFavOperatorsAtom = atom(
-  (get) =>
-    get(favOperatorAtom).map((operator) => {
-      const cached = favOperatorCache.get(operator)
-      if (cached) {
-        return cached
-      }
-      const newOperator = { ...operator, id: uniqueId() }
-      favOperatorCache.set(operator, newOperator)
-      favOperatorReverseCache.set(newOperator, operator)
-      return newOperator
-    }),
-  (
-    get,
-    set,
-    update:
-      | (WithId<FavOperator> | EditorOperator)[]
-      | ((prev: WithId<FavOperator>[]) => (WithId<FavOperator> | EditorOperator)[]),
-  ) => {
-    if (typeof update === 'function') {
-      update = update(get(editorFavOperatorsAtom))
-    }
-    const newOperators = update.map((operator) => {
-      const cached = favOperatorReverseCache.get(operator)
-      if (cached) {
-        return cached
-      }
-      const { id, ...newOperator } = { ...operator, id: '' }
-      favOperatorCache.set(newOperator, operator)
-      favOperatorReverseCache.set(operator, newOperator)
-      return newOperator
-    })
-
-    // 检查有没有多余的属性
-    0 as unknown as FavOperator[] satisfies typeof newOperators
-    set(favOperatorAtom, newOperators)
-  },
+export const editorFavOperatorsAtom: PrimitiveAtom<WithId<FavOperator>[]> = atom(
+  (get) => get(favOperatorsWithIdAtom),
+  (get, set, update) =>
+    set(favOperatorAtom, typeof update === 'function' ? update(get(editorFavOperatorsAtom)) : update),
 )
 
-const favGroupCache = new WeakMap<FavGroup, WithId<FavGroup>>()
-const favGroupReverseCache = new WeakMap<WithId<FavGroup> | EditorGroup, FavGroup>()
-export const editorFavGroupsAtom = atom(
-  (get) =>
-    get(favGroupAtom).map((group) => {
-      const cached = favGroupCache.get(group)
-      if (cached) {
-        return cached
-      }
-      const newGroup = { ...group, id: uniqueId() }
-      favGroupCache.set(group, newGroup)
-      favGroupReverseCache.set(newGroup, group)
-      return newGroup
-    }),
-  (
-    get,
-    set,
-    update: (WithId<FavGroup> | EditorGroup)[] | ((prev: WithId<FavGroup>[]) => (WithId<FavGroup> | EditorGroup)[]),
-  ) => {
-    if (typeof update === 'function') {
-      update = update(get(editorFavGroupsAtom))
-    }
-    const newGroups = update.map((group) => {
-      const cached = favGroupReverseCache.get(group)
-      if (cached) {
-        return cached
-      }
-      const { id, ...newGroup } = {
+export const editorFavGroupsAtom: PrimitiveAtom<WithId<FavGroup>[]> = atom(
+  (get) => get(favGroupAtom).map((group) => ({ ...group, id: uniqueId() })),
+  (get, set, update) => {
+    const groups = typeof update === 'function' ? update(get(editorFavGroupsAtom)) : update
+    set(
+      favGroupAtom,
+      groups.map((group) => ({
         ...group,
-        id: '',
-        opers: group.opers?.map((operator: CopilotDocV1.Operator | EditorOperator) => {
-          const { id, ...newOperator } = {
-            ...operator,
-            id: '',
-          }
-          return newOperator
-        }),
-      }
-      favGroupCache.set(newGroup, group)
-      favGroupReverseCache.set(group, newGroup)
-      return newGroup
-    })
-
-    // 检查有没有多余的属性
-    0 as unknown as FavGroup satisfies SetOptional<(typeof newGroups)[number], 'opers'>
-    set(favGroupAtom, newGroups)
+        opers: group.opers?.map((op) => omit(op, 'id', '_id')),
+      })),
+    )
   },
 )
 
@@ -123,11 +51,8 @@ export function useFavoriteOperatorControls() {
     [setEditorFavOperators],
   )
 
-  const removeFavoriteOperator = (operator: CopilotDocV1.Operator) => {
-    setEditorFavOperators((prev) => {
-      const index = prev.findIndex((fav) => isSameOperatorConfig(fav, operator))
-      return prev.filter((_, i) => i !== index)
-    })
+  const removeFavoriteOperator = (id: string) => {
+    setEditorFavOperators((prev) => prev.filter((fav) => fav.id !== id))
     notifyRemoval()
   }
 

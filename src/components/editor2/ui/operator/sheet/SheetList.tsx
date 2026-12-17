@@ -8,7 +8,7 @@ import { OperatorBackToTop } from 'components/editor/operator/sheet/sheetOperato
 import { OperatorRaritySelect } from 'components/editor/operator/sheet/sheetOperator/toolBox/OperatorRaritySelect'
 
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
-import { getOperatorConfig, identityFromInfo, matchOperatorIdentity } from '../../../../../models/operator'
+import { matchOperatorIdentity } from '../../../../../models/operator'
 import { favGroupAtom } from '../../../../../store/useFavGroups'
 import { OperatorNoData } from '../../../../editor/operator/sheet/SheetNoneData'
 import {
@@ -60,10 +60,10 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
   const favGroups = useAtomValue(favGroupAtom)
   const fromFavorites = selectedProf[0] === DEFAULTPROFID.FAV
   const showGroups = fromFavorites && favGroups.length > 0
-  const items = operatorFilteredData.map((info) => {
-    const operator = fromFavorites ? getOperatorConfig(info) : identityFromInfo(info)
-    return { operator, ...getSelection(operator, fromFavorites) }
-  })
+  const items = operatorFilteredData.map((item) => ({
+    ...item,
+    ...getSelection(item.operator, fromFavorites),
+  }))
   const selectedIds = items.flatMap(({ id, grouped }) => (id && !grouped ? [id] : []))
   // Bulk add never replaces a chosen variant; single clicks can still update it.
   const missing = items.filter((item) => !item.id).map((item) => item.operator)
@@ -80,11 +80,11 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
                 key="operatorContainer"
                 className="grid auto-rows-auto grid-cols-[repeat(auto-fill,minmax(128px,128px))] gap-[1px]"
               >
-                {items.map(({ operator, selected, grouped, id }, index) => (
-                  <div className="flex items-center flex-0 w-full h-32" key={index}>
+                {items.map(({ operator, selected, grouped, id, favoriteId }, index) => (
+                  <div className="flex items-center flex-0 w-full h-32" key={favoriteId ?? index}>
                     <SheetOperatorItem
                       operator={operator}
-                      fromFavorites={fromFavorites}
+                      favoriteId={favoriteId}
                       selected={selected}
                       grouped={grouped}
                       onSelect={() => {

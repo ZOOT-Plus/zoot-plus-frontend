@@ -50,14 +50,22 @@ describe('favorite controls', () => {
     act(() => groupControls.result.current.addFavoriteGroup(group))
 
     expect(store.get(favOperatorAtom)).toEqual([{ name: 'Favorite operator' }])
-    expect(store.get(favGroupAtom)[0]).toMatchObject({
+    expect(store.get(favGroupAtom)[0]).toEqual({
       name: 'Favorite group',
       opers: [{ name: 'Grouped operator' }],
     })
-    expect(store.get(favGroupAtom)[0]).not.toHaveProperty('id')
     expect(toaster.show).toHaveBeenCalledTimes(2)
     expect(toaster.show).toHaveBeenNthCalledWith(1, expect.objectContaining({ intent: 'success' }))
     expect(toaster.show).toHaveBeenNthCalledWith(2, expect.objectContaining({ intent: 'success' }))
+  })
+
+  it('assigns distinct IDs to identical favorites and keeps them stable between reads', () => {
+    const store = createStore()
+    const operator = { name: '阿米娅', skill: 1 }
+    store.set(favOperatorAtom, [operator, operator])
+    const favorites = store.get(editorFavOperatorsAtom)
+    expect(favorites[0].id).not.toBe(favorites[1].id)
+    expect(store.get(editorFavOperatorsAtom)).toBe(favorites)
   })
 
   it('round-trips editor favorite operators through generated IDs', () => {
