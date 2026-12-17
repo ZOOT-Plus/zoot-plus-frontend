@@ -130,13 +130,17 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
     const [text, setText] = useState(initialText)
     const [errors, setErrors] = useState<string[]>([])
     const [warnings, setWarnings] = useState<string[]>([])
+    const store = useStore()
 
-    const parse = useCallback((text: string): ParsedOperation | undefined => {
-      const result = parseSourceText(text)
-      setErrors(result.errors)
-      setWarnings(result.warnings)
-      return result.parsed
-    }, [])
+    const parse = useCallback(
+      (text: string): ParsedOperation | undefined => {
+        const result = parseSourceText(text, store.get(editorAtoms.metadata).type)
+        setErrors(result.errors)
+        setWarnings(result.warnings)
+        return result.parsed
+      },
+      [store],
+    )
 
     useImperativeHandle(ref, () => ({
       submit: (onSubmit) => {

@@ -11,7 +11,7 @@ vi.mock('../../../../Toaster', () => ({
 import { createStoreWrapper } from '../../../../../../tests/jotai'
 import { favGroupAtom, type FavGroup } from '../../../../../store/useFavGroups'
 import { favOperatorAtom } from '../../../../../store/useFavOperators'
-import { type EditorGroup, type EditorOperator } from '../../editor-state'
+import { editorAtoms, type EditorGroup, type EditorOperator } from '../../editor-state'
 import {
   FavoriteGroupOperatorsConflictError,
   editorFavGroupsAtom,
@@ -50,14 +50,22 @@ describe('favorite controls', () => {
     act(() => groupControls.result.current.addFavoriteGroup(group))
 
     expect(store.get(favOperatorAtom)).toEqual([{ name: 'Favorite operator' }])
-    expect(store.get(favGroupAtom)[0]).toMatchObject({
+    expect(store.get(favGroupAtom)[0]).toEqual({
       name: 'Favorite group',
       opers: [{ name: 'Grouped operator' }],
     })
-    expect(store.get(favGroupAtom)[0]).not.toHaveProperty('id')
     expect(toaster.show).toHaveBeenCalledTimes(2)
     expect(toaster.show).toHaveBeenNthCalledWith(1, expect.objectContaining({ intent: 'success' }))
     expect(toaster.show).toHaveBeenNthCalledWith(2, expect.objectContaining({ intent: 'success' }))
+  })
+
+  it('assigns distinct IDs to identical favorites and keeps them stable between reads', () => {
+    const store = createStore()
+    const operator = { name: '阿米娅', skill: 1 }
+    store.set(favOperatorAtom, [operator, operator])
+    const favorites = store.get(editorFavOperatorsAtom)
+    expect(favorites[0].id).not.toBe(favorites[1].id)
+    expect(store.get(editorFavOperatorsAtom)).toBe(favorites)
   })
 
   it('round-trips editor favorite operators through generated IDs', () => {
@@ -94,6 +102,26 @@ describe('useApplyFavoriteGroup', () => {
     name: 'Favorite squad',
     opers: [{ name: 'Favorite operator' }],
   }
+
+  it('rejects an append with a duplicate identity without changing the target', () => {
+    const store = createStore()
+    const group = { id: 'g', name: 'Old', opers: [{ id: 'op', name: 'Favorite operator', skill: 2 }] }
+    const groupAtom = atom<EditorGroup>(group)
+    const { result } = renderHook(useApplyFavoriteGroup, { wrapper: createStoreWrapper(store) })
+    act(() => result.current(groupAtom, favorite, 'append'))
+    expect(store.get(groupAtom)).toEqual(group)
+    expect(toaster.show).toHaveBeenCalledWith(expect.objectContaining({ intent: 'danger' }))
+  })
+
+  it('avoids other group names but can reuse the target name when overwriting', () => {
+    const store = createStore()
+    const target = { id: 'g', name: 'A (3)', opers: [] }
+    store.set(editorAtoms.groups, [{ id: 'a', name: 'A', opers: [] }, { id: 'b', name: 'A (2)', opers: [] }, target])
+    const groupAtom = store.get(editorAtoms.groupAtoms)[2]
+    const { result } = renderHook(useApplyFavoriteGroup, { wrapper: createStoreWrapper(store) })
+    act(() => result.current(groupAtom, { name: 'A', opers: [{ name: '芬', skill: 1 }] }, 'overwrite'))
+    expect(store.get(groupAtom)).toEqual({ ...target, opers: [{ id: expect.any(String), name: '芬', skill: 1 }] })
+  })
 
   it('appends favorite operators and adopts the favorite group name', () => {
     const store = createStore()

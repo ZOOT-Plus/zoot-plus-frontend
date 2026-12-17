@@ -166,7 +166,9 @@ const SheetGroupItemsWithSkeleton: FC<
   <SheetContainerSkeleton {...sheetContainerSkeletonProps}>
     <div>
       {groups.length ? (
-        groups.map((item) => <SheetGroupItem key={item.name} groupInfo={item} itemType={itemType} />)
+        groups.map((item, index) => (
+          <SheetGroupItem key={item._id ?? item.name + ':' + index} groupInfo={item} itemType={itemType} />
+        ))
       ) : (
         <GroupNoData />
       )}
