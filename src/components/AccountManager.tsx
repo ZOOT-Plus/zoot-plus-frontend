@@ -142,7 +142,7 @@ export const AccountManager: ComponentType = withGlobalErrorBoundary(() => {
   const t = useTranslation()
   const [open, setOpen] = useState(false)
   const [authState] = useAtom(authAtom)
-  const shrinked = useCurrentSize().isLG
+  const shrinked = useCurrentSize().isXL
 
   return (
     <>
@@ -150,10 +150,20 @@ export const AccountManager: ComponentType = withGlobalErrorBoundary(() => {
       {authState.token ? (
         // BUTTOM_RIGHT设置防止弹出框撑大body超过100vw
         <PopoverNext content={<AccountMenu />} placement="bottom-end">
-          <Button icon="user" text={!shrinked && authState.username} rightIcon="caret-down" />
+          <Button
+            icon="user"
+            aria-label={authState.username}
+            text={!shrinked && <span className="block max-w-32 truncate">{authState.username}</span>}
+            rightIcon="caret-down"
+          />
         </PopoverNext>
       ) : (
-        <Button className="ml-auto" icon="user" onClick={() => setOpen(true)}>
+        <Button
+          className="ml-auto"
+          icon="user"
+          aria-label={t.components.AccountManager.login_register}
+          onClick={() => setOpen(true)}
+        >
           {!shrinked && t.components.AccountManager.login_register}
         </Button>
       )}

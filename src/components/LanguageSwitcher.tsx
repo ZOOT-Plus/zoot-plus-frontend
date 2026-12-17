@@ -18,7 +18,7 @@ const options = languages
   .sort((a, b) => a.title.localeCompare(b.title))
 
 export const LanguageSwitcher: ComponentType = withGlobalErrorBoundary(() => {
-  const shrinked = useCurrentSize().isLG
+  const shrinked = useCurrentSize().isXL
   const [language, setLanguage] = useAtom(languageAtom)
 
   // 当前语言对应的选项。作为 DetailedSelect 的 value（显示选中标记）和
@@ -38,6 +38,7 @@ export const LanguageSwitcher: ComponentType = withGlobalErrorBoundary(() => {
     >
       <Button
         icon="translate"
+        aria-label={allEssentials[language].language}
         text={!shrinked && allEssentials[language].language}
         rightIcon={shrinked ? undefined : 'caret-down'}
       />

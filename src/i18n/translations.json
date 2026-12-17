@@ -1328,6 +1328,7 @@
     },
     "drawer": {
       "NavAside": {
+        "menu": { "cn": "导航菜单", "en": "Navigation menu" },
         "create_job_set": {
           "cn": "创建作业集...",
           "en": "Create Job Set"
