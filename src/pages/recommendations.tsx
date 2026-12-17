@@ -518,7 +518,8 @@ const FilterSelect = ({
             id={id}
             ref={ref}
             roleStructure="listoption"
-            className="min-h-10 [&>.bp6-fill]:min-w-0"
+            className="min-h-10 !items-center [&>.bp6-menu-item-selected-icon]:scale-[1.4]"
+            textClassName="min-w-0"
             multiline={!searchable}
             active={modifiers.active}
             selected={item.id === value}
