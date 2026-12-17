@@ -447,6 +447,11 @@ function finalizeAggregatedOperators(operatorsByName: Map<string, MutableAggrega
 export function aggregateOperationSetOperators(operations: readonly Operation[]): {
   operators: AggregatedOperator[]
   groups: AggregatedOperatorGroup[]
+  /**
+   * 组名 → 使用该组名的不同干员组数量（按清单指纹区分，同一卡片内同名只计一次）。
+   * 大于 1 表示不同作业中存在重名干员组，需要作业标题辅助区分
+   */
+  groupNameFingerprintCounts: Map<string, number>
 } {
   const operatorsByName = new Map<string, MutableAggregatedOperator>()
   // 以排序后的干员名清单为指纹：仅清单完全一致的干员组（跨作业、组名可不同）才允许合并，
@@ -492,27 +497,53 @@ export function aggregateOperationSetOperators(operations: readonly Operation[])
     }
   }
 
-  return {
-    operators: finalizeAggregatedOperators(operatorsByName),
-    groups: Array.from(groupsByFingerprint, ([key, { titleSegments, operatorsByName }]) => ({
+  const groups: AggregatedOperatorGroup[] = Array.from(
+    groupsByFingerprint,
+    ([key, { titleSegments, operatorsByName }]) => ({
       key,
       titleSegments,
       operators: finalizeAggregatedOperators(operatorsByName),
-    })),
+    }),
+  )
+
+  const groupNameFingerprintCounts = new Map<string, number>()
+  for (const { titleSegments } of groups) {
+    // 一张卡片对应一个清单指纹；同一卡片内的同名标题段来自同一个干员组，只计一次
+    for (const groupName of new Set(titleSegments.map(({ groupName }) => groupName))) {
+      groupNameFingerprintCounts.set(groupName, (groupNameFingerprintCounts.get(groupName) ?? 0) + 1)
+    }
+  }
+
+  return {
+    operators: finalizeAggregatedOperators(operatorsByName),
+    groups,
+    groupNameFingerprintCounts,
   }
 }
 
-/** 同名簇：组名只写一次，各来源作业标题依次排列，如「奶【SR-5】【SR-7】」；
- * 异名簇：每段「组名【作业标题】」以管道符分隔，如「奶【SR-5】 | 治疗【SR-6】」 */
+/** 组名后追加的【作业标题】只用于区分不同作业中的重名干员组（清单不同、各自成卡片）：
+ * 组名只被一个干员组使用时省略标题；同名干员组跨作业复用同一清单时组名只写一次；
+ * 一张卡片聚合多个不同组名时以管道符分隔，如「奶 | 治疗【SR-6】」 */
 export function formatAggregatedOperatorGroupTitle(
   titleSegments: readonly AggregatedOperatorGroupTitleSegment[],
+  groupNameFingerprintCounts: ReadonlyMap<string, number>,
 ): string {
-  const groupNames = new Set(titleSegments.map(({ groupName }) => groupName))
-  if (groupNames.size === 1) {
-    const titles = titleSegments.map(({ operationTitle }) => `【${operationTitle}】`).join('')
-    return `${titleSegments[0].groupName}${titles}`
+  // 先按组名归并，同名跨作业的多个标题集中到一处，并保持组名首次出现的顺序
+  const operationTitlesByGroupName = new Map<string, string[]>()
+  for (const { groupName, operationTitle } of titleSegments) {
+    const operationTitles = operationTitlesByGroupName.get(groupName) ?? []
+    if (!operationTitles.includes(operationTitle)) {
+      operationTitles.push(operationTitle)
+    }
+    operationTitlesByGroupName.set(groupName, operationTitles)
   }
-  return titleSegments.map(({ groupName, operationTitle }) => `${groupName}【${operationTitle}】`).join(' | ')
+
+  return Array.from(operationTitlesByGroupName, ([groupName, operationTitles]) => {
+    if (groupNameFingerprintCounts.get(groupName) === 1) {
+      return groupName
+    }
+    return `${groupName}${operationTitles.map((operationTitle) => `【${operationTitle}】`).join('')}`
+  }).join(' | ')
 }
 
 function OperationSetViewerOperators({
@@ -523,7 +554,7 @@ function OperationSetViewerOperators({
   operations: Operation[]
 }) {
   const t = useTranslation()
-  const { operators, groups } = aggregateOperationSetOperators(operations)
+  const { operators, groups, groupNameFingerprintCounts } = aggregateOperationSetOperators(operations)
   const expectedOperationIds = new Set(operationSet.copilotIds)
   const loadedOperationIds = new Set(operations.map((operation) => operation.id))
   const missingOperationCount = Array.from(expectedOperationIds).filter((id) => !loadedOperationIds.has(id)).length
@@ -555,7 +586,9 @@ function OperationSetViewerOperators({
         <div className="flex flex-wrap gap-4 mt-4">
           {groups.map((group) => (
             <Card elevation={Elevation.ONE} className="!p-2 flex flex-col items-center" key={group.key}>
-              <H6 className="mb-3 text-gray-800">{formatAggregatedOperatorGroupTitle(group.titleSegments)}</H6>
+              <H6 className="mb-3 text-gray-800">
+                {formatAggregatedOperatorGroupTitle(group.titleSegments, groupNameFingerprintCounts)}
+              </H6>
               <div className="flex flex-wrap px-2 gap-6">
                 {group.operators.map(({ operator, skills, modules }) => (
                   <OperatorCard key={operator.name} operator={operator} skills={skills} modules={modules} />
