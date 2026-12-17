@@ -5,9 +5,8 @@ import { FC } from 'react'
 
 import { MasteryIcon } from 'components/MasteryIcon'
 import { AppToaster } from 'components/Toaster'
-import { DetailedSelectChoice } from 'components/editor/DetailedSelect'
 import { CopilotDocV1 } from 'models/copilot.schema'
-import { getEliteIconUrl, getModuleName, operatorSkillUsages, useLocalizedOperatorName } from 'models/operator'
+import { findOperatorSkillUsage, getEliteIconUrl, getModuleName, useLocalizedOperatorName } from 'models/operator'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
@@ -21,10 +20,8 @@ export interface SheetOperatorItemProp {
   onSelect: () => void
 }
 
-const skillDic = operatorSkillUsages as DetailedSelectChoice[]
-
 export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator, favoriteId, selected, grouped, onSelect }) => {
-  const { name, requirements } = operator
+  const { name } = operator
   const t = useTranslation()
   const { removeFavoriteOperator } = useFavoriteOperatorControls()
 
@@ -55,40 +52,10 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator, favorit
           grouped ? 'gap-1.5' : 'gap-2',
         )}
       >
-        <div className="relative">
-          <OperatorAvatar
-            className="!h-12 !w-12 shrink-0"
-            identity={operator}
-            name={name}
-            size="large"
-            sourceSize={96}
-          />
-          <OperatorLevelBadge requirements={requirements} />
-        </div>
-        {favoriteId && (
-          <Button
-            minimal
-            small
-            icon="pin"
-            className="absolute right-1 top-1 z-10 -rotate-45"
-            title={t.components.editor2.OperatorItem.remove_from_favorites}
-            onClick={(event) => {
-              event.stopPropagation()
-              removeFavoriteOperator(favoriteId)
-            }}
-          />
-        )}
-        <p
-          className={clsx(
-            'max-w-full text-xs font-bold leading-tight text-center',
-            'break-words', // Allow text to break to next line
-          )}
-        >
-          {useLocalizedOperatorName(name)}
-        </p>
-        {favoriteId && <SheetOperatorSkillAbout operator={operator} />}
+        <SheetOperatorDetails operator={operator} showSkill={!!favoriteId} />
+        {favoriteId && <UnpinButton onRemove={() => removeFavoriteOperator(favoriteId)} />}
         {grouped && (
-          <div className={clsx('flex text-gray-500 items-center text-xs')}>
+          <div className="flex text-gray-500 items-center text-xs">
             <Icon icon="warning-sign" size={12} className="flex items-center mr-1" />
             <p className="font-semibold">
               {t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.in_group}
@@ -100,7 +67,46 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator, favorit
   )
 }
 
-export const SheetOperatorSkillAbout: FC<{ operator: CopilotDocV1.Operator }> = ({ operator }) => {
+export const UnpinButton = ({ onRemove }: { onRemove: () => void }) => (
+  <Button
+    minimal
+    small
+    icon="pin"
+    className="absolute right-1 top-1 z-10 -rotate-45"
+    title={useTranslation().components.editor2.OperatorItem.remove_from_favorites}
+    onClick={(event) => {
+      event.stopPropagation()
+      onRemove()
+    }}
+  />
+)
+
+export const SheetOperatorDetails = ({
+  operator,
+  showSkill,
+}: {
+  operator: CopilotDocV1.Operator
+  showSkill: boolean
+}) => (
+  <>
+    <div className="relative">
+      <OperatorAvatar
+        className="!h-12 !w-12 shrink-0"
+        identity={operator}
+        name={operator.name}
+        size="large"
+        sourceSize={96}
+      />
+      <OperatorLevelBadge requirements={operator.requirements} />
+    </div>
+    <p className="max-w-full break-words text-center text-xs font-bold leading-tight">
+      {useLocalizedOperatorName(operator.name)}
+    </p>
+    {showSkill && <SheetOperatorSkillAbout operator={operator} />}
+  </>
+)
+
+const SheetOperatorSkillAbout: FC<{ operator: CopilotDocV1.Operator }> = ({ operator }) => {
   const t = useTranslation()
 
   return (
@@ -123,11 +129,7 @@ export const SheetOperatorSkillAbout: FC<{ operator: CopilotDocV1.Operator }> = 
         ))}
       {operator.skillUsage !== undefined && <p className="mx-1">·</p>}
       {operator.skillUsage !== undefined && (
-        <Icon
-          icon={skillDic.find((item) => item.value === operator.skillUsage)?.icon}
-          className="flex items-center"
-          size={12}
-        />
+        <Icon icon={findOperatorSkillUsage(operator.skillUsage).icon} className="flex items-center" size={12} />
       )}
       {operator.skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes && operator.skillTimes !== undefined && (
         <p>×{operator.skillTimes}</p>
@@ -146,7 +148,7 @@ export const SheetOperatorSkillAbout: FC<{ operator: CopilotDocV1.Operator }> = 
   )
 }
 
-export const OperatorLevelBadge: FC<{ requirements?: CopilotDocV1.Requirements }> = ({ requirements }) => {
+const OperatorLevelBadge: FC<{ requirements?: CopilotDocV1.Requirements }> = ({ requirements }) => {
   const level = requirements?.level
   const elite = requirements?.elite
   if (level === undefined && elite === undefined) {

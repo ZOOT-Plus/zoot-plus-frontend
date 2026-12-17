@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { createStoreWrapper } from '../../../../../../tests/jotai'
-import { i18n, translationsAtom } from '../../../../../i18n/i18n'
+import { i18n, languageAtom, translationsAtom } from '../../../../../i18n/i18n'
 import { favGroupAtom } from '../../../../../store/useFavGroups'
 import { favOperatorAtom } from '../../../../../store/useFavOperators'
 import { editorAtoms } from '../../../core/editor-state'
@@ -29,6 +29,19 @@ function renderSheet() {
 function openFavorites() {
   fireEvent.click(screen.getByTitle(sheet.sheetOperator.ProfClassificationWithFilters.favorites))
 }
+
+it('selected profession and branch labels stay in sync with the toolbar', () => {
+  const { store } = renderSheet()
+  const summary = i18n.components.editor2.OperatorFilterSummary
+  act(() => store.set(languageAtom, 'en'))
+  fireEvent.click(screen.getAllByTitle('Vanguard')[0])
+  fireEvent.click(screen.getByText('Pioneer'))
+  expect(screen.getByText(summary.profession({ name: 'Vanguard' }))).toBeTruthy()
+  expect(screen.getByText(summary.sub_profession({ name: 'Pioneer' }))).toBeTruthy()
+  act(() => store.set(languageAtom, 'cn'))
+  expect(screen.getByText(summary.profession({ name: '先锋' }))).toBeTruthy()
+  expect(screen.getByText(summary.sub_profession({ name: '尖兵' }))).toBeTruthy()
+})
 
 it('shows a newly saved group even when there are no individual favorites', () => {
   const { store, wrapper } = renderSheet()

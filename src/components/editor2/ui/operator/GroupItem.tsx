@@ -3,7 +3,7 @@ import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
 import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai'
-import { selectAtom, useAtomCallback } from 'jotai/utils'
+import { useAtomCallback } from 'jotai/utils'
 import { FC, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { i18n, useTranslation } from '../../../../i18n/i18n'
@@ -11,7 +11,7 @@ import { getLocalizedOperatorName, isSameGroupConfig } from '../../../../models/
 import { FavGroup } from '../../../../store/useFavGroups'
 import { useDebouncedQuery } from '../../../../utils/useDebouncedQuery'
 import { Suggest } from '../../../Suggest'
-import { Droppable, Sortable } from '../../../dnd'
+import { Droppable, Sortable, useStableArray } from '../../../dnd'
 import { BaseEditorGroup, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
 import {
   FavoriteGroupOperatorsConflictError,
@@ -38,16 +38,9 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
   const [baseGroupAtoms, dispatchBaseGroups] = useAtom(editorAtoms.baseGroupAtoms)
   const [operatorAtoms, dispatchOperators] = useAtom(baseGroup.operAtomsAtom)
   const groupOperators = useAtomValue(baseGroup.opersAtom)
-  const operatorIdsAtom = useMemo(() => {
-    return selectAtom(
-      baseGroup.opersAtom,
-      (opers) => opers.map((o) => o.id),
-      (a, b) => a.join() === b.join(),
-    )
-  }, [baseGroup.opersAtom])
+  const operatorIds = useStableArray(groupOperators.map((op) => op.id))
   const { addFavoriteGroup, removeFavoriteGroup } = useFavoriteGroupControls()
   const [active, setActive] = useActiveState(editorAtoms.activeGroupIdAtom as any, baseGroup.id)
-  const operatorIds = useAtomValue(operatorIdsAtom)
   const { addOperatorById, addOperatorByName } = useOperatorControl()
   const t = useTranslation()
   const favGroups = useAtomValue(editorFavGroupsAtom)

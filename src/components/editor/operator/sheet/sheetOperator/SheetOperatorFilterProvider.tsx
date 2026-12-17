@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai'
 import { Dispatch, FC, ReactNode, SetStateAction, createContext, useContext, useMemo, useState } from 'react'
 
+import { languageAtom, useTranslation } from 'i18n/i18n'
 import { CopilotDocV1 } from 'models/copilot.schema'
 import {
   findOperatorByName,
@@ -10,6 +11,7 @@ import {
   matchOperatorIdentity,
   OperatorInfo as ModelsOperator,
   OPERATORS,
+  PROFESSIONS,
 } from 'models/operator'
 import { favOperatorsWithIdAtom, FavOperator } from 'store/useFavOperators'
 
@@ -65,7 +67,32 @@ interface OperatorFilterProviderProp {
 
 type UseState<T> = [T, Dispatch<SetStateAction<T>>]
 
-type OperatorFilterProviderData = {
+function useProfessionOptions(profId: string) {
+  const language = useAtomValue(languageAtom)
+  const labels = useTranslation().components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters
+  return useMemo(() => {
+    const localize = ({ id, name, name_en }: { id: string; name: string; name_en?: string }) => ({
+      id,
+      name: language === 'en' && name_en ? name_en : name,
+    })
+    const sub = PROFESSIONS.find((p) => p.id === profId)?.sub ?? []
+    return {
+      formattedProfessions: [
+        { id: DEFAULTPROFID.ALL, name: labels.all },
+        { id: DEFAULTPROFID.FAV, name: labels.favorites },
+        ...PROFESSIONS.map(localize),
+        { id: DEFAULTPROFID.OTHERS, name: labels.others },
+      ],
+      subProfs: [
+        { id: DEFAULTSUBPROFID.ALL, name: labels.all },
+        { id: DEFAULTSUBPROFID.SELECTED, name: labels.selected },
+        ...sub.map(localize),
+      ],
+    }
+  }, [labels, language, profId])
+}
+
+type OperatorFilterProviderData = ReturnType<typeof useProfessionOptions> & {
   usePaginationFilterState: UseState<PaginationFilter>
   useProfFilterState: UseState<ProfFilter>
   useRarityFilterState: UseState<RarityFilter>
@@ -87,6 +114,7 @@ export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({ childre
   return (
     <OperatorFilterContext.Provider
       value={{
+        ...useProfessionOptions(profFilter.selectedProf[0]),
         usePaginationFilterState: [paginationFilter, setPaginationFilter],
         useProfFilterState: [profFilter, setProfFilter],
         useRarityFilterState: [rarityFilter, setRarityFilter],
