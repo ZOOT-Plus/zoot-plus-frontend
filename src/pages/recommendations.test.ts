@@ -9,6 +9,10 @@ import { RecommendationsPage } from './recommendations'
 
 const mock = vi.hoisted(() => ({ useRecommendations: vi.fn(), retry: vi.fn() }))
 vi.mock('apis/recommendation', () => ({ useRecommendations: mock.useRecommendations }))
+vi.mock('components/viewer/OperationViewer', () => ({
+  OperationViewer: ({ operationId, onCloseDrawer }: { operationId: number; onCloseDrawer: () => void }) =>
+    createElement('button', { onClick: onCloseDrawer }, 'Close operation ' + operationId),
+}))
 
 const data: RecommendationResult = {
   generatedAt: '2026-07-10T12:00:00',
@@ -556,7 +560,6 @@ describe('recommendation evidence', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Exusiai · Targets and sources' }))
     await screen.findByText('Source operation')
     expect(screen.getByText('Module unspecified')).toBeTruthy()
-    expect(screen.getByText('Source operation').closest('a')?.getAttribute('href')).toBe('/operation/123')
     fireEvent.change(screen.getByLabelText('Search operators'), { target: { value: 'Exusiai' } })
     expect(screen.getByRole('article')).toBe(article)
     expect(screen.getByText('Source operation')).toBeTruthy()
@@ -565,6 +568,19 @@ describe('recommendation evidence', () => {
     expect(screen.getByText(/100 automatic operations and 10 independent strategies/)).toBeTruthy()
     expect(screen.getByText('1 operator')).toBeTruthy()
     expect(screen.getByText(/1 other operation lacked/)).toBeTruthy()
+  })
+
+  it('opens a source in the operation drawer and returns to the same filtered operator details', async () => {
+    mount('/recommendations?role=Sniper&stageId=s1')
+    fireEvent.click(screen.getByRole('button', { name: 'Exusiai · Targets and sources' }))
+    const source = await screen.findByRole('link', { name: 'Source operation' })
+    fireEvent.click(source)
+    const close = await screen.findByRole('button', { name: 'Close operation 123' })
+    fireEvent.click(close)
+    await waitFor(() => expect(screen.queryByText('Close operation 123')).toBeNull())
+    expect(screen.getByRole('link', { name: 'Source operation' })).toBe(source)
+    expect(pressed('Class')).toEqual(['Sniper'])
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
   })
 
   it('keeps previous results visible during loading and after a refresh failure', () => {

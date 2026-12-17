@@ -1,9 +1,9 @@
 import { Button, Card, Divider, Drawer, Elevation, H4, Icon, Tag } from '@blueprintjs/core'
 import { isNil } from 'lodash-es'
 import { memo, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import { OperatorAvatar } from 'components/OperatorAvatar'
+import { ReLink } from 'components/ReLink'
 import { useTranslation } from 'i18n/i18n'
 import { CopilotDocV1 } from 'models/copilot.schema'
 import { getModuleName, useLocalizedOperatorName } from 'models/operator'
@@ -150,9 +150,9 @@ const RecommendationDetails = ({
       <ul className="space-y-3">
         {item.sources.map((source) => (
           <li key={source.id} className="text-sm min-w-0">
-            <Link to={`/operation/${source.id}`} className="font-medium break-words underline underline-offset-4">
+            <ReLink search={{ op: source.id }} className="font-medium break-words underline underline-offset-4">
               {source.title || `#${source.id}`}
-            </Link>
+            </ReLink>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-1 opacity-80">
               <span title={source.stageId}>{stageNames.get(source.stageId) || source.stageId}</span>
               <time dateTime={source.firstPublishedAt}>{source.firstPublishedAt.slice(0, 10)}</time>

@@ -17,6 +17,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useRecommendations } from 'apis/recommendation'
 import { RecommendationList } from 'components/RecommendationList'
 import { Select } from 'components/Select'
+import { OperationDrawer } from 'components/drawer/OperationDrawer'
 import { useTranslation } from 'i18n/i18n'
 import { findOperatorById } from 'models/operator'
 import {
@@ -385,6 +386,7 @@ export const RecommendationsPage = () => {
           </div>
         </Drawer>
       )}
+      <OperationDrawer />
     </div>
   )
 }
