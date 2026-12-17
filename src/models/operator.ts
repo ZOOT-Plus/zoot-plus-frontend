@@ -1,7 +1,7 @@
 import { IconName } from '@blueprintjs/core'
 
 import { useAtomValue } from 'jotai'
-import { clamp, mapValues, uniq } from 'lodash-es'
+import { clamp, isEqual, mapValues, pick, uniq } from 'lodash-es'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
 
@@ -14,6 +14,39 @@ export { OPERATORS, PROFESSIONS }
 type NonDiscriminative<T, K extends keyof T = keyof T> = { [P in K]: T[P] }
 export type OperatorInfo = NonDiscriminative<(typeof OPERATORS)[number]>
 export type Profession = (typeof PROFESSIONS)[number]
+
+const OPERATOR_CONFIG_KEYS = [
+  'role',
+  'skill',
+  'skillUsage',
+  'skillTimes',
+  'requirements.level',
+  'requirements.elite',
+  'requirements.skillLevel',
+  'requirements.module',
+  'requirements.potentiality',
+] as const
+
+export function getOperatorConfig(operator: CopilotDocV1.Operator): CopilotDocV1.Operator {
+  return { name: operator.name, ...pick(operator, OPERATOR_CONFIG_KEYS) }
+}
+
+export function isSameOperatorConfig(a: CopilotDocV1.Operator, b: CopilotDocV1.Operator) {
+  return a.name === b.name && isEqual(getOperatorConfig(a), getOperatorConfig(b))
+}
+
+export function isSameGroupConfig(group: CopilotDocV1.Group, favorite: CopilotDocV1.Group) {
+  const members = group.opers ?? []
+  const remaining = [...(favorite.opers ?? [])]
+  if (group.name !== favorite.name || members.length !== remaining.length) return false
+  // Legacy groups can contain duplicate members; each match can only be used once.
+  return members.every((member) => {
+    const index = remaining.findIndex((other) => isSameOperatorConfig(member, other))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+    return true
+  })
+}
 
 const OPERATORS_BY_ID = Object.fromEntries(OPERATORS.map((operator) => [operator.id, operator]))
 export function findOperatorById(id: string): OperatorInfo | undefined {
@@ -82,6 +115,12 @@ export function matchOperatorIdentity(a: CopilotDocV1.OperatorIdentity, b: Copil
     }
   }
   return false
+}
+
+export function findDuplicateOperator(operators: CopilotDocV1.OperatorIdentity[]) {
+  return operators.find((operator, index) =>
+    operators.some((other, i) => i < index && matchOperatorIdentity(other, operator)),
+  )
 }
 
 export function identityFromInfo(info: OperatorInfo): CopilotDocV1.OperatorIdentity {
@@ -449,11 +488,8 @@ export const actionDocColors: ActionDocColor[] = [
   },
 ]
 
-export function getLocalizedOperatorName(name: string, lang: Language): string {
-  if (lang === 'cn') return name
-  const operator = findOperatorByName(name)
-  if (operator) return operator.name_en
-  return name
+export function getLocalizedOperatorName(name: string, lang: Language = i18n.currentLanguage): string {
+  return lang === 'cn' ? name : (findOperatorByName(name)?.name_en ?? name)
 }
 
 export function useLocalizedOperatorName(name: string): string {

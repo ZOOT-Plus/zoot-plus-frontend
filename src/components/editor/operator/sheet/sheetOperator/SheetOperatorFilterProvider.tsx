@@ -1,12 +1,25 @@
 import { useAtomValue } from 'jotai'
 import { Dispatch, FC, ReactNode, SetStateAction, createContext, useContext, useMemo, useState } from 'react'
 
-import { OperatorInfo as ModelsOperator, OPERATORS } from 'models/operator'
-import { favOperatorAtom } from 'store/useFavOperators'
+import { languageAtom, useTranslation } from 'i18n/i18n'
+import { CopilotDocV1 } from 'models/copilot.schema'
+import {
+  findOperatorByName,
+  findOperatorsByIdentity,
+  getOperatorConfig,
+  identityFromInfo,
+  matchOperatorIdentity,
+  OperatorInfo as ModelsOperator,
+  OPERATORS,
+  PROFESSIONS,
+} from 'models/operator'
+import { favOperatorsWithIdAtom, FavOperator } from 'store/useFavOperators'
 
-import { useSheet } from '../SheetProvider'
+type OperatorInfo = ModelsOperator & { favorite?: FavOperator & { id: string } }
 
-type OperatorInfo = ModelsOperator
+function sheetOperatorConfig(info: OperatorInfo): CopilotDocV1.Operator {
+  return info.favorite ? getOperatorConfig(info.favorite) : identityFromInfo(info)
+}
 
 export enum DEFAULTPROFID {
   ALL = 'allProf',
@@ -48,16 +61,43 @@ export const defaultPagination: PaginationFilter = {
 
 interface OperatorFilterProviderProp {
   children: ReactNode
+  existedOperators: CopilotDocV1.Operator[]
+  isSelected?: (operator: CopilotDocV1.Operator, fromFavorites: boolean) => boolean
 }
 
 type UseState<T> = [T, Dispatch<SetStateAction<T>>]
 
-type OperatorFilterProviderData = {
+function useProfessionOptions(profId: string) {
+  const language = useAtomValue(languageAtom)
+  const labels = useTranslation().components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters
+  return useMemo(() => {
+    const localize = ({ id, name, name_en }: { id: string; name: string; name_en?: string }) => ({
+      id,
+      name: language === 'en' && name_en ? name_en : name,
+    })
+    const sub = PROFESSIONS.find((p) => p.id === profId)?.sub ?? []
+    return {
+      formattedProfessions: [
+        { id: DEFAULTPROFID.ALL, name: labels.all },
+        { id: DEFAULTPROFID.FAV, name: labels.favorites },
+        ...PROFESSIONS.map(localize),
+        { id: DEFAULTPROFID.OTHERS, name: labels.others },
+      ],
+      subProfs: [
+        { id: DEFAULTSUBPROFID.ALL, name: labels.all },
+        { id: DEFAULTSUBPROFID.SELECTED, name: labels.selected },
+        ...sub.map(localize),
+      ],
+    }
+  }, [labels, language, profId])
+}
+
+type OperatorFilterProviderData = ReturnType<typeof useProfessionOptions> & {
   usePaginationFilterState: UseState<PaginationFilter>
   useProfFilterState: UseState<ProfFilter>
   useRarityFilterState: UseState<RarityFilter>
   operatorFiltered: {
-    data: OperatorInfo[]
+    data: { operator: CopilotDocV1.Operator; favoriteId?: string }[]
     meta: {
       dataTotal: number
     }
@@ -66,7 +106,7 @@ type OperatorFilterProviderData = {
 
 const OperatorFilterContext = createContext<OperatorFilterProviderData>({} as OperatorFilterProviderData)
 
-export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({ children }) => {
+export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({ children, existedOperators, isSelected }) => {
   const [paginationFilter, setPaginationFilter] = useState<PaginationFilter>(defaultPagination)
   const [profFilter, setProfFilter] = useState<ProfFilter>(defaultProfFilter)
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>(defaultRarityFilter)
@@ -74,10 +114,11 @@ export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({ childre
   return (
     <OperatorFilterContext.Provider
       value={{
+        ...useProfessionOptions(profFilter.selectedProf[0]),
         usePaginationFilterState: [paginationFilter, setPaginationFilter],
         useProfFilterState: [profFilter, setProfFilter],
         useRarityFilterState: [rarityFilter, setRarityFilter],
-        operatorFiltered: useOperatorFiltered(profFilter, paginationFilter, rarityFilter),
+        operatorFiltered: useOperatorFiltered(profFilter, paginationFilter, rarityFilter, existedOperators, isSelected),
       }}
     >
       {children}
@@ -102,94 +143,82 @@ const useOperatorFiltered = (
   profFilter: ProfFilter,
   paginationFilter: PaginationFilter,
   rarityFilter: RarityFilter,
+  existedSheetOperators: CopilotDocV1.Operator[],
+  isSelected: OperatorFilterProviderProp['isSelected'],
 ) => {
-  // Priority: prof > sub prof > rarity/rarityReverse
-  // filterResult init and prof filter about
-  const profFilterResult = useProfFilterHandle(profFilter)
-  //   rarity about
-  const rarityFilterResult = rarityFilterHandle(rarityFilter, profFilterResult)
-  //   pagination about
-  //   filterResult
-  const filterResult = paginationFilterHandle(paginationFilter, rarityFilterResult)
+  const { allOperators, favOperatorsInfo } = useOperatorFilterSource(existedSheetOperators)
+
+  const filterResult = useMemo(() => {
+    const fromFavorites = profFilter.selectedProf[0] === DEFAULTPROFID.FAV
+    const sourceOperators: OperatorInfo[] = fromFavorites ? favOperatorsInfo : allOperators
+    const filteredOperators: OperatorInfo[] = []
+
+    for (const operator of sourceOperators) {
+      if (!matchProfFilter(operator, profFilter) || !matchRarityFilter(operator, rarityFilter)) continue
+      if (profFilter.selectedProf[1] === DEFAULTSUBPROFID.SELECTED) {
+        const config = sheetOperatorConfig(operator)
+        const selected = isSelected
+          ? isSelected(config, fromFavorites)
+          : existedSheetOperators.some((op) => matchOperatorIdentity(op, config))
+        if (!selected) continue
+      }
+      filteredOperators.push(operator)
+    }
+
+    filteredOperators.sort(({ rarity: rarityA }, { rarity: rarityB }) =>
+      rarityFilter.reverse ? rarityA - rarityB : rarityB - rarityA,
+    )
+
+    return filteredOperators
+  }, [allOperators, favOperatorsInfo, profFilter, rarityFilter, existedSheetOperators, isSelected])
 
   return {
-    // return data after being paginated
-    data: filterResult,
+    data: filterResult.slice(0, paginationFilter.current * paginationFilter.size).map((info) => ({
+      operator: sheetOperatorConfig(info),
+      favoriteId: info.favorite?.id,
+    })),
     meta: {
-      dataTotal: profFilterResult.length,
+      dataTotal: filterResult.length,
     },
   }
 }
 
-const useProfFilterHandle = (
-  profFilter: ProfFilter = {
-    selectedProf: [DEFAULTPROFID.ALL, DEFAULTSUBPROFID.ALL],
-  },
-) => {
-  const {
-    selectedProf: [prof, subProf],
-  } = profFilter
-  const { existedOperators } = useSheet()
+const useOperatorFilterSource = (existedSheetOperators: CopilotDocV1.Operator[]) => {
+  const favOperators = useAtomValue(favOperatorsWithIdAtom)
+  const customizedOperatorsInfo = useMemo<OperatorInfo[]>(() => {
+    const customizedOperators = new Map<string, OperatorInfo>()
 
-  const favOperators = useAtomValue(favOperatorAtom)
-  const customizedOperatorsInfo = useMemo<OperatorInfo[]>(
-    () =>
-      existedOperators
-        .map(({ name }) =>
-          OPERATORS.find(({ name: OPERName }) => OPERName === name) ? undefined : generateCustomizedOperInfo(name),
-        )
-        .filter((item) => !!item) as OperatorInfo[],
-    [existedOperators],
-  )
+    existedSheetOperators.forEach(({ name }) => {
+      if (!findOperatorByName(name)) {
+        customizedOperators.set(name, generateCustomizedOperInfo(name))
+      }
+    })
+
+    return [...customizedOperators.values()]
+  }, [existedSheetOperators])
+  const allOperators = useMemo(() => [...OPERATORS, ...customizedOperatorsInfo], [customizedOperatorsInfo])
   const favOperatorsInfo = useMemo<OperatorInfo[]>(
     () =>
-      favOperators.map(
-        ({ name }) => OPERATORS.find(({ name: OPERName }) => OPERName === name) || generateCustomizedOperInfo(name),
-      ),
+      favOperators.map((operator) => ({
+        ...(findOperatorsByIdentity(operator)[0] || generateCustomizedOperInfo(operator.name)),
+        favorite: operator,
+      })),
     [favOperators],
   )
-
-  let operatorsFilteredByProf: OperatorInfo[] = []
-  const OPERATORSWITHINCUSTOMIZED = [...OPERATORS, ...customizedOperatorsInfo]
-  switch (prof) {
-    case DEFAULTPROFID.ALL: {
-      operatorsFilteredByProf = OPERATORSWITHINCUSTOMIZED
-      break
-    }
-    case DEFAULTPROFID.FAV: {
-      operatorsFilteredByProf = favOperatorsInfo
-      break
-    }
-    case DEFAULTPROFID.OTHERS: {
-      operatorsFilteredByProf = OPERATORSWITHINCUSTOMIZED.filter(({ prof }) => prof === 'TOKEN')
-      break
-    }
-
-    default: {
-      operatorsFilteredByProf = OPERATORSWITHINCUSTOMIZED.filter(({ prof: OPERProf }) => OPERProf === prof)
-      break
-    }
-  }
-
-  switch (subProf) {
-    case DEFAULTSUBPROFID.ALL: {
-      return operatorsFilteredByProf
-    }
-    case DEFAULTSUBPROFID.SELECTED: {
-      return operatorsFilteredByProf.filter(
-        ({ name }) => !!existedOperators.find(({ name: existedName }) => existedName === name),
-      )
-    }
-    default: {
-      return operatorsFilteredByProf.filter(({ subProf: operatorSubProf }) => operatorSubProf === subProf)
-    }
-  }
+  return { allOperators, favOperatorsInfo }
 }
 
-const paginationFilterHandle = ({ current, size }: PaginationFilter, originData: OperatorInfo[] = OPERATORS) =>
-  originData.slice(0, current * size)
+const matchProfFilter = (operator: OperatorInfo, { selectedProf: [prof, subProf] }: ProfFilter) => {
+  const profMatched =
+    prof === DEFAULTPROFID.ALL ||
+    prof === DEFAULTPROFID.FAV ||
+    (prof === DEFAULTPROFID.OTHERS ? operator.prof === 'TOKEN' : operator.prof === prof)
 
-const rarityFilterHandle = ({ selectedRarity, reverse }: RarityFilter, originData: OperatorInfo[] = OPERATORS) =>
-  originData
-    .filter(({ rarity }) => selectedRarity.includes(rarity))
-    .sort(({ rarity: rarityA }, { rarity: rarityB }) => (reverse ? rarityA - rarityB : rarityB - rarityA))
+  if (!profMatched) return false
+
+  return subProf === DEFAULTSUBPROFID.ALL || subProf === DEFAULTSUBPROFID.SELECTED || operator.subProf === subProf
+}
+
+const matchRarityFilter = ({ rarity }: OperatorInfo, { selectedRarity }: RarityFilter) => {
+  return selectedRarity.includes(rarity)
+}

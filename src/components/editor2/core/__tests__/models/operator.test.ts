@@ -12,7 +12,7 @@ import { createStoreWrapper } from '../../../../../../tests/jotai'
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
 import { findOperatorById, identityFromInfo } from '../../../../../models/operator'
 import { editorAtoms, type EditorGroup, type EditorOperator } from '../../editor-state'
-import { createOperator, useOperatorControl } from '../../models/operator'
+import { createOperator, useOperatorControl, useOperatorDragEnd } from '../../models/operator'
 
 beforeEach(() => {
   localStorage.clear()
@@ -76,6 +76,44 @@ describe('useOperatorControl', () => {
 
     expect(store.get(editorAtoms.groups)[0].opers).toEqual([groupedOperator])
     expect(toaster.show).not.toHaveBeenCalled()
+  })
+
+  it('allows the same operator in distinct groups, but not twice in one group', () => {
+    const store = createStore()
+    store.set(
+      editorAtoms.groups,
+      ['a', 'b'].map((id) => ({ id, name: id, opers: [] })),
+    )
+    const { result } = renderHook(useOperatorControl, { wrapper: createStoreWrapper(store) })
+    act(() => {
+      result.current.addOperatorByName('芬', 'a')
+      result.current.addOperatorByName('芬', 'b')
+      result.current.addOperator({ id: 'op', name: '芬', skill: 2 }, 'b')
+    })
+    expect(store.get(editorAtoms.groups).map((g) => g.opers.length)).toEqual([1, 1])
+    expect(toaster.show).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a duplicate drop before removing the source operator', () => {
+    const store = createStore()
+    const groups = ['a', 'b'].map((id) => ({ id, name: id, opers: [{ id: id + '1', name: '芬' }] }))
+    store.set(editorAtoms.groups, groups)
+    const { result } = renderHook(useOperatorDragEnd, { wrapper: createStoreWrapper(store) })
+    act(() =>
+      result.current({
+        activatorEvent: new Event('pointerdown'),
+        collisions: null,
+        delta: { x: 0, y: 0 },
+        active: {
+          id: 'a1',
+          data: { current: { type: 'operator' } },
+          rect: { current: { initial: null, translated: null } },
+        },
+        over: { id: 'b', data: { current: { type: 'group' } }, disabled: false, rect: new DOMRect() },
+      }),
+    )
+    expect(store.get(editorAtoms.groups)).toEqual(groups)
+    expect(toaster.show).toHaveBeenCalledWith(expect.objectContaining({ intent: 'danger' }))
   })
 
   it('rejects duplicate operators and shows an error toast', () => {

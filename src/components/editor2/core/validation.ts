@@ -7,7 +7,14 @@ import { i18n, languageChangeEmitter, translationsAtom } from '../../../i18n/i18
 import { formatError } from '../../../utils/error'
 import { editorAtoms } from './editor-state'
 import { toMaaOperation } from './reconciliation'
-import { getLabel, localizeIssue, operationForSubmission, operationForValidation, ZodIssue } from './schema'
+import {
+  getFormationIssues,
+  getLabel,
+  localizeIssue,
+  operationForSubmission,
+  operationForValidation,
+  ZodIssue,
+} from './schema'
 
 export type GlobalIssue = ZodIssue | SimpleIssue
 export interface SimpleIssue {
@@ -87,8 +94,12 @@ export const editorValidationAtom = atom(null, (get, set) => {
   }
 
   const submittableResult = operationForSubmission.safeParse(maaOperation)
-  if (!submittableResult.success) {
-    const parsed = parseIssues(submittableResult.error.issues)
+  const errors = [
+    ...(submittableResult.error?.issues ?? []),
+    ...getFormationIssues(operation, get(editorAtoms.metadata).type),
+  ]
+  if (errors.length) {
+    const parsed = parseIssues(errors)
     globalErrors = parsed.globalIssues
     entityErrors = parsed.entityIssues
   }
@@ -135,13 +146,14 @@ export function normalizeIssues(e: unknown): GlobalIssue[] {
 
 export function useEditorValidation() {
   const operation = useAtomValue(editorAtoms.operation)
+  const { type } = useAtomValue(editorAtoms.metadata)
   const translations = useAtomValue(translationsAtom)
   const validate = useSetAtom(editorValidationAtom)
   const debouncedValidate = useMemo(() => debounce(validate, 500), [validate])
 
   useEffect(() => {
     debouncedValidate()
-  }, [operation, translations, debouncedValidate])
+  }, [operation, type, translations, debouncedValidate])
 
   useEffect(() => {
     const onLanguageChange = () => debouncedValidate()

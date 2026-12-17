@@ -20,6 +20,27 @@ afterEach(() => {
 })
 
 describe('editorValidationAtom', () => {
+  it('flags formation name collisions and duplicate group members without changing imported data', () => {
+    const store = createStore()
+    store.set(editorAtoms.operators, [{ id: 'op', name: 'A' }])
+    const groups = ['A', 'B', 'B', 'C'].map((name, i) => ({
+      id: 'g' + i,
+      name,
+      opers: [{ id: 'op' + i, name: '芬' }],
+    }))
+    groups[3].opers.push({ id: 'other', name: '芬' })
+    store.set(editorAtoms.groups, groups)
+    const { entityErrors } = store.set(editorValidationAtom)
+    expect(entityErrors.g0[0].path).toEqual(['groups', 0, 'name'])
+    expect(entityErrors.g1).toBeUndefined()
+    expect(entityErrors.g2[0].path).toEqual(['groups', 2, 'name'])
+    expect(entityErrors.g3[0].path).toEqual(['groups', 3, 'opers'])
+    expect(store.get(editorAtoms.groups)).toEqual(groups)
+
+    store.set(editorAtoms.metadata, (prev) => ({ ...prev, type: 'VIDEO' }))
+    expect(Object.keys(store.set(editorValidationAtom).entityErrors)).toEqual(['g3'])
+  })
+
   it('separates global warnings from issues attached to an entity', () => {
     const store = createStore()
     const operation = store.get(editorAtoms.operation)
@@ -89,14 +110,18 @@ describe('useEditorValidation', () => {
       wrapper: createStoreWrapper(store),
     })
 
-    act(() => vi.advanceTimersByTime(500))
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
     expect(store.get(editorAtoms.globalWarnings)).toEqual(
       expect.arrayContaining([expect.objectContaining({ path: ['stage_name'] })]),
     )
 
     act(() => store.set(editorAtoms.globalWarnings, []))
     act(() => languageChangeEmitter.emit('localeLoadedForZod'))
-    act(() => vi.advanceTimersByTime(500))
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
     expect(store.get(editorAtoms.globalWarnings)).toEqual(
       expect.arrayContaining([expect.objectContaining({ path: ['stage_name'] })]),
     )
@@ -104,7 +129,9 @@ describe('useEditorValidation', () => {
     act(() => unmount())
     act(() => store.set(editorAtoms.globalWarnings, []))
     act(() => languageChangeEmitter.emit('localeLoadedForZod'))
-    act(() => vi.advanceTimersByTime(500))
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
     expect(store.get(editorAtoms.globalWarnings)).toEqual([])
   })
 })

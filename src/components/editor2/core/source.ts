@@ -3,10 +3,11 @@ import { RefObject, useEffect, useMemo, useState } from 'react'
 import { ZodError } from 'zod'
 
 import { i18n } from '../../../i18n/i18n'
+import { CopilotType } from '../../../models/operation'
 import { formatError } from '../../../utils/error'
 import { editorAtoms, useEdit } from './editor-state'
 import { toEditorOperation } from './reconciliation'
-import { operationForParsing, operationForValidation, ParsedOperation } from './schema'
+import { getFormationIssues, operationForParsing, operationForValidation, ParsedOperation } from './schema'
 
 export interface SourceEditorSubmitter {
   submit: (onSubmit: (parsed: ParsedOperation) => void) => boolean
@@ -23,7 +24,10 @@ export function formatSourceErrors(error: unknown): string[] {
   ]
 }
 
-export function parseSourceText(text: string): {
+export function parseSourceText(
+  text: string,
+  type: CopilotType = CopilotType.PRTS,
+): {
   parsed?: ParsedOperation
   errors: string[]
   warnings: string[]
@@ -42,6 +46,8 @@ export function parseSourceText(text: string): {
 
   try {
     parsed = operationForParsing.parse(json)
+    const issues = getFormationIssues(parsed, type)
+    if (issues.length) throw new ZodError(issues)
   } catch (error) {
     return {
       errors: formatSourceErrors(error),

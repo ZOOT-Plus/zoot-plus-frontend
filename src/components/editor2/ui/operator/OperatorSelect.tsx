@@ -2,7 +2,7 @@ import { Classes, Icon, MenuDivider, MenuItem } from '@blueprintjs/core'
 
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
-import { PrimitiveAtom, atom, useAtomValue } from 'jotai'
+import { Atom, PrimitiveAtom, atom, useAtomValue } from 'jotai'
 import { selectAtom } from 'jotai/utils'
 import { isEqual } from 'lodash-es'
 
@@ -32,12 +32,6 @@ const groupNamesAtom = selectAtom(
   (groups) => groups.map((g) => g.name),
   (a, b) => a.join() === b.join(),
 )
-const groupedOperatorIdentitiesAtom = selectAtom(
-  editorAtoms.groups,
-  (groups): CopilotDocV1.OperatorIdentity[] =>
-    groups.flatMap((g) => g.opers).map((op) => ({ name: op.name, role: op.role })),
-  (a, b) => isEqual(a, b),
-)
 // 不需要某个 atom 时用来占位，避免不必要的渲染
 const dummyArrayAtom = atom<CopilotDocV1.OperatorIdentity[]>([])
 
@@ -45,8 +39,8 @@ interface OperatorSelectProps {
   className?: string
   /** 是否在列表的最上方显示可用的干员和干员组 */
   showCandidates?: boolean
-  /** 是否标记已选择的干员，包括在干员组中的干员 */
-  markPicked?: boolean
+  /** 添加干员时只禁用目标列表内已有的干员。动作选择器不受限制。 */
+  pickedOperatorsAtom?: Atom<CopilotDocV1.OperatorIdentity[]>
   /** operatorId 的优先级高于 value，如果 operatorId 存在，则会忽略 value */
   operatorId?: string
   value?: string
@@ -55,16 +49,13 @@ interface OperatorSelectProps {
 }
 
 export const OperatorSelect: FC<OperatorSelectProps> = memo(
-  ({ className, showCandidates, markPicked, operatorId, value, onSelect, children }) => {
+  ({ className, showCandidates, pickedOperatorsAtom, operatorId, value, onSelect, children }) => {
     const language = useAtomValue(languageAtom)
     const t = useTranslation()
     const [isOpen, setIsOpen] = useState(false)
-    const operatorIdentities = useAtomValue(isOpen ? operatorIdentitiesAtom : dummyArrayAtom)
+    const operatorIdentities = useAtomValue(isOpen ? (pickedOperatorsAtom ?? operatorIdentitiesAtom) : dummyArrayAtom)
     const groupNames = useAtomValue(
       isOpen && showCandidates ? groupNamesAtom : (dummyArrayAtom as unknown as PrimitiveAtom<string[]>),
-    )
-    const groupedOperatorIdentities = useAtomValue(
-      isOpen && markPicked ? groupedOperatorIdentitiesAtom : dummyArrayAtom,
     )
 
     type Item = {
@@ -79,10 +70,9 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
     const items: Item[] = useMemo(() => {
       if (!isOpen) return []
 
-      const overallOperatorIdentities = [...operatorIdentities, ...groupedOperatorIdentities]
       const isPicked = (info: OperatorInfo) => {
         const identity = identityFromInfo(info)
-        return overallOperatorIdentities.some((picked) => matchOperatorIdentity(picked, identity))
+        return operatorIdentities.some((picked) => matchOperatorIdentity(picked, identity))
       }
 
       if (!showCandidates)
@@ -139,7 +129,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
       }
       items.push(...nonCandidateOperators)
       return items
-    }, [operatorIdentities, groupedOperatorIdentities, groupNames, isOpen, language, showCandidates])
+    }, [operatorIdentities, groupNames, isOpen, language, showCandidates])
 
     const fuse = useMemo(
       () =>
@@ -163,7 +153,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
         className={clsx('inline', className)}
         onQueryChange={(query) => updateQuery(query, false)}
         items={items}
-        itemDisabled={(item) => !!item.isHeader}
+        itemDisabled={(item) => !!item.isHeader || !!(pickedOperatorsAtom && item.picked)}
         itemRenderer={(item, { handleClick, handleFocus, modifiers }) =>
           item.isHeader ? (
             <MenuDivider key={item.key} />
@@ -194,7 +184,8 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
               onFocus={handleFocus}
               onMouseDown={onOptionMouseDown}
               selected={
-                (operatorId ? operatorId === item.operatorId : value === item.value) || (markPicked && item.picked)
+                (operatorId ? operatorId === item.operatorId : value === item.value) ||
+                (!!pickedOperatorsAtom && item.picked)
               }
               disabled={modifiers.disabled}
             />
