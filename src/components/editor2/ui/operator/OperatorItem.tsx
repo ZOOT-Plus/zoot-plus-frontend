@@ -31,6 +31,7 @@ import { NumericInput2 } from '../../../editor/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
 import { editorFavOperatorsAtom, useFavoriteOperatorControls } from '../../core/models/favorite'
 import { warnDuplicateOperator } from '../../core/models/operator'
+import { SkillTimesInput } from './SkillTimesInput'
 
 interface OperatorItemProps extends Partial<SortableItemProps> {
   operator: EditorOperator
@@ -317,19 +318,11 @@ const OperatorSkillUsage: FC<{
                 <>
                   <div>{typeof item.description === 'function' ? item.description() : item.description}</div>
                   <span className="mr-2 text-lg">x</span>
-                  <NumericInput2
-                    intOnly
-                    min={1}
-                    className="inline-flex"
-                    inputClassName="!p-0 !w-8 text-center font-semibold"
-                    value={operator.skillTimes ?? 1}
-                    wheelStepSize={1}
-                    onValueChange={(v) => {
+                  <SkillTimesInput
+                    value={operator.skillTimes}
+                    onChange={(skillTimes) => {
                       edit(() => {
-                        onChange?.({
-                          ...operator,
-                          skillTimes: v,
-                        })
+                        onChange?.({ ...operator, skillTimes })
                         return {
                           action: 'set-operator-skillTimes',
                           desc: i18n.actions.editor2.set_operator_skill_count,

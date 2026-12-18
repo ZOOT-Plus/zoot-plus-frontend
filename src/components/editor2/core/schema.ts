@@ -257,7 +257,7 @@ const specializedActionForValidation = {
   distance: vector,
   keep_kills: z.boolean(),
   skill_usage: baseOperatorForValidation.shape.skill_usage.unwrap(),
-  skill_times: baseOperatorForValidation.shape.skill_times.unwrap(),
+  skill_times: baseOperatorForValidation.shape.skill_times,
   rect: rect,
   begin: rect,
   end: rect,

@@ -1,5 +1,4 @@
-import { uniqBy } from 'lodash-es'
-import { useCallback, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { BanCommentsStatusEnum, CopilotSetStatus, QueriesCopilotRequest } from 'zoot-plus-client'
 import useSWR, { SWRConfiguration } from 'swr'
 import useSWRInfinite from 'swr/infinite'
@@ -41,6 +40,26 @@ interface OperationsPage {
   total: number
 }
 
+// 多个列表、切换搜索和 SWR 重试可能同时请求子作业，共用并发额度。
+export const MAX_CONCURRENT_OPERATION_BATCHES = 3
+let availableSlots = MAX_CONCURRENT_OPERATION_BATCHES
+const waiting: (() => void)[] = []
+
+async function queryOperations(req: QueriesCopilotRequest) {
+  const api = new OperationApi({ sendToken: 'optional', requireData: true })
+  if (!req.copilotIds) return api.queriesCopilot(req)
+
+  if (availableSlots > 0) availableSlots--
+  else await new Promise<void>((resolve) => waiting.push(resolve))
+  try {
+    return await api.queriesCopilot(req)
+  } finally {
+    const next = waiting.shift()
+    if (next) next()
+    else availableSlots++
+  }
+}
+
 export function useOperations({
   limit = 50,
   orderBy,
@@ -60,6 +79,8 @@ export function useOperations({
   const {
     error,
     data: pages,
+    mutate,
+    isLoading,
     setSize,
     isValidating,
   } = useSWRInfinite(
@@ -120,10 +141,7 @@ export function useOperations({
         return { data: [], hasNext: false, total: 0 }
       }
 
-      const res = await new OperationApi({
-        sendToken: 'optional',
-        requireData: true,
-      }).queriesCopilot(req)
+      const res = await queryOperations(req)
 
       const parsedOperations: Operation[] = res.data.data.map((operation) => ({
         ...operation,
@@ -151,16 +169,24 @@ export function useOperations({
   const isReachingEnd = !!pages?.some((page) => !page.hasNext)
   const total = pages?.[0]?.total ?? 0
 
-  const _operations = uniqBy(pages?.flatMap((page) => page.data) ?? [], (operation) => operation.id)
-
-  // 按 operationIds 的顺序排序
-  const operations = operationIds?.length
-    ? operationIds?.map((id) => _operations?.find((v) => v.id === id)).filter((v) => !!v)
-    : _operations
+  const operations = useMemo(() => {
+    const byId = new Map<number, Operation>()
+    for (const page of pages ?? []) {
+      for (const operation of page.data) {
+        if (!byId.has(operation.id)) byId.set(operation.id, operation)
+      }
+    }
+    // 保留首次出现的作业；按 ID 查询时还原传入顺序。
+    return operationIds?.length
+      ? operationIds.map((id) => byId.get(id)).filter((operation) => !!operation)
+      : Array.from(byId.values())
+  }, [pages, operationIds])
 
   return {
     error,
     operations,
+    mutate,
+    isLoading,
     total,
     setSize,
     loadMore,

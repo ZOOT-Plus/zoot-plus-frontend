@@ -320,7 +320,7 @@ function OperationSelector({ operationSet, selectorRef }: OperationSelectorProps
 
   useEffect(() => {
     if (!error && !isValidating && !isReachingEnd) {
-      // The API accepts at most 50 jobs per page, including queries by id.
+      // useOperations loads 50 jobs per page by default, including queries by id.
       void setSize((size) => size + 1).catch(() => undefined)
     }
   }, [error, isValidating, isReachingEnd, setSize])

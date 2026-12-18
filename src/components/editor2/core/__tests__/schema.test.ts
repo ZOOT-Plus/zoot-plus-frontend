@@ -34,6 +34,16 @@ describe('operationForParsing', () => {
 })
 
 describe('operationForValidation', () => {
+  it('allows SkillUsage to use the default count but still rejects negative counts', () => {
+    const action = { type: CopilotDocV1.Type.SkillUsage, name: '芬', skill_usage: 2 }
+    const operation = { stage_name: '1-7', doc: { title: 'Example' }, opers: [{ name: '芬' }] }
+
+    expect(operationForValidation.safeParse({ ...operation, actions: [action] }).success).toBe(true)
+    expect(operationForValidation.safeParse({ ...operation, actions: [{ ...action, skill_times: -1 }] }).success).toBe(
+      false,
+    )
+  })
+
   it('rejects a click action without a target', () => {
     const result = operationForValidation.safeParse({
       stage_name: 'stage-1',
