@@ -35,21 +35,11 @@ export interface OperatorMatcherFilter {
 }
 
 export interface OperationMatchResult {
+  blocked: boolean
   missingSlots: string[]
-  mode: OperatorMatchMode
-  totalSlots: number
+  needsBorrow: boolean
+  needsTraining: boolean
   trainingSlots: string[]
-}
-
-export interface OperationSetMatchResult {
-  mode: OperatorMatchMode
-}
-
-const MATCH_MODE_PRIORITY: Record<OperatorMatchMode, number> = {
-  ready: 0,
-  borrow: 1,
-  train: 2,
-  blocked: 3,
 }
 
 type UnknownRecord = Record<string, unknown>
@@ -228,6 +218,22 @@ function evaluateGroup(group: CopilotDocV1.Group, ownedOperators: Map<string, Ow
   return ownedCandidates.length > 0 ? 'train' : 'missing'
 }
 
+export function matchesOperationModes(result: OperationMatchResult, modes: OperatorMatchMode[]) {
+  if (result.blocked) {
+    return modes.includes('blocked')
+  }
+  if (!result.needsBorrow && !result.needsTraining) {
+    return modes.includes('ready')
+  }
+  const allowBorrow = modes.includes('borrow')
+  if (result.needsBorrow && !allowBorrow) return false
+  if (result.needsTraining && !modes.includes('train')) {
+    if (allowBorrow && result.missingSlots.length === 0 && result.trainingSlots.length === 1) return true
+    return false
+  }
+  return true
+}
+
 export function getOperationMatchResult(
   operation: Operation,
   ownedOperators: Map<string, OwnedOperator>,
@@ -259,55 +265,32 @@ export function getOperationMatchResult(
 
   const totalSlots = operators.length + groups.length
 
-  if (totalSlots > 13 || missingSlots.length >= 2) {
-    return { mode: 'blocked', missingSlots, trainingSlots, totalSlots }
-  }
-
-  if (missingSlots.length === 1) {
-    return {
-      mode: trainingSlots.length > 0 ? 'train' : 'borrow',
-      missingSlots,
-      trainingSlots,
-      totalSlots,
-    }
-  }
-
-  if (trainingSlots.length === 0) {
-    return {
-      mode: totalSlots === 13 ? 'borrow' : 'ready',
-      missingSlots,
-      trainingSlots,
-      totalSlots,
-    }
-  }
-
   return {
-    mode: trainingSlots.length === 1 && totalSlots < 13 ? 'borrow' : 'train',
+    blocked: totalSlots > 13 || missingSlots.length >= 2 || groups.some((group) => !group.opers?.length),
     missingSlots,
+    needsBorrow: missingSlots.length > 0 || totalSlots === 13,
+    needsTraining: trainingSlots.length > 0,
     trainingSlots,
-    totalSlots,
   }
 }
 
-export function getOperationSetMatchResult(
+export function matchesOperationSetModes(
   operationIds: number[],
-  operationsById: Map<number, Operation>,
-  ownedOperators: Map<string, OwnedOperator>,
-): OperationSetMatchResult {
-  if (operationIds.length === 0) {
-    return { mode: 'blocked' }
-  }
+  matches: ReadonlyMap<number, OperationMatchResult>,
+  modes: OperatorMatchMode[],
+) {
+  if (operationIds.length === 0) return modes.includes('blocked')
 
-  let mode: OperatorMatchMode = 'ready'
-
-  for (const operationId of operationIds) {
-    const operation = operationsById.get(operationId)
-    const operationMode = operation ? getOperationMatchResult(operation, ownedOperators).mode : 'blocked'
-
-    if (MATCH_MODE_PRIORITY[operationMode] > MATCH_MODE_PRIORITY[mode]) {
-      mode = operationMode
+  let allReady = true
+  let allowed = true
+  for (const id of operationIds) {
+    const match = matches.get(id)
+    if (!match || match.blocked) return modes.includes('blocked')
+    // 每关可分别借人。已就绪的关卡不额外要求勾选「可以直接打」。
+    if (match.needsBorrow || match.needsTraining) {
+      allReady = false
+      if (!matchesOperationModes(match, modes)) allowed = false
     }
   }
-
-  return { mode }
+  return allReady ? modes.includes('ready') : allowed
 }

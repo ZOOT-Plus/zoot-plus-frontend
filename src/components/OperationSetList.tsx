@@ -9,7 +9,7 @@ import useSWR from 'swr'
 import { neoLayoutAtom } from 'store/pref'
 
 import { useTranslation } from '../i18n/i18n'
-import { OperatorMatcherFilter, getOperationSetMatchResult } from '../models/operatorMatcher'
+import { OperatorMatcherFilter, getOperationMatchResult, matchesOperationSetModes } from '../models/operatorMatcher'
 import { NeoOperationSetCard, OperationSetCard } from './OperationSetCard'
 import { withSuspensable } from './Suspensable'
 
@@ -58,16 +58,10 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
         return []
       }
 
-      const operationsById = new Map(operations.map((operation) => [operation.id, operation]))
-
-      return operationSets.filter((operationSet) => {
-        const match = getOperationSetMatchResult(
-          operationSet.copilotIds,
-          operationsById,
-          operatorMatcher.ownedOperators,
-        )
-        return operatorMatcher.modes.includes(match.mode)
-      })
+      const matches = new Map(
+        operations.map((operation) => [operation.id, getOperationMatchResult(operation, operatorMatcher.ownedOperators)]),
+      )
+      return operationSets.filter(({ copilotIds }) => matchesOperationSetModes(copilotIds, matches, operatorMatcher.modes))
     }, [operationSets, operations, operatorMatcher])
     const autoLoadCount = useRef(0)
     const matcherQueryKey = JSON.stringify({
