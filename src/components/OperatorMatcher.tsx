@@ -84,16 +84,14 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
     setDialogOpen(true)
   }
 
+  const ownedOperators = useMemo(() => createOwnedOperatorMap(settings.ownedOperators), [settings.ownedOperators])
   const matcher = useMemo<OperatorMatcherFilter | undefined>(() => {
-    if (!settings.enabled || settings.ownedOperators.length === 0) {
+    if (!settings.enabled || ownedOperators.size === 0) {
       return undefined
     }
 
-    return {
-      modes: settings.modes,
-      ownedOperators: createOwnedOperatorMap(settings.ownedOperators),
-    }
-  }, [settings])
+    return { modes: settings.modes, ownedOperators }
+  }, [settings.enabled, settings.modes, ownedOperators])
 
   useEffect(() => {
     onChange(matcher)
@@ -106,10 +104,7 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
    * - options.token 传入时更新 token；本地导入不传，保留原有 token
    */
   const applyOperators = useCallback(
-    (
-      operators: NormalizedOperators,
-      options: { enableMatching: boolean; token?: string },
-    ) => {
+    (operators: NormalizedOperators, options: { enableMatching: boolean; token?: string }) => {
       setSettings((current) => {
         const dataChanged = hasOwnedOperatorDataChanged(current.ownedOperators, operators)
         const enableMatching = options.enableMatching ? true : current.enabled

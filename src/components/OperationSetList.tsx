@@ -1,17 +1,16 @@
 import { Button, NonIdealState, Spinner } from '@blueprintjs/core'
 
-import { getOperationsByIds } from 'apis/operation'
 import { UseOperationSetsParams, useOperationSetSearch } from 'apis/operation-set'
 import { useAtomValue } from 'jotai'
-import { ComponentType, ReactNode, useEffect, useMemo, useRef } from 'react'
-import useSWR from 'swr'
+import { ComponentType, ReactNode, useEffect, useRef } from 'react'
 
 import { neoLayoutAtom } from 'store/pref'
 
 import { useTranslation } from '../i18n/i18n'
-import { OperatorMatcherFilter, getOperationMatchResult, matchesOperationSetModes } from '../models/operatorMatcher'
+import { OperatorMatcherFilter } from '../models/operatorMatcher'
 import { NeoOperationSetCard, OperationSetCard } from './OperationSetCard'
 import { withSuspensable } from './Suspensable'
+import { MAX_MATCH_OPERATIONS, useOperationSetMatching } from './operation-set/useOperationSetMatching'
 
 interface OperationSetListProps extends UseOperationSetsParams {
   onUpdate?: (params: { total: number }) => void
@@ -23,7 +22,7 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
     const t = useTranslation()
     const neoLayout = useAtomValue(neoLayoutAtom)
 
-    const { operationSets, total, setSize, isValidating, isReachingEnd } = useOperationSetSearch({
+    const { operationSets, total, setSize, isValidating, isReachingEnd, error } = useOperationSetSearch({
       ...params,
       suspense: true,
     })
@@ -31,45 +30,12 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
     // make TS happy: we got Suspense out there
     if (!operationSets) throw new Error('unreachable')
 
-    const operationIds = useMemo(
-      () => Array.from(new Set(operationSets.flatMap((operationSet) => operationSet.copilotIds))),
-      [operationSets],
+    const { loaders, visibleOperationSets, isMatching, retries } = useOperationSetMatching(
+      operationSets,
+      operatorMatcher,
     )
-    const {
-      data: operations,
-      error: matchingError,
-      isLoading: isMatching,
-    } = useSWR(
-      operatorMatcher ? (['operation-set-matcher-operations', operationIds] as const) : null,
-      ([, ids]) => getOperationsByIds(ids),
-      {
-        revalidateOnFocus: false,
-        revalidateOnReconnect: false,
-      },
-    )
-
-    if (matchingError) throw matchingError
-
-    const visibleOperationSets = useMemo(() => {
-      if (!operatorMatcher) {
-        return operationSets
-      }
-      if (!operations) {
-        return []
-      }
-
-      const matches = new Map(
-        operations.map((operation) => [operation.id, getOperationMatchResult(operation, operatorMatcher.ownedOperators)]),
-      )
-      return operationSets.filter(({ copilotIds }) => matchesOperationSetModes(copilotIds, matches, operatorMatcher.modes))
-    }, [operationSets, operations, operatorMatcher])
     const autoLoadCount = useRef(0)
-    const matcherQueryKey = JSON.stringify({
-      keyword: params.keyword,
-      creatorId: params.creatorId,
-      onlyFollowing: params.onlyFollowing,
-      descending: params.descending,
-    })
+    const { keyword, creatorId, onlyFollowing, descending } = params
 
     useEffect(() => {
       onUpdate?.({ total })
@@ -77,11 +43,13 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
 
     useEffect(() => {
       autoLoadCount.current = 0
-    }, [operatorMatcher, matcherQueryKey])
+    }, [operatorMatcher, keyword, creatorId, onlyFollowing, descending])
 
     useEffect(() => {
       if (
         !operatorMatcher ||
+        error ||
+        retries.length > 0 ||
         isMatching ||
         visibleOperationSets.length > 0 ||
         isReachingEnd ||
@@ -92,8 +60,17 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
       }
 
       autoLoadCount.current += 1
-      void setSize((size) => size + 1)
-    }, [isMatching, isReachingEnd, isValidating, operatorMatcher, setSize, visibleOperationSets.length])
+      void setSize((size) => size + 1)?.catch(() => undefined)
+    }, [
+      error,
+      retries.length,
+      isMatching,
+      isReachingEnd,
+      isValidating,
+      operatorMatcher,
+      setSize,
+      visibleOperationSets.length,
+    ])
 
     const items: ReactNode = neoLayout ? (
       <div
@@ -112,14 +89,30 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
 
     return (
       <>
+        {loaders}
+        {operatorMatcher && operationSets.some((set) => set.copilotIds.length > MAX_MATCH_OPERATIONS) && (
+          <p className="text-sm text-slate-500">
+            {t.components.OperationSetList.match_limit({ limit: MAX_MATCH_OPERATIONS })}
+          </p>
+        )}
+        {items}
         {isMatching && (
           <div className="flex justify-center py-6">
             <Spinner size={20} />
           </div>
         )}
-        {items}
+        {retries.length > 0 && (
+          <div className="flex items-center justify-center gap-2 py-4">
+            {t.components.OperationSetList.match_failed}
+            <Button
+              icon="refresh"
+              text={t.components.Suspensable.retry}
+              onClick={() => retries.forEach((retry) => retry())}
+            />
+          </div>
+        )}
 
-        {isReachingEnd && !isMatching && visibleOperationSets.length === 0 && (
+        {isReachingEnd && !isMatching && !retries.length && visibleOperationSets.length === 0 && (
           <NonIdealState
             icon="slash"
             title={t.components.OperationSetList.no_job_sets_found}
@@ -127,7 +120,7 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
           />
         )}
 
-        {isReachingEnd && !isMatching && visibleOperationSets.length !== 0 && (
+        {isReachingEnd && !isMatching && !retries.length && visibleOperationSets.length !== 0 && (
           <div className="mt-8 w-full tracking-wider text-center select-none text-slate-500">
             {t.components.OperationSetList.reached_bottom}
           </div>
@@ -142,7 +135,7 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
             className="mt-2"
             large
             fill
-            onClick={() => setSize((size) => size + 1)}
+            onClick={() => void setSize((size) => size + 1)?.catch(() => undefined)}
           />
         )}
       </>

@@ -3771,6 +3771,14 @@
       }
     },
     "OperationSetList": {
+      "match_limit": {
+        "cn": "干员匹配已跳过包含超过 {{limit}} 个作业的作业集。",
+        "en": "Operator matching skipped sets with more than {{limit}} jobs."
+      },
+      "match_failed": {
+        "cn": "部分作业加载失败，匹配结果不完整。",
+        "en": "Some jobs failed to load. Matching results are incomplete."
+      },
       "no_job_sets_found": {
         "cn": "没有找到任何作业集",
         "en": "No Job Sets found"
