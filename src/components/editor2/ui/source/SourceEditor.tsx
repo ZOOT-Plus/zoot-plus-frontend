@@ -42,10 +42,18 @@ const SourceEditor = forwardRef<SourceEditorHandle>((_, ref) => {
   const store = useStore()
   const [text] = useState(() => JSON.stringify(toMaaOperation(store.get(editorAtoms.operation)), null, 2))
   const [config, setConfig] = useAtom(editorAtoms.config)
+  const [timeoutDraft, setTimeoutDraft] = useState<number | ''>()
   const workspaceRef = useRef<SourceEditorSubmitter>(null)
   const syncCountdownRef = useRef<CountdownSpinnerHandle>(null)
   const autoSyncEnabled = config.sourceEditorSyncTimeout > 0
   const { sync, syncState, requestSync } = useSourceEditorSync(workspaceRef, config.sourceEditorSyncTimeout)
+
+  // 输入新延迟时短暂清空或输入 0 不能取消排队中的同步。
+  const commitTimeout = () => {
+    if (timeoutDraft === undefined) return
+    setTimeoutDraft(undefined)
+    setConfig({ sourceEditorSyncTimeout: timeoutDraft === '' ? 0 : Math.max(0, timeoutDraft) })
+  }
 
   useImperativeHandle(ref, () => ({
     requestClose: () => {
@@ -75,6 +83,7 @@ const SourceEditor = forwardRef<SourceEditorHandle>((_, ref) => {
           animation="minimal"
           arrow={false}
           placement="bottom-start"
+          onClosing={commitTimeout}
           content={
             <FormGroup
               className="max-w-96 my-2"
@@ -83,15 +92,16 @@ const SourceEditor = forwardRef<SourceEditorHandle>((_, ref) => {
             >
               <NumericInput2
                 intOnly
-                value={config.sourceEditorSyncTimeout}
+                value={timeoutDraft ?? config.sourceEditorSyncTimeout}
                 min={0}
                 majorStepSize={1000}
                 stepSize={100}
                 wheelStepSize={100}
-                onValueChange={(v) =>
-                  // 清空时 NumericInput2 回调 NaN，会让 debounce 时间变成 NaN，这里回落到 0（即不自动同步）
-                  setConfig((c) => ({ sourceEditorSyncTimeout: Number.isNaN(v) ? 0 : v }))
-                }
+                onValueChange={(v) => setTimeoutDraft(Number.isNaN(v) ? '' : v)}
+                onBlur={commitTimeout}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitTimeout()
+                }}
               />
             </FormGroup>
           }

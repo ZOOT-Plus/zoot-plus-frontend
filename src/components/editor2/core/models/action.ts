@@ -19,7 +19,7 @@ export function createAction(initialValues: SetRequired<Partial<Omit<EditorActio
 /**
  * 逐位编辑坐标元组（location / distance / rect 共用）。
  *
- * value 为 NaN 表示该位被清空；所有位都空时返回 undefined，由调用方删除整个字段。
+ * value 为 NaN 表示该位被清空；所有位都空时返回 undefined，序列化时省略整个字段。
  * 未填的位统一归一化成 undefined：导入与序列化链路里 JSON 往返会把 undefined 变成 null，
  * 只认 undefined 会留下 [undefined, null] 这种输入框显示为空、却因元组校验不过而无法导出的字段。
  *

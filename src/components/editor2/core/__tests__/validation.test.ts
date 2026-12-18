@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createStoreWrapper } from '../../../../../tests/jotai'
 import { languageChangeEmitter, translationsAtom } from '../../../../i18n/i18n'
+import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import { editorAtoms } from '../editor-state'
 import {
   editorValidationAtom,
@@ -20,6 +21,19 @@ afterEach(() => {
 })
 
 describe('editorValidationAtom', () => {
+  it('blocks a camera move with no distance but accepts an explicit zero', () => {
+    const store = createStore()
+    const move = { id: 'camera', type: CopilotDocV1.Type.MoveCamera } as const
+    store.set(editorAtoms.actions, [move])
+    expect(store.set(editorValidationAtom).entityErrors.camera[0].path).toEqual(['actions', 0, 'distance'])
+
+    store.set(editorAtoms.actions, [{ ...move, distance: [null, null] }])
+    expect(store.set(editorValidationAtom).entityErrors.camera).toHaveLength(2)
+
+    store.set(editorAtoms.actions, [{ ...move, distance: [0, undefined] }])
+    expect(store.set(editorValidationAtom).entityErrors).toEqual({})
+  })
+
   it('flags formation name collisions and duplicate group members without changing imported data', () => {
     const store = createStore()
     store.set(editorAtoms.operators, [{ id: 'op', name: 'A' }])

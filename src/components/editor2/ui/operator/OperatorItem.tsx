@@ -31,6 +31,7 @@ import { NumericInput2 } from '../../../editor/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
 import { editorFavOperatorsAtom, useFavoriteOperatorControls } from '../../core/models/favorite'
 import { warnDuplicateOperator } from '../../core/models/operator'
+import { SkillTimesInput } from './SkillTimesInput'
 
 interface OperatorItemProps extends Partial<SortableItemProps> {
   operator: EditorOperator
@@ -317,22 +318,11 @@ const OperatorSkillUsage: FC<{
                 <>
                   <div>{typeof item.description === 'function' ? item.description() : item.description}</div>
                   <span className="mr-2 text-lg">x</span>
-                  <NumericInput2
-                    intOnly
-                    min={1}
-                    className="inline-flex"
-                    inputClassName="!p-0 !w-8 text-center font-semibold"
-                    // 未设置时留空并用 placeholder 表达默认值 1：回填 1 会让清空后的输入被拼接成 12 之类
-                    value={operator.skillTimes ?? ''}
-                    placeholder="1"
-                    wheelStepSize={1}
-                    onValueChange={(v) => {
+                  <SkillTimesInput
+                    value={operator.skillTimes}
+                    onChange={(skillTimes) => {
                       edit(() => {
-                        onChange?.({
-                          ...operator,
-                          // 清空时删除该字段，交由 UI 与 MAA 回落到默认次数 1，而不是写入 NaN
-                          skillTimes: Number.isNaN(v) ? undefined : v,
-                        })
+                        onChange?.({ ...operator, skillTimes })
                         return {
                           action: 'set-operator-skillTimes',
                           desc: i18n.actions.editor2.set_operator_skill_count,

@@ -201,12 +201,6 @@ function normalizeHistoryLimit(value: number | null | undefined): number {
 }
 
 const localConfigAtom = atomWithStorage<Partial<EditorConfig>>('prts-editor-config', {}, undefined, { getOnInit: true })
-const storedConfig = getDefaultStore().get(localConfigAtom)
-const initialConfig = {
-  ...defaultConfig,
-  ...storedConfig,
-  historyLimit: normalizeHistoryLimit(storedConfig.historyLimit),
-}
 const configAtom = atom(
   (get) => {
     const stored = get(localConfigAtom)
@@ -234,9 +228,10 @@ const configAtom = atom(
   },
 )
 export function getEditorConfig() {
-  return getDefaultStore().get(localConfigAtom)
+  return getDefaultStore().get(configAtom)
 }
 
+const initialConfig = getEditorConfig()
 const editorFatalErrorsAtom = atom<GlobalIssue[]>([])
 const editorGlobalErrorsAtom = atom<GlobalIssue[]>([])
 const editorEntityErrorsAtom = atom<Record<string, EntityIssue[]>>({})

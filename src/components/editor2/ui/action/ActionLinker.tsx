@@ -2,10 +2,10 @@ import { Button, Icon, Menu, MenuItem, PopoverNext, Tooltip } from '@blueprintjs
 
 import clsx from 'clsx'
 import { Draft } from 'immer'
-import { PrimitiveAtom, useAtomValue } from 'jotai'
+import { PrimitiveAtom, useAtomValue, useStore } from 'jotai'
 import { useImmerAtom } from 'jotai-immer'
 import { compact } from 'lodash-es'
-import { FC, useRef, useState } from 'react'
+import { FC, useEffect, useState } from 'react'
 import { ValueOf } from 'type-fest'
 
 import { i18n, useTranslation } from '../../../../i18n/i18n'
@@ -236,9 +236,14 @@ const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index,
   const t = useTranslation()
   const edit = useEdit()
   // 清空是编辑中间态：字段保持为空，但动作里仍保留旧值，条件节点按 !== undefined 渲染所以不会消失
-  const [cleared, setCleared] = useState(false)
-  // 记录清空时的值：清空期间若动作值被外部修改（例如撤销），失焦时不要用 0 覆盖
-  const clearedValueRef = useRef<number>()
+  const [clearedAction, setClearedAction] = useState<EditorAction>()
+  const cleared = clearedAction === action
+  const store = useStore()
+  // 撤销可能只改变其他字段。快照切换后丢弃空草稿，避免失焦写入 0 并截断重做记录。
+  useEffect(() => {
+    if (!cleared) return
+    return store.sub(editorAtoms.editor, () => setClearedAction(undefined))
+  }, [cleared, store])
   const value = action[conditionKey]!
   const displayValue = cleared ? '' : value
   const typeInfo = ACTION_CONDITIONS[conditionKey]
@@ -262,8 +267,8 @@ const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index,
   // 结束编辑仍为空时写回默认值 0，避免动作里悬着一个与输入框不一致的旧值
   const commitCleared = () => {
     if (!cleared) return
-    setCleared(false)
-    if (action[conditionKey] === clearedValueRef.current) commit(0)
+    setClearedAction(undefined)
+    commit(0)
   }
 
   return (
@@ -309,11 +314,10 @@ const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index,
         {...inputProps}
         onValueChange={(v) => {
           if (Number.isNaN(v)) {
-            setCleared(true)
-            clearedValueRef.current = action[conditionKey]
+            setClearedAction(action)
             return
           }
-          setCleared(false)
+          setClearedAction(undefined)
           commit(v)
         }}
         onKeyDown={(e) => {

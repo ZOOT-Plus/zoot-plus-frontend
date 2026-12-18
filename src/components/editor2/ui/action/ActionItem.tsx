@@ -40,6 +40,7 @@ import { EditorAction, EditorActionByType, editorAtoms, useActiveState, useEdit 
 import { createAction, updateCoordinate } from '../../core/models/action'
 import { useEntityErrors, useEntityWarnings } from '../../core/validation'
 import { OperatorSelect } from '../operator/OperatorSelect'
+import { SkillTimesInput } from '../operator/SkillTimesInput'
 import { IssuesDisplay } from '../Validator'
 import { ActionLinker } from './ActionLinker'
 
@@ -187,12 +188,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                         onValueChange={(v) => {
                           edit(() => {
                             setAction((draft) => {
-                              const next = updateCoordinate(draft.location, 0, v, 2)
-                              if (next === undefined) {
-                                delete draft.location
-                              } else {
-                                draft.location = next
-                              }
+                              draft.location = updateCoordinate(draft.location, 0, v, 2)
                             })
                             return {
                               action: 'set-action-location-x',
@@ -215,12 +211,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                         onValueChange={(v) => {
                           edit(() => {
                             setAction((draft) => {
-                              const next = updateCoordinate(draft.location, 1, v, 2)
-                              if (next === undefined) {
-                                delete draft.location
-                              } else {
-                                draft.location = next
-                              }
+                              draft.location = updateCoordinate(draft.location, 1, v, 2)
                             })
                             return {
                               action: 'set-action-location-y',
@@ -254,12 +245,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            const next = updateCoordinate(draft.location, 0, v, 2)
-                            if (next === undefined) {
-                              delete draft.location
-                            } else {
-                              draft.location = next
-                            }
+                            draft.location = updateCoordinate(draft.location, 0, v, 2)
                           })
                           return {
                             action: 'set-action-location-x',
@@ -282,12 +268,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            const next = updateCoordinate(draft.location, 1, v, 2)
-                            if (next === undefined) {
-                              delete draft.location
-                            } else {
-                              draft.location = next
-                            }
+                            draft.location = updateCoordinate(draft.location, 1, v, 2)
                           })
                           return {
                             action: 'set-action-location-y',
@@ -351,12 +332,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            const next = updateCoordinate(draft.distance, 0, v, 2)
-                            if (next === undefined) {
-                              delete draft.distance
-                            } else {
-                              draft.distance = next
-                            }
+                            draft.distance = updateCoordinate(draft.distance, 0, v, 2)
                           })
                           return {
                             action: 'set-action-distance-x',
@@ -378,12 +354,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            const next = updateCoordinate(draft.distance, 1, v, 2)
-                            if (next === undefined) {
-                              delete draft.distance
-                            } else {
-                              draft.distance = next
-                            }
+                            draft.distance = updateCoordinate(draft.distance, 1, v, 2)
                           })
                           return {
                             action: 'set-action-distance-y',
@@ -555,25 +526,12 @@ export const ActionItem: FC<ActionItemProps> = memo(
                                   <>
                                     <div>{item.description()}</div>
                                     <span className="mr-2 text-lg">x</span>
-                                    <NumericInput2
-                                      intOnly
-                                      min={1}
-                                      className="inline-flex"
-                                      inputClassName="!p-0 !w-8 text-center font-semibold"
-                                      // 未设置时留空并用 placeholder 表达默认值 1：若直接回填 1，
-                                      // 用户清空后接着输入会被拼接成 12 之类的错误值
-                                      value={action.skillTimes ?? ''}
-                                      placeholder="1"
-                                      wheelStepSize={1}
-                                      onValueChange={(v) => {
+                                    <SkillTimesInput
+                                      value={action.skillTimes}
+                                      onChange={(skillTimes) => {
                                         edit(() => {
                                           setAction((draft) => {
-                                            // 清空时删除该字段，交由 UI 与 MAA 回落到默认次数 1，而不是写入 NaN
-                                            if (Number.isNaN(v)) {
-                                              delete draft.skillTimes
-                                            } else {
-                                              draft.skillTimes = v
-                                            }
+                                            draft.skillTimes = skillTimes
                                           })
                                           return {
                                             action: 'set-action-skillTimes',

@@ -63,7 +63,7 @@ describe('updateCoordinate', () => {
   })
 
   it('normalizes an untouched null axis to undefined', () => {
-    expect(updateCoordinate([null, 4], 0, 3, 2)).toEqual([3, 4])
+    expect(updateCoordinate([null, 4], 1, 3, 2)).toStrictEqual([undefined, 3])
   })
 
   it('grows a tuple that is shorter than the field', () => {

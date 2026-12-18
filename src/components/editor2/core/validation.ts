@@ -96,6 +96,8 @@ export const editorValidationAtom = atom(null, (get, set) => {
   const submittableResult = operationForSubmission.safeParse(maaOperation)
   const errors = [
     ...(submittableResult.error?.issues ?? []),
+    // 后端 Schema 未约束 distance，但 MAA 加载 MoveCamera 时必须读取两个数字。
+    ...(validatedResult.error?.issues.filter(({ path }) => path[0] === 'actions' && path[2] === 'distance') ?? []),
     ...getFormationIssues(operation, get(editorAtoms.metadata).type),
   ]
   if (errors.length) {

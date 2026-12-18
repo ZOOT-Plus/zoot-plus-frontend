@@ -1,18 +1,23 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { atom, getDefaultStore } from 'jotai'
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { getDefaultStore } from 'jotai'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { createElement } from 'react'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
+import { editorAtoms } from '../../core/editor-state'
+import { useEditorHistoryKeyboard } from '../../core/hotkey'
 import { createAction } from '../../core/models/action'
 import { ActionLinker } from './ActionLinker'
 
 afterEach(cleanup)
 
-const renderCondition = () => {
-  const actionAtom = atom(createAction({ type: CopilotDocV1.Type.Click, costs: 10 }))
+const renderCondition = (kills?: number) => {
+  const store = getDefaultStore()
+  store.set(editorAtoms.reset)
+  store.set(editorAtoms.actions, [createAction({ type: CopilotDocV1.Type.Click, costs: 10, kills })])
+  const [actionAtom] = store.get(editorAtoms.actionAtoms)
   render(createElement(ActionLinker, { actionAtom }))
-  return { store: getDefaultStore(), actionAtom, input: screen.getByRole('spinbutton') as HTMLInputElement }
+  return { store, actionAtom, input: screen.getByDisplayValue('10') as HTMLInputElement }
 }
 
 describe('condition value input', () => {
@@ -59,5 +64,29 @@ describe('condition value input', () => {
     fireEvent.blur(input)
 
     expect(store.get(actionAtom).costs).toBe(5)
+  })
+
+  it('discards the empty draft on undo so blur cannot overwrite a redo', () => {
+    const { store, actionAtom, input } = renderCondition()
+    renderHook(useEditorHistoryKeyboard)
+    fireEvent.change(input, { target: { value: '20' } })
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.keyDown(input, { code: 'KeyZ', ctrlKey: true })
+    expect(input.value).toBe('10')
+    fireEvent.keyDown(input, { code: 'KeyZ', ctrlKey: true, shiftKey: true })
+    fireEvent.blur(input)
+    expect(store.get(actionAtom).costs).toBe(20)
+  })
+
+  it('preserves redo when undo changed a different condition', () => {
+    const { store, actionAtom, input } = renderCondition(1)
+    renderHook(useEditorHistoryKeyboard)
+    fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } })
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.keyDown(input, { code: 'KeyZ', ctrlKey: true })
+    expect(store.get(actionAtom).kills).toBe(1)
+    fireEvent.blur(input)
+    fireEvent.keyDown(input, { code: 'KeyZ', ctrlKey: true, shiftKey: true })
+    expect(store.get(actionAtom)).toMatchObject({ kills: 2, costs: 10 })
   })
 })
