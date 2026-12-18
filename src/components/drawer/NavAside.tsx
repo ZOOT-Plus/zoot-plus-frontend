@@ -14,7 +14,7 @@ import { OperationSetEditorDialog } from '../operation-set/OperationSetEditor'
 
 export const NavAside = () => {
   const t = useTranslation()
-  const { isMD } = useCurrentSize()
+  const { isLG } = useCurrentSize()
   const nav = useAtomValue(navAtom)
   const toggleNav = useSetAtom(toggleExpandNavAtom)
 
@@ -22,16 +22,16 @@ export const NavAside = () => {
 
   const { NAV_LINKS, SOCIAL_LINKS, FRIENDLY_LINKS } = useLinks()
 
-  if (!isMD) return null
+  if (!isLG) return null
 
   return (
     <>
       <Drawer
-        isOpen={isMD && !!nav.expanded}
+        isOpen={!!nav.expanded}
         onClose={() => toggleNav()}
         position="left"
         size="100%"
-        portalClassName="[&>.bp6-overlay-container]:z-10"
+        portalClassName="z-10"
         backdropClassName="bg-transparent"
         className="bg-transparent backdrop-blur-lg overflow-y-auto mt-14 p-2"
       >

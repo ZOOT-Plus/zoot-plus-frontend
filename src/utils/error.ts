@@ -39,7 +39,11 @@ export class NetworkError extends Error {
 
 export class ApiError extends Error {
   status?: number
-  constructor(message?: string, status?: number) {
+  constructor(
+    message?: string,
+    status?: number,
+    readonly businessCode?: number,
+  ) {
     super(message || i18n.utils.error.api_error)
     this.name = 'ApiError'
     if (status !== undefined) this.status = status

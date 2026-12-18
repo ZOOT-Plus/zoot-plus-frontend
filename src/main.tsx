@@ -7,7 +7,7 @@ import { BrowserTracing } from '@sentry/tracing'
 import 'normalize.css'
 import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
-import ReactGA from 'react-ga-neo'
+import { ReactGA } from 'utils/react-ga'
 import { Route, Routes } from 'react-router-dom'
 
 import { withSuspensable } from 'components/Suspensable'
@@ -55,9 +55,7 @@ clearOutdatedSwrCache()
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const key = localStorage.key(i)
     if (!key) continue
-    const newKey = key
-      .replace(/^maa-copilot-/, 'zoot-plus-')
-      .replace(/^copilot-/, 'zoot-plus-')
+    const newKey = key.replace(/^maa-copilot-/, 'zoot-plus-').replace(/^copilot-/, 'zoot-plus-')
     if (newKey !== key && localStorage.getItem(newKey) === null) {
       localStorage.setItem(newKey, localStorage.getItem(key)!)
       localStorage.removeItem(key)
@@ -75,6 +73,9 @@ clearOutdatedSwrCache()
 // 图标注册表，但本仓库多处图标名是数据驱动（icon={icon}/{type.icon}），静态注册脆弱，
 // 取舍后选择当前的「按尺寸懒加载」方案。
 
+const RecommendationsPageLazy = withSuspensable(
+  lazy(() => import('./pages/recommendations').then((m) => ({ default: m.RecommendationsPage }))),
+)
 const CreatePageLazy = withSuspensable(lazy(() => import('./pages/create').then((m) => ({ default: m.CreatePage }))))
 const EditorPageLazy = withSuspensable(lazy(() => import('./pages/editor').then((m) => ({ default: m.EditorPage }))))
 const AboutPageLazy = withSuspensable(lazy(() => import('./pages/about').then((m) => ({ default: m.AboutPage }))))
@@ -86,6 +87,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <AppLayout>
         <Routes>
           <Route path="/" element={<IndexPage />} />
+          <Route path="/recommendations" element={<RecommendationsPageLazy />} />
           <Route path="/create/:id" element={<CreatePageLazy />} />
           <Route path="/create" element={<CreatePageLazy />} />
           <Route path="/about" element={<AboutPageLazy />} />

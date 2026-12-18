@@ -1,7 +1,7 @@
 import { IconName } from '@blueprintjs/core'
 
 import { useAtomValue } from 'jotai'
-import { clamp, defaults, mapValues } from 'lodash-es'
+import { clamp, isEqual, mapValues, pick, uniq } from 'lodash-es'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
 
@@ -11,17 +11,145 @@ import { OPERATORS, PROFESSIONS } from '../models/generated/operators.json'
 
 export { OPERATORS, PROFESSIONS }
 
-export type OperatorInfo = (typeof OPERATORS)[number]
+type NonDiscriminative<T, K extends keyof T = keyof T> = { [P in K]: T[P] }
+export type OperatorInfo = NonDiscriminative<(typeof OPERATORS)[number]>
 export type Profession = (typeof PROFESSIONS)[number]
+
+const OPERATOR_CONFIG_KEYS = [
+  'role',
+  'skill',
+  'skillUsage',
+  'skillTimes',
+  'requirements.level',
+  'requirements.elite',
+  'requirements.skillLevel',
+  'requirements.module',
+  'requirements.potentiality',
+] as const
+
+export function getOperatorConfig(operator: CopilotDocV1.Operator): CopilotDocV1.Operator {
+  return { name: operator.name, ...pick(operator, OPERATOR_CONFIG_KEYS) }
+}
+
+export function isSameOperatorConfig(a: CopilotDocV1.Operator, b: CopilotDocV1.Operator) {
+  return a.name === b.name && isEqual(getOperatorConfig(a), getOperatorConfig(b))
+}
+
+export function isSameGroupConfig(group: CopilotDocV1.Group, favorite: CopilotDocV1.Group) {
+  const members = group.opers ?? []
+  const remaining = [...(favorite.opers ?? [])]
+  if (group.name !== favorite.name || members.length !== remaining.length) return false
+  // Legacy groups can contain duplicate members; each match can only be used once.
+  return members.every((member) => {
+    const index = remaining.findIndex((other) => isSameOperatorConfig(member, other))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+    return true
+  })
+}
 
 const OPERATORS_BY_ID = Object.fromEntries(OPERATORS.map((operator) => [operator.id, operator]))
 export function findOperatorById(id: string): OperatorInfo | undefined {
   return OPERATORS_BY_ID[id]
 }
 
-const OPERATORS_BY_NAME = Object.fromEntries(OPERATORS.map((operator) => [operator.name, operator]))
-export function findOperatorByName(name: string): OperatorInfo | undefined {
+interface StackedOperatorInfo extends OperatorInfo {
+  duplicates?: OperatorInfo[]
+}
+const OPERATORS_BY_NAME = OPERATORS.reduce<Record<string, StackedOperatorInfo>>((acc, operator) => {
+  if (acc[operator.name]) {
+    if (!acc[operator.name].duplicates) {
+      // 把 info 复制一份，避免修改原始数据
+      acc[operator.name] = { ...acc[operator.name], duplicates: [] }
+    }
+    acc[operator.name].duplicates!.push(operator)
+  } else {
+    acc[operator.name] = operator
+  }
+  return acc
+}, {})
+export function findOperatorByName(name: string): StackedOperatorInfo | undefined {
   return OPERATORS_BY_NAME[name]
+}
+
+export function findOperatorsByIdentity({ name, role }: CopilotDocV1.OperatorIdentity): OperatorInfo[] {
+  const info = findOperatorByName(name)
+  if (!info) {
+    return []
+  }
+  if (!info.duplicates?.length) {
+    return [info]
+  }
+  const operators = [info, ...info.duplicates]
+  if (!role) {
+    return operators
+  }
+  return operators.filter((op) => getRoleByInfo(op) === role)
+}
+
+/**
+ * @example
+ * // 阿米娅只有一个角色 Caster，允许其中一边的角色为空
+ * matchOperatorIdentity({ name: '阿米娅', role: 'Caster' }, { name: '阿米娅', role: 'Caster' }) // true
+ * matchOperatorIdentity({ name: '阿米娅', role: 'Caster' }, { name: '阿米娅', role: 'Guard' }) // false
+ * matchOperatorIdentity({ name: '阿米娅', role: 'Caster' }, { name: '阿米娅' }) // true
+ * matchOperatorIdentity({ name: '阿米娅' }, { name: '阿米娅', role: 'Caster' }) // true
+ * matchOperatorIdentity({ name: '阿米娅' }, { name: '阿米娅', role: 'Guard' }) // false
+ * matchOperatorIdentity({ name: '阿米娅' }, { name: '阿米娅' }) // true
+ *
+ * // Mon3tr 有两个角色 Medic 和 Drone，两边的角色必须完全匹配
+ * matchOperatorIdentity({ name: 'Mon3tr', role: 'Medic' }, { name: 'Mon3tr', role: 'Medic' }) // true
+ * matchOperatorIdentity({ name: 'Mon3tr', role: 'Medic' }, { name: 'Mon3tr' }) // false
+ * matchOperatorIdentity({ name: 'Mon3tr' }, { name: 'Mon3tr', role: 'Medic' }) // false
+ * matchOperatorIdentity({ name: 'Mon3tr' }, { name: 'Mon3tr' }) // true
+ */
+export function matchOperatorIdentity(a: CopilotDocV1.OperatorIdentity, b: CopilotDocV1.OperatorIdentity): boolean {
+  if (a.name !== b.name) return false
+  if (b.role === a.role) return true
+  if (!b.role && !a.role) return true
+  // 兜底：如果只有其中一边指定了角色，但该干员本身也只有这一个角色可选，也算匹配
+  if (!(b.role && a.role)) {
+    const roles = getRolesByName(a.name)
+    if (roles.length === 0 || (roles.length === 1 && roles[0] === (b.role || a.role))) {
+      return true
+    }
+  }
+  return false
+}
+
+export function findDuplicateOperator(operators: CopilotDocV1.OperatorIdentity[]) {
+  return operators.find((operator, index) =>
+    operators.some((other, i) => i < index && matchOperatorIdentity(other, operator)),
+  )
+}
+
+export function identityFromInfo(info: OperatorInfo): CopilotDocV1.OperatorIdentity {
+  const identity: CopilotDocV1.OperatorIdentity = { name: info.name }
+  // 只有在 name 对应多个干员时才需要指定 role
+  if (getRolesByName(info.name).length > 1) {
+    identity.role = getRoleByInfo(info)
+  }
+  return identity
+}
+
+export function getRolesByName(name: string): CopilotDocV1.Role[] {
+  return uniq(findOperatorsByIdentity({ name }).map((op) => getRoleByInfo(op)))
+}
+
+export function getRoleByInfo(info: OperatorInfo) {
+  const profToRole: Record<string, CopilotDocV1.Role> = {
+    PIONEER: CopilotDocV1.Role.Pioneer,
+    WARRIOR: CopilotDocV1.Role.Warrior,
+    TANK: CopilotDocV1.Role.Tank,
+    SNIPER: CopilotDocV1.Role.Sniper,
+    CASTER: CopilotDocV1.Role.Caster,
+    MEDIC: CopilotDocV1.Role.Medic,
+    SUPPORT: CopilotDocV1.Role.Support,
+    SPECIAL: CopilotDocV1.Role.Special,
+    TOKEN: CopilotDocV1.Role.Token,
+    TRAP: CopilotDocV1.Role.Trap,
+  }
+  return profToRole[info.prof] ?? CopilotDocV1.Role.Unknown
 }
 
 export const MODULE_ALT_NAMES = {
@@ -102,14 +230,6 @@ const defaultRequirementsByRarity: Record<number, Required<CopilotDocV1.Requirem
 
 export function getDefaultRequirements(rarity = 6) {
   return defaultRequirementsByRarity[rarity] ?? defaultRequirementsByRarity[6]
-}
-
-export function withDefaultRequirements(
-  baseRequirements: CopilotDocV1.Requirements = {},
-  rarity = 6,
-): Required<CopilotDocV1.Requirements> {
-  const defaultRequirements = getDefaultRequirements(rarity)
-  return defaults({}, baseRequirements, defaultRequirements)
 }
 
 export function adjustOperatorLevel({
@@ -243,7 +363,7 @@ const unknownSkillUsage: DetailedOperatorSkillUsage = {
   icon: 'error',
   title: i18nDefer.models.operator.skill_usage.unknown.title,
   altTitle: i18nDefer.models.operator.skill_usage.unknown.title,
-  value: -1,
+  value: -999,
   description: () => '',
 }
 
@@ -368,11 +488,8 @@ export const actionDocColors: ActionDocColor[] = [
   },
 ]
 
-export function getLocalizedOperatorName(name: string, lang: Language): string {
-  if (lang === 'cn') return name
-  const operator = findOperatorByName(name)
-  if (operator) return operator.name_en
-  return name
+export function getLocalizedOperatorName(name: string, lang: Language = i18n.currentLanguage): string {
+  return lang === 'cn' ? name : (findOperatorByName(name)?.name_en ?? name)
 }
 
 export function useLocalizedOperatorName(name: string): string {
@@ -381,5 +498,21 @@ export function useLocalizedOperatorName(name: string): string {
 }
 
 export function getEliteIconUrl(elite: number) {
-  return new URL(`/src/assets/icons/elite_${elite}.png`, import.meta.url).href
+  return new URL(`/src/assets/icons/elite_${elite}.webp`, import.meta.url).href
+}
+
+let eliteIconsPreloaded = false
+
+/**
+ * Preloads all elite icons. Images requested by a later <img> will then
+ * resolve from the browser cache instead of issuing a new network request.
+ */
+export function preloadEliteIcons() {
+  if (eliteIconsPreloaded) return
+  eliteIconsPreloaded = true
+
+  for (let elite = 0; elite <= 2; elite++) {
+    const image = new Image()
+    image.src = getEliteIconUrl(elite)
+  }
 }

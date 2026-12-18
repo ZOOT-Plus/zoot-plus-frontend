@@ -2,12 +2,12 @@ import { Alert, Button, Card, Collapse, Icon, Intent, Menu, MenuItem, PopoverNex
 
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
-import { cloneDeep, isEqual, omit } from 'lodash-es'
 import { FC, ReactNode, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { CardDeleteOption } from 'components/editor/CardOptions'
-import { favGroupAtom, ignoreKeyDic } from 'store/useFavGroups'
+import { getOperatorConfig, isSameGroupConfig, matchOperatorIdentity } from 'models/operator'
+import { favGroupAtom } from 'store/useFavGroups'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { Group, Operator } from '../../EditorSheet'
@@ -140,7 +140,7 @@ export const SheetGroupItem: FC<SheetGroupItemProp> = ({ groupInfo, itemType }) 
           {groupInfo.opers?.length
             ? groupInfo.opers?.map((item) => (
                 <OperatorInGroupItem
-                  key={item.name}
+                  key={item._id ?? item.name + ':' + item.role}
                   operatorInfo={item}
                   onOperatorSkillChange={onOperatorSkillChange}
                 />
@@ -161,41 +161,42 @@ type SheetGroupItemController = {
   ActionList: ReactNode
 }
 
-const useSheetGroupItemController = ({
-  groupInfo: { name, opers = [], ...rest },
-  itemType,
-}: SheetGroupItemProp): SheetGroupItemController => {
+const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp): SheetGroupItemController => {
+  const { name, opers = [], ...rest } = groupInfo
   const t = useTranslation()
   const { submitGroupInSheet, removeGroup, existedGroups } = useSheet()
   const [favGroup, setFavGroup] = useAtom(favGroupAtom)
 
   switch (itemType) {
     case 'selected': {
-      const findFavByName = favGroup.find(({ name: nameInFav }) => nameInFav === name)
-      const pinned = isEqual({ name, opers }, findFavByName)
+      const sameName = favGroup.filter((group) => group.name === name)
+      const pinned = sameName.find((group) => isSameGroupConfig(groupInfo, group))
+      const replacement = sameName.length === 1 ? sameName[0] : undefined
 
       const onPinChange: GroupPinOptionProp['onPinChange'] = () => {
-        const newFavGroup = [...favGroup.filter(({ name: nameInFav }) => nameInFav !== name)]
-        setFavGroup(pinned ? newFavGroup : [...newFavGroup, cloneDeep({ name, opers, ...rest })])
+        if (pinned) return setFavGroup(favGroup.filter((group) => group !== pinned))
+        const next = { name, opers: opers.map(getOperatorConfig) }
+        setFavGroup(replacement ? favGroup.map((group) => (group === replacement ? next : group)) : [...favGroup, next])
       }
       return {
         selected: true,
         onGroupNameChange: (name: string) => submitGroupInSheet({ opers, ...rest, name }),
         defaultOperatorCollapseOpen: true,
         onOperatorSkillChange: (operator: Operator) => {
-          opers.splice(
-            opers.findIndex(({ name: nameInExist }) => nameInExist === operator.name),
-            1,
-            operator,
-          )
-          submitGroupInSheet({ opers, name, ...rest })
+          const nextOpers = opers.map((item) => (matchOperatorIdentity(item, operator) ? operator : item))
+          submitGroupInSheet({ opers: nextOpers, name, ...rest })
         },
         ActionList: (
           <>
             <CardDeleteOption
-              onClick={() => removeGroup(existedGroups.findIndex(({ name: nameInExist }) => nameInExist === name))}
+              onClick={() => {
+                const groupIndex = existedGroups.findIndex(({ name: nameInExist }) => nameInExist === name)
+                if (groupIndex !== -1) {
+                  removeGroup(groupIndex)
+                }
+              }}
             />
-            <GroupPinOption pinned={pinned} onPinChange={onPinChange} isDuplicate={!!findFavByName} />
+            <GroupPinOption pinned={!!pinned} onPinChange={onPinChange} isDuplicate={!!replacement} />
           </>
         ),
       }
@@ -220,28 +221,19 @@ const useSheetGroupItemController = ({
     }
     case 'fav': {
       const selected = existedGroups.find(({ name: nameInExist }) => nameInExist === name)
-      const equal = selected ? isEqual(omit(selected, ...ignoreKeyDic), { name, opers }) : false
+      const equal = selected && isSameGroupConfig(selected, groupInfo)
+      const updateFavorite = (next: Group) => setFavGroup(favGroup.map((group) => (group === groupInfo ? next : group)))
       const onPinChange: GroupPinOptionProp['onPinChange'] = () => {
-        setFavGroup(favGroup.filter(({ name: nameInFav }) => nameInFav !== name))
+        setFavGroup(favGroup.filter((group) => group !== groupInfo))
       }
 
       return {
         selected: false,
-        onGroupNameChange: (name: string) =>
-          setFavGroup([...favGroup.filter(({ name: favName }) => favName !== name), { opers, name, ...rest }]),
+        onGroupNameChange: (name: string) => updateFavorite({ ...groupInfo, name }),
         defaultOperatorCollapseOpen: false,
         onOperatorSkillChange: (operator: Operator) => {
-          opers.splice(
-            opers.findIndex(({ name: nameInExist }) => nameInExist === operator.name),
-            1,
-            operator,
-          )
-          favGroup.splice(
-            favGroup.findIndex(({ name: nameInFav }) => nameInFav === operator.name),
-            1,
-            { name, opers, ...rest },
-          )
-          setFavGroup(favGroup)
+          const nextOpers = opers.map((item) => (matchOperatorIdentity(item, operator) ? operator : item))
+          updateFavorite({ ...groupInfo, opers: nextOpers })
         },
         ActionList: (
           <>
@@ -256,7 +248,7 @@ const useSheetGroupItemController = ({
                     : t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.same_name_detected
                   : t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.use_recommended_group
               }
-              onClick={() => submitGroupInSheet({ name, opers })}
+              onClick={() => submitGroupInSheet({ name, opers: opers.map(getOperatorConfig) })}
             />
             <GroupPinOption pinned onPinChange={onPinChange} />
           </>

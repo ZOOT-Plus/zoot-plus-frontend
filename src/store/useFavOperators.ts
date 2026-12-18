@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
-import { omit } from 'lodash-es'
+import { omit, uniqueId } from 'lodash-es'
 
 import { CopilotDocV1 } from '../models/copilot.schema'
 
@@ -17,3 +17,5 @@ export const favOperatorAtom = atom(
     set(favOperatorCoreAtom, favOperators.map((item) => omit(item, [...operatorIgnoreKeyDic])) as FavOperator[])
   },
 )
+
+export const favOperatorsWithIdAtom = atom((get) => get(favOperatorAtom).map((fav) => ({ ...fav, id: uniqueId() })))

@@ -8,7 +8,7 @@ import { useTranslation } from '../i18n/i18n'
 export const ThemeSwitchButton = () => {
   const t = useTranslation()
   const { theme, setTheme } = useTheme()
-  const shrinked = useCurrentSize().isLG
+  const shrinked = useCurrentSize().is2XL
 
   // 获取翻译对象根节点
   const labels = t.components.ThemeSwitchButton
@@ -54,6 +54,8 @@ export const ThemeSwitchButton = () => {
             {...targetProps}
             active={isOpen}
             icon={currentConfig.icon}
+            aria-label={currentLabel}
+            title={currentLabel}
             text={!shrinked ? currentLabel : undefined}
             rightIcon={!shrinked ? 'caret-down' : undefined}
             className="!m-0"

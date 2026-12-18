@@ -1,3 +1,5 @@
+import SemVer from 'semver/classes/semver'
+
 import { ArkLevelInfo, CopilotInfo } from 'zoot-plus-client'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
@@ -35,4 +37,13 @@ export type CopilotType = (typeof CopilotType)[keyof typeof CopilotType]
 
 export enum MinimumRequired {
   V4_0_0 = 'v6.0.0',
+}
+
+/** 比较两个 `vX.Y.Z(-prerelease)` 版本串，返回 -1/0/1；格式不合法按相等处理 */
+export function compareVersions(a: string, b: string): number {
+  try {
+    return new SemVer(a, true).compare(new SemVer(b, true))
+  } catch {
+    return 0
+  }
 }
