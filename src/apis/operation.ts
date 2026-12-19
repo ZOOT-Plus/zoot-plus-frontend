@@ -52,7 +52,7 @@ async function queryOperations(req: QueriesCopilotRequest) {
   if (availableSlots > 0) availableSlots--
   else await new Promise<void>((resolve) => waiting.push(resolve))
   try {
-    return await api.queriesCopilot(req)
+    return await api.queriesCopilot(req, { signal: AbortSignal.timeout(30_000) })
   } finally {
     const next = waiting.shift()
     if (next) next()

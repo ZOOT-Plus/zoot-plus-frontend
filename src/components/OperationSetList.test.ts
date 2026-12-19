@@ -74,6 +74,7 @@ it('skips oversized sets only while matching, and matches 100 jobs in a single q
   expect(screen.queryByText('Set 4')).toBeNull()
   expect(api.operations).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ page: 1, limit: 100, copilotIds: ids }),
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
   )
   ui.rerender(list('blocked'))
   expect(screen.getByText('Set 4')).toBeTruthy()
