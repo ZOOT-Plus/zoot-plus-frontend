@@ -1,3 +1,4 @@
+import { NetworkError } from 'utils/error'
 import { UserApi } from 'utils/zoot-plus-client'
 
 export async function sendRegistrationEmail(req: { email: string }) {
@@ -26,13 +27,15 @@ export async function login(req: { email: string; password: string }) {
 }
 
 export async function refreshAccessToken(req: { refreshToken: string }) {
-  const res = await new UserApi({
-    sendToken: 'never',
-    requireData: true,
-  }).refresh({
-    refreshReq: req,
-  })
-  return res.data
+  const signal = AbortSignal.timeout(30_000)
+  try {
+    const api = new UserApi({ sendToken: 'never', requireData: true })
+    return (await api.refresh({ refreshReq: req }, { signal })).data
+  } catch (error) {
+    // 读取响应体时超时不会经过 SDK 的 onError，不能误判为登录失效。
+    if (signal.aborted) throw new NetworkError()
+    throw error
+  }
 }
 
 export async function updateUserInfo(req: { username: string }) {

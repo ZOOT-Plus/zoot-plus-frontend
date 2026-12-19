@@ -46,7 +46,11 @@ function OperationBatch({
   ownedOperators: OperatorMatcherFilter['ownedOperators']
   report: (key: string, result?: BatchResult) => void
 }) {
-  const { operations, error, isLoading, mutate } = useOperations({ operationIds: ids, limit: ids.length })
+  const { operations, error, isLoading, mutate } = useOperations({
+    operationIds: ids,
+    limit: ids.length,
+    matchBatchKey: batchKey,
+  })
   useEffect(() => {
     if (isLoading) return
     if (error) {
