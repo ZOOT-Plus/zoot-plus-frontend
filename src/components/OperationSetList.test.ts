@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createElement, type PropsWithChildren } from 'react'
+import { createElement, Fragment, type PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -130,13 +130,18 @@ it('keeps prior cards during pagination and retries only failed batches', async 
   expect(api.operations.mock.calls[2][0].copilotIds).toEqual([51])
 })
 
-it('limits simultaneous batches and does not fetch additional operation pages', async () => {
-  const groups = [1, 101, 201, 301].map((start) => range(start, 100))
-  api.sets.mockResolvedValue(sets(groups))
+function deferOperations() {
   const finish: (() => void)[] = []
   api.operations.mockImplementation(
     ({ copilotIds }) => new Promise((resolve) => finish.push(() => resolve(jobs(copilotIds)))),
   )
+  return finish
+}
+
+it('limits simultaneous batches and does not fetch additional operation pages', async () => {
+  const groups = [1, 101, 201, 301].map((start) => range(start, 100))
+  api.sets.mockResolvedValue(sets(groups))
+  const finish = deferOperations()
   render(list('ready'), { wrapper })
   await waitFor(() => expect(finish).toHaveLength(3))
   await act(async () => finish[1]())
@@ -146,26 +151,79 @@ it('limits simultaneous batches and does not fetch additional operation pages', 
   expect(api.operations).toHaveBeenCalledTimes(4)
 })
 
-it('shares the request limit between searches and drops unstarted batches from the old list', async () => {
+it('skips both unmounted and already queued batches when switching searches twice', async () => {
   api.sets
     .mockResolvedValueOnce(sets([1, 101, 201, 301].map((start) => range(start, 100))))
     .mockResolvedValueOnce(sets([[501]], false, 5))
-  const finish: (() => void)[] = []
-  api.operations.mockImplementation(
-    ({ copilotIds }) => new Promise((resolve) => finish.push(() => resolve(jobs(copilotIds)))),
-  )
+    .mockResolvedValueOnce(sets([[601]], false, 6))
+  const finish = deferOperations()
   const props = { operatorMatcher: { modes: ['ready' as const], ownedOperators } }
   const ui = render(createElement(OperationSetList, props), { wrapper })
   await waitFor(() => expect(finish).toHaveLength(3))
+  await act(async () => ui.rerender(createElement(OperationSetList, { ...props, keyword: 'intermediate' })))
   await act(async () => ui.rerender(createElement(OperationSetList, { ...props, keyword: 'new' })))
-  expect(api.sets).toHaveBeenCalledTimes(2)
+  expect(api.sets).toHaveBeenCalledTimes(3)
   expect(finish).toHaveLength(3)
   await act(async () => finish[0]())
   await waitFor(() => expect(finish).toHaveLength(4))
   await act(async () => finish.forEach((resolve) => resolve()))
-  expect(api.operations.mock.calls[3][0].copilotIds).toEqual([501])
-  expect(screen.getByText('Set 5')).toBeTruthy()
+  expect(api.operations.mock.calls[3][0].copilotIds).toEqual([601])
+  expect(api.operations).toHaveBeenCalledTimes(4)
+  expect(screen.getByText('Set 6')).toBeTruthy()
   expect(screen.queryByText('Set 1')).toBeNull()
+
+  api.operations.mockResolvedValue(jobs([501]))
+  ui.rerender(createElement(OperationSetList, { ...props, keyword: 'intermediate' }))
+  await screen.findByText('Set 5')
+  expect(api.operations).toHaveBeenCalledTimes(5)
+})
+
+it('keeps a queued batch when its first subscriber unmounts but another list still needs it', async () => {
+  api.sets
+    .mockResolvedValueOnce(sets([1, 101, 201].map((start) => range(start, 100))))
+    .mockResolvedValueOnce(sets([[501]], false, 5))
+    .mockResolvedValueOnce(sets([[501]], false, 6))
+  const finish = deferOperations()
+  const lists = (...keywords: string[]) =>
+    createElement(
+      Fragment,
+      null,
+      keywords.map((keyword) =>
+        createElement(OperationSetList, {
+          key: keyword,
+          keyword,
+          operatorMatcher: { modes: ['ready'], ownedOperators },
+        }),
+      ),
+    )
+  const ui = render(lists('busy'), { wrapper })
+  await waitFor(() => expect(finish).toHaveLength(3))
+  await act(async () => ui.rerender(lists('first')))
+  await act(async () => ui.rerender(lists('first', 'second')))
+  await act(async () => ui.rerender(lists('second')))
+  expect(finish).toHaveLength(3)
+  await act(async () => finish.forEach((resolve) => resolve()))
+  await waitFor(() => expect(finish).toHaveLength(4))
+  await act(async () => finish[3]())
+  expect(screen.getByText('Set 6')).toBeTruthy()
+  expect(api.operations).toHaveBeenCalledTimes(4)
+})
+
+it('cancels a queued batch independently of the same IDs in another SWR cache', async () => {
+  api.sets
+    .mockResolvedValueOnce(sets([1, 101, 201].map((start) => range(start, 100))))
+    .mockResolvedValue(sets([[501]], false, 5))
+  const finish = deferOperations()
+  render(list('ready'), { wrapper })
+  await waitFor(() => expect(finish).toHaveLength(3))
+  const old = render(list('ready'), { wrapper })
+  render(list('ready'), { wrapper })
+  await waitFor(() => expect(screen.getAllByRole('progressbar')).toHaveLength(3))
+  old.unmount()
+  await act(async () => finish.forEach((resolve) => resolve()))
+  await act(async () => finish[3]())
+  expect(screen.getByText('Set 5')).toBeTruthy()
+  expect(api.operations).toHaveBeenCalledTimes(4)
 })
 
 it('skips at most two extra pages when no sets qualify, without requesting jobs over the limit', async () => {
