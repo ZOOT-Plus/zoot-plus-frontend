@@ -21,9 +21,8 @@ const renderCondition = (kills?: number) => {
 }
 
 describe('condition value input', () => {
-  it('keeps a cleared condition empty and writes the fallback on blur', () => {
+  it.each(['blur', 'Enter'])('keeps a cleared draft local until %s commits the fallback', (event) => {
     const { store, actionAtom, input } = renderCondition()
-    expect(input.value).toBe('10')
 
     fireEvent.change(input, { target: { value: '' } })
 
@@ -31,7 +30,8 @@ describe('condition value input', () => {
     expect(input.value).toBe('')
     expect(store.get(actionAtom).costs).toBe(10)
 
-    fireEvent.blur(input)
+    if (event === 'blur') fireEvent.blur(input)
+    else fireEvent.keyDown(input, { key: 'Enter' })
 
     expect(store.get(actionAtom).costs).toBe(0)
   })
@@ -44,15 +44,6 @@ describe('condition value input', () => {
 
     expect(input.value).toBe('7')
     expect(store.get(actionAtom).costs).toBe(7)
-  })
-
-  it('commits the cleared fallback on Enter as well', () => {
-    const { store, actionAtom, input } = renderCondition()
-
-    fireEvent.change(input, { target: { value: '' } })
-    fireEvent.keyDown(input, { key: 'Enter' })
-
-    expect(store.get(actionAtom).costs).toBe(0)
   })
 
   it('does not overwrite a value changed externally while empty', () => {

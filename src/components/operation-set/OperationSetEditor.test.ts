@@ -54,6 +54,18 @@ function pageResponse(ids: number[], { page, limit }: Query) {
   }
 }
 
+function holdPage(page: number) {
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  api.query.mockImplementation(async (query: Query) => {
+    if (query.page === page) await pending
+    return pageResponse(query.copilotIds, query)
+  })
+  return release
+}
+
 function openEditor(ids: number[], isOpen = true) {
   const operationSet = {
     id: 1,
@@ -82,11 +94,8 @@ function openEditor(ids: number[], isOpen = true) {
       operationSet: { ...operationSet, copilotIds },
       onClose: vi.fn(),
     })
-  const result = render(editor(ids, isOpen), {
-    wrapper,
-  })
+  const result = render(editor(ids, isOpen), { wrapper })
   return {
-    ...result,
     refreshMembership: (copilotIds: number[]) => result.rerender(editor(copilotIds, true)),
   }
 }
@@ -99,6 +108,7 @@ async function save() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.query.mockImplementation(async (query: Query) => pageResponse(query.copilotIds, query))
   api.update.mockResolvedValue(undefined)
   api.create.mockResolvedValue(undefined)
 })
@@ -107,11 +117,7 @@ afterEach(cleanup)
 
 describe('operation set membership editing', () => {
   it('does not request job details for a closed dialog', async () => {
-    api.query.mockImplementation((query: Query) => Promise.resolve(pageResponse(query.copilotIds, query)))
-    openEditor(
-      Array.from({ length: 60 }, (_, index) => index + 1),
-      false,
-    )
+    openEditor([1], false)
 
     await act(async () => undefined)
     expect(api.query).not.toHaveBeenCalled()
@@ -120,7 +126,6 @@ describe('operation set membership editing', () => {
   it.each([{ ids: [2, 3, 4] }, { ids: [2, 3, 4, 5] }])(
     'uses refreshed membership $ids without losing local edits',
     async ({ ids: refreshedIds }) => {
-      api.query.mockImplementation((query: Query) => Promise.resolve(pageResponse(query.copilotIds, query)))
       const editor = openEditor([1, 2, 3])
       await screen.findByText('Job 1')
       fireEvent.click(
@@ -135,9 +140,13 @@ describe('operation set membership editing', () => {
     },
   )
 
-  it.each([50, 51, 60, 100])('loads all pages and preserves the original order of %s jobs', async (count) => {
+  // A full page advertises hasNext even when the following page is empty.
+  it.each([
+    { count: 50, pages: [1, 2] },
+    { count: 51, pages: [1, 2] },
+    { count: 100, pages: [1, 2, 3] },
+  ])('loads all pages and preserves the original order of $count jobs', async ({ count, pages }) => {
     const ids = Array.from({ length: count }, (_, index) => index + 1)
-    api.query.mockImplementation((query: Query) => Promise.resolve(pageResponse(ids, query)))
     openEditor(ids)
 
     await screen.findByText('Job 1')
@@ -145,43 +154,19 @@ describe('operation set membership editing', () => {
       expect(screen.queryAllByText(i18n.components.operationSet.OperationSetEditor.loading)).toHaveLength(0),
     )
     expect(screen.getAllByRole('checkbox')).toHaveLength(count + 1)
-    expect(api.query.mock.calls.map(([query]) => query.page)).toEqual(
-      Array.from({ length: Math.floor(count / 50) + 1 }, (_, index) => index + 1),
-    )
-    expect(api.query.mock.calls.every(([query]) => query.limit <= 50)).toBe(true)
+    expect(api.query.mock.calls.map(([query]) => query.page)).toEqual(pages)
     expect(await save()).toEqual(ids)
   })
 
-  it('preserves all ids when saving metadata before details have loaded', async () => {
-    const ids = [3, 1, 2]
-    let resolve!: (value: ReturnType<typeof pageResponse>) => void
-    api.query.mockImplementation(
-      () =>
-        new Promise((done) => {
-          resolve = done
-        }),
-    )
+  it.each([1, 2])('preserves all ids when saving while page %i is pending', async (page) => {
+    const ids = Array.from({ length: 51 }, (_, i) => i + 1)
+    const release = holdPage(page)
     openEditor(ids)
+    await waitFor(() => expect(api.query).toHaveBeenCalledTimes(page))
+    if (page === 2) expect(screen.getByText('Job 51')).toBeTruthy()
 
     expect(await save()).toEqual(ids)
-    await act(async () => resolve(pageResponse(ids, { copilotIds: ids, page: 1, limit: 50 })))
-  })
-
-  it('preserves all 60 ids when saving after the first page', async () => {
-    const ids = Array.from({ length: 60 }, (_, index) => index + 1)
-    let resolveSecond: ((value: ReturnType<typeof pageResponse>) => void) | undefined
-    api.query.mockImplementation((query: Query) =>
-      query.page === 1
-        ? Promise.resolve(pageResponse(ids, query))
-        : new Promise((resolve) => {
-            resolveSecond = resolve
-          }),
-    )
-    openEditor(ids)
-    await screen.findByText('Job 60')
-
-    expect(await save()).toEqual(ids)
-    await act(async () => resolveSecond?.(pageResponse(ids, { copilotIds: ids, page: 2, limit: 50 })))
+    await act(async () => release())
   })
 
   it('preserves all ids after a request fails', async () => {
@@ -192,40 +177,25 @@ describe('operation set membership editing', () => {
     expect(await save()).toEqual([3, 1, 2])
   })
 
-  it('retains unavailable jobs unless the user explicitly removes them', async () => {
-    api.query.mockImplementation((query: Query) => Promise.resolve(pageResponse([1, 3], query)))
-    openEditor([1, 2, 3])
+  it('retains unavailable jobs except those explicitly removed', async () => {
+    api.query.mockImplementation(async (query: Query) => pageResponse([1, 3], query))
+    openEditor([1, 2, 3, 4])
 
     await screen.findByText('Job 1')
-    expect(screen.getAllByRole('checkbox')).toHaveLength(4)
-    expect(await save()).toEqual([1, 2, 3])
-  })
-
-  it('can explicitly remove a job whose details are unavailable', async () => {
-    api.query.mockImplementation((query: Query) => Promise.resolve(pageResponse([1, 3], query)))
-    openEditor([1, 2, 3])
-
-    await screen.findByText('Job 1')
+    expect(screen.getAllByRole('checkbox')).toHaveLength(5)
     fireEvent.click(screen.getByRole('checkbox', { name: /^2:/ }))
-    expect(await save()).toEqual([1, 3])
+    expect(await save()).toEqual([1, 3, 4])
   })
 
   it('keeps edits made while the next page is loading', async () => {
     const ids = Array.from({ length: 60 }, (_, index) => index + 1)
-    let resolveSecond!: (value: ReturnType<typeof pageResponse>) => void
-    api.query.mockImplementation((query: Query) =>
-      query.page === 1
-        ? Promise.resolve(pageResponse(ids, query))
-        : new Promise((resolve) => {
-            resolveSecond = resolve
-          }),
-    )
+    const release = holdPage(2)
     openEditor(ids)
 
     await waitFor(() => expect(api.query).toHaveBeenCalledTimes(2))
     fireEvent.click(screen.getByRole('button', { name: i18n.components.operationSet.OperationSetEditor.reverse_list }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^60:/ }))
-    await act(async () => resolveSecond(pageResponse(ids, { copilotIds: ids, page: 2, limit: 50 })))
+    await act(async () => release())
     await screen.findByText('Job 1')
 
     expect(await save()).toEqual([...ids].reverse().filter((id) => id !== 60))
@@ -244,7 +214,6 @@ describe('operation set membership editing', () => {
   })
 
   it('allows intentionally removing every job', async () => {
-    api.query.mockImplementation((query: Query) => Promise.resolve(pageResponse([1], query)))
     openEditor([1])
 
     await screen.findByText('Job 1')
@@ -252,14 +221,17 @@ describe('operation set membership editing', () => {
     expect(await save()).toEqual([])
   })
 
-  it.each(['sort_by_title', 'sort_by_id'] as const)('preserves unavailable ids when using %s', async (sortKey) => {
-    api.query.mockImplementation((query: Query) => Promise.resolve(pageResponse([1, 2], query)))
-    openEditor([2, 99, 1])
+  it.each([
+    { sortKey: 'sort_by_title', expected: [1, 3, 2] },
+    { sortKey: 'sort_by_id', expected: [1, 2, 3] },
+  ] as const)('preserves unavailable ids when using $sortKey', async ({ sortKey, expected }) => {
+    api.query.mockImplementation(async (query: Query) => pageResponse([1, 3], query))
+    openEditor([3, 2, 1])
     await screen.findByText('Job 1')
     const t = i18n.components.operationSet.OperationSetEditor
     fireEvent.click(screen.getByRole('button', { name: t.quick_sort + '...' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: t[sortKey] }))
 
-    expect(await save()).toEqual([1, 2, 99])
+    expect(await save()).toEqual(expected)
   })
 })

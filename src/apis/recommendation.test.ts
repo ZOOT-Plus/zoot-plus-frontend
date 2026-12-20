@@ -1,9 +1,9 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
-import { createElement } from 'react'
+import { createElement, type PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { recommendationParams, RecommendationResult } from '../models/recommendation'
+import { recommendationParams } from '../models/recommendation'
 import { NetworkError } from '../utils/error'
 import { useRecommendations } from './recommendation'
 
@@ -13,25 +13,41 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const initial = recommendationParams(new URLSearchParams())
+
+function wrapper({ children }: PropsWithChildren) {
+  return createElement(
+    SWRConfig,
+    {
+      value: {
+        provider: () => new Map(),
+        shouldRetryOnError: false,
+        dedupingInterval: 0,
+        revalidateOnFocus: false,
+      },
+    },
+    children,
+  )
+}
+
+function response(activities: string[], stages: { id: string; name: string }[] = []) {
+  return Response.json({
+    status_code: 200,
+    data: {
+      generated_at: '2026-10-15T12:00:00',
+      algorithm_version: 1,
+      operation_count: 0,
+      family_count: 0,
+      invalid_count: 0,
+      categories: ['主题曲', '活动关卡'],
+      activities,
+      stages,
+      recommendations: [],
+    },
+  })
+}
+
 it('tracks activity ownership through failed requests, cached categories, and late responses', async () => {
-  const response = (activities: string[]) =>
-    new Response(
-      JSON.stringify({
-        status_code: 200,
-        data: {
-          generatedAt: '2026-10-15T12:00:00',
-          algorithmVersion: 1,
-          operationCount: 0,
-          familyCount: 0,
-          invalidCount: 0,
-          categories: ['主题曲', '活动关卡'],
-          activities,
-          stages: [],
-          recommendations: [],
-        } satisfies RecommendationResult,
-      }),
-      { headers: { 'Content-Type': 'application/json' } },
-    )
   let resolveCached!: (response: Response) => void
   let resolveCategory!: (response: Response) => void
   const fetchMock = vi
@@ -41,40 +57,25 @@ it('tracks activity ownership through failed requests, cached categories, and la
     .mockImplementationOnce(() => new Promise<Response>((resolve) => (resolveCached = resolve)))
     .mockImplementationOnce(() => new Promise<Response>((resolve) => (resolveCategory = resolve)))
   vi.stubGlobal('fetch', fetchMock)
-  const { result, rerender } = renderHook(
-    ({ category }) => useRecommendations({ ...recommendationParams(new URLSearchParams()), category }),
-    {
-      initialProps: { category: '主题曲' },
-      wrapper: ({ children }) =>
-        createElement(
-          SWRConfig,
-          {
-            value: {
-              provider: () => new Map(),
-              shouldRetryOnError: false,
-              dedupingInterval: 0,
-              revalidateOnFocus: false,
-            },
-          },
-          children,
-        ),
-    },
-  )
+  const { result, rerender } = renderHook((category: string) => useRecommendations({ ...initial, category }), {
+    initialProps: '主题曲',
+    wrapper,
+  })
   await waitFor(() => expect(result.current.activities).toEqual(['第一章']))
 
-  rerender({ category: '活动关卡' })
+  rerender('活动关卡')
   expect(result.current.data?.activities).toEqual(['第一章'])
   expect(result.current.activities).toBeUndefined()
   await waitFor(() => expect(result.current.error).toBeInstanceOf(NetworkError))
   expect(result.current.isLoading).toBe(false)
   expect(result.current.activities).toBeUndefined()
 
-  rerender({ category: '主题曲' })
+  rerender('主题曲')
   expect(result.current.activities).toEqual(['第一章'])
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
   expect(result.current.isValidating).toBe(true)
 
-  rerender({ category: '活动关卡' })
+  rerender('活动关卡')
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
   await act(async () => resolveCached(response(['第一章', '第二章'])))
   expect(result.current.activities).toBeUndefined()
@@ -89,14 +90,10 @@ it('keeps previous results but only offers choices belonging to the current cata
     'fetch',
     vi
       .fn()
-      .mockResolvedValueOnce(Response.json({ status_code: 200, data: { stages, activities } }))
+      .mockResolvedValueOnce(response(activities, stages))
       .mockImplementation(() => new Promise(() => {})),
   )
-  const initial = recommendationParams(new URLSearchParams())
-  const { result, rerender } = renderHook(useRecommendations, {
-    initialProps: initial,
-    wrapper: ({ children }) => createElement(SWRConfig, { value: { provider: () => new Map() } }, children),
-  })
+  const { result, rerender } = renderHook(useRecommendations, { initialProps: initial, wrapper })
   await waitFor(() => expect(result.current.activities).toEqual(activities))
   for (const change of [
     { scope: 'PERMANENT' as const },
@@ -127,10 +124,7 @@ it('aborts a stalled request with a 30-second timeout and allows retrying', asyn
       }),
   )
   vi.stubGlobal('fetch', fetchMock)
-  const { result } = renderHook(() => useRecommendations(recommendationParams(new URLSearchParams())), {
-    wrapper: ({ children }) =>
-      createElement(SWRConfig, { value: { provider: () => new Map(), shouldRetryOnError: false } }, children),
-  })
+  const { result } = renderHook(useRecommendations, { initialProps: initial, wrapper })
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
   expect(timeout).toHaveBeenCalledWith(30_000)
@@ -142,25 +136,7 @@ it('aborts a stalled request with a 30-second timeout and allows retrying', asyn
   expect(result.current.isLoading).toBe(false)
   expect(result.current.data).toBeUndefined()
 
-  fetchMock.mockResolvedValueOnce(
-    new Response(
-      JSON.stringify({
-        status_code: 200,
-        data: {
-          generated_at: '2026-10-15T12:00:00',
-          algorithm_version: 1,
-          operation_count: 0,
-          family_count: 0,
-          invalid_count: 0,
-          categories: [],
-          activities: [],
-          stages: [],
-          recommendations: [],
-        },
-      }),
-      { headers: { 'Content-Type': 'application/json' } },
-    ),
-  )
+  fetchMock.mockResolvedValueOnce(response([]))
   await act(async () => {
     await result.current.mutate()
   })
