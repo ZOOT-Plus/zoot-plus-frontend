@@ -11,39 +11,15 @@ describe('createAction', () => {
       doc: 'Initial action note',
       location: [2, 3],
     }
-    const action = createAction(initialValues)
-
-    expect(action.id).toEqual(expect.any(String))
-    expect(action).toMatchObject({
-      type: CopilotDocV1.Type.Click,
-      costs: 7,
-      doc: 'Initial action note',
-      location: [2, 3],
-    })
+    expect(createAction(initialValues)).toMatchObject({ ...initialValues, id: expect.any(String) })
   })
 
-  it('defaults new skill usage actions to ready-to-use', () => {
-    const action = createAction({
-      type: CopilotDocV1.Type.SkillUsage,
-    })
-
-    expect(action).toMatchObject({
-      type: CopilotDocV1.Type.SkillUsage,
-      skillUsage: CopilotDocV1.SkillUsageType.ReadyToUse,
-    })
-  })
-
-  it('preserves an explicitly supplied skill usage mode', () => {
-    const initialValues = {
-      type: CopilotDocV1.Type.SkillUsage,
-      skillUsage: CopilotDocV1.SkillUsageType.None,
-    }
-    const action = createAction(initialValues)
-
-    expect(action).toMatchObject({
-      type: CopilotDocV1.Type.SkillUsage,
-      skillUsage: CopilotDocV1.SkillUsageType.None,
-    })
+  it('defaults skill usage to ready-to-use only when no mode is supplied', () => {
+    const type = CopilotDocV1.Type.SkillUsage
+    const { ReadyToUse, None } = CopilotDocV1.SkillUsageType
+    expect(createAction({ type })).toMatchObject({ type, skillUsage: ReadyToUse })
+    const explicit = { type, skillUsage: None }
+    expect(createAction(explicit)).toMatchObject({ type, skillUsage: None })
   })
 })
 
@@ -52,12 +28,8 @@ describe('updateCoordinate', () => {
     expect(updateCoordinate([5, 7], 0, NaN, 2)).toEqual([undefined, 7])
   })
 
-  it('returns undefined once every axis is empty', () => {
+  it('omits a fully cleared tuple, including null axes from JSON imports', () => {
     expect(updateCoordinate([5], 0, NaN, 2)).toBeUndefined()
-  })
-
-  it('treats a null left over from the import path as empty', () => {
-    // 导入与序列化链路的 JSON 往返会把 undefined 变成 null，全空时必须能删掉整个字段
     expect(updateCoordinate([5, null], 0, NaN, 2)).toBeUndefined()
     expect(updateCoordinate([null, 5], 1, NaN, 2)).toBeUndefined()
   })

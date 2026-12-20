@@ -66,6 +66,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 beforeEach(() => {
+  vi.clearAllMocks()
   mock.useRecommendations.mockReturnValue({
     data,
     activities: data.activities,
@@ -95,24 +96,14 @@ describe('recommendation filters', () => {
     })
   })
 
-  it('defaults to the full catalog and lets users widen legacy links', () => {
+  it('defaults unsupported catalog thresholds to 1', () => {
     for (const value of ['0', '-1', '2', '6', '11', '1.5', 'bad', 'Infinity', '2147483648']) {
-      expect(recommendationParams(new URLSearchParams({ minOperationCount: value })).minOperationCount).toBe(1)
+      expect(recommendationParams(new URLSearchParams({ minOperationCount: value })).minOperationCount, value).toBe(1)
     }
     expect(recommendationParams(new URLSearchParams('minOperationCount=5')).minOperationCount).toBe(5)
-    mount('/recommendations?minOperationCount=10')
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ minOperationCount: 10 }))
-    fireEvent.click(screen.getByRole('button', { name: 'Use case' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Permanent stages' }).querySelector('a')!)
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
-      expect.objectContaining({ scope: 'PERMANENT', minOperationCount: 10 }),
-    )
-    fireEvent.click(screen.getByRole('button', { name: /Include events and stages with fewer than 10/ }))
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ minOperationCount: 1 }))
-    expect(screen.queryByRole('button', { name: /Include events and stages/ })).toBeNull()
   })
 
-  it('keeps daily filters visible and folds optional settings without losing supported links', () => {
+  it('keeps daily filters visible and folds optional settings by default', () => {
     mount()
     expect(screen.getByRole('button', { name: 'Use case' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Stage' })).toBeTruthy()
@@ -122,10 +113,6 @@ describe('recommendation filters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More options' }))
     expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Practical (80%)')
     expect(screen.getByRole('button', { name: 'Recent demand window' }).textContent).toBe('Last 180 days')
-    cleanup()
-    mount('/recommendations?days=365&coverage=0.9')
-    expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Broad coverage (90%)')
   })
 
   it('keeps the selected stage visible when the mobile filter drawer closes', async () => {
@@ -139,6 +126,14 @@ describe('recommendation filters', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Stage' })).toBeNull())
     expect(screen.getByText('Current use · 1-7')).toBeTruthy()
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
+  })
+
+  it('expands advanced settings from a shared link and hides irrelevant permanent filters', () => {
+    mount('/recommendations?scope=PERMANENT&coverage=0.9')
+    expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Broad coverage (90%)')
+    expect(screen.queryByRole('button', { name: 'Recent demand window' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Include closed content' })).toBeNull()
   })
 
   it('normalizes unsupported presets and irrelevant permanent settings in old links', () => {
@@ -157,9 +152,6 @@ describe('recommendation filters', () => {
       category: undefined,
       activity: '第一章',
     })
-    mount('/recommendations?scope=PERMANENT&coverage=0.9')
-    expect(screen.queryByRole('button', { name: 'Recent demand window' })).toBeNull()
-    expect(screen.queryByRole('checkbox', { name: 'Include closed content' })).toBeNull()
   })
 
   it('uses server-approved activities independently of the stage count threshold', async () => {
@@ -185,19 +177,15 @@ describe('recommendation filters', () => {
     const { useRecommendations } =
       await vi.importActual<typeof import('../apis/recommendation')>('../apis/recommendation')
     mock.useRecommendations.mockImplementation(useRecommendations)
-    const response = (activities: string[]) =>
-      new Response(
-        JSON.stringify({ status_code: 200, data: { ...data, categories: ['主题曲', '活动关卡'], activities } }),
-        {
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
+    const eventStages = [{ id: 's2', name: 'EV-1' }]
+    const response = (activities: string[], stages = data.stages) =>
+      Response.json({ status_code: 200, data: { ...data, categories: ['主题曲', '活动关卡'], activities, stages } })
     let resolveCategory!: (response: Response) => void
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(response(['第一章']))
       .mockImplementationOnce(() => new Promise<Response>((resolve) => (resolveCategory = resolve)))
-      .mockResolvedValue(response(['新活动']))
+      .mockResolvedValueOnce(response(['新活动'], eventStages))
     vi.stubGlobal('fetch', fetchMock)
     const Location = () => createElement('output', { 'data-testid': 'location' }, useLocation().search)
     render(
@@ -213,10 +201,7 @@ describe('recommendation filters', () => {
       ),
     )
     await waitFor(() => expect((screen.getByLabelText('Event or chapter') as HTMLButtonElement).disabled).toBe(false))
-    fireEvent.click(screen.getByLabelText('Event or chapter'))
-    await screen.findByRole('option', { name: '第一章' })
-    fireEvent.click(screen.getByRole('option', { name: '第一章' }).querySelector('a')!)
-    await waitFor(() => expect(screen.queryByRole('option', { name: '第一章' })).toBeNull())
+    expect(screen.getByLabelText('Event or chapter').textContent).toBe('第一章')
 
     fireEvent.click(screen.getByRole('button', { name: 'Stage category' }))
     fireEvent.click(screen.getByRole('option', { name: '活动关卡' }).querySelector('a')!)
@@ -234,7 +219,7 @@ describe('recommendation filters', () => {
     expect(search.has('activity')).toBe(false)
     expect(search.has('stageId')).toBe(false)
 
-    await act(async () => resolveCategory(response(['新活动'])))
+    await act(async () => resolveCategory(response(['新活动'], eventStages)))
     await waitFor(() => expect(activitySelect.disabled).toBe(false))
     expect((screen.getByLabelText('Stage') as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(activitySelect)
@@ -245,6 +230,10 @@ describe('recommendation filters', () => {
     search = new URLSearchParams(screen.getByTestId('location').textContent!)
     expect(search.get('category')).toBe('活动关卡')
     expect(search.get('activity')).toBe('新活动')
+    await waitFor(() => expect((screen.getByLabelText('Stage') as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getByLabelText('Stage'))
+    await screen.findByRole('option', { name: /EV-1/ })
+    expect(screen.queryByRole('option', { name: /1-7/ })).toBeNull()
     expect(
       fetchMock.mock.calls.some(([url]) => {
         const query = new URL(url as string).searchParams
@@ -254,10 +243,7 @@ describe('recommendation filters', () => {
   })
 
   it.each([
-    ['role=bad', 'All', ['6 stars', '5 stars', '4 stars']],
-    ['rarity=7', 'All', ['6 stars', '5 stars', '4 stars']],
-    ['rarity=6.0', 'All', ['6 stars', '5 stars', '4 stars']],
-    ['rarity=6%0A', 'All', ['6 stars', '5 stars', '4 stars']],
+    ['role=bad&rarity=7,6.0,6%0A', 'All', ['6 stars', '5 stars', '4 stars']],
     ['role=bad&rarity=6', 'All', ['6 stars']],
     ['role=Sniper&rarity=NaN', 'Sniper', ['6 stars', '5 stars', '4 stars']],
   ])('falls back for unsupported local URL filters: %s', (query, role, rarity) => {
@@ -267,9 +253,13 @@ describe('recommendation filters', () => {
     expect(pressed('Rarity')).toEqual(rarity)
   })
 
-  it('restores filters and updates the server query when scope changes', () => {
-    mount('/recommendations?scope=HISTORY&days=0&category=活动关卡&activity=旧活动&stageId=old&closed=1')
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'HISTORY', days: 0 }))
+  it('restores advanced filters and clears only incompatible settings when changing scope', () => {
+    mount(
+      '/recommendations?scope=HISTORY&days=365&category=活动关卡&activity=旧活动&stageId=old&closed=1&minOperationCount=10',
+    )
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ scope: 'HISTORY', days: 365, minOperationCount: 10 }),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Use case' }))
     fireEvent.click(screen.getByRole('option', { name: 'Permanent stages' }).querySelector('a')!)
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
@@ -280,8 +270,12 @@ describe('recommendation filters', () => {
         activity: undefined,
         stageId: undefined,
         includeClosed: false,
+        minOperationCount: 10,
       }),
     )
+    fireEvent.click(screen.getByRole('button', { name: /Include events and stages with fewer than 10/ }))
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ minOperationCount: 1 }))
+    expect(screen.queryByRole('button', { name: /Include events and stages/ })).toBeNull()
   })
 
   it('searches every stage by code and ID while limiting the displayed options', async () => {
@@ -353,28 +347,10 @@ describe('recommendation filters', () => {
     expect(screen.queryByRole('button', { name: 'Clear Stage filter' })).toBeNull()
   })
 
-  it('limits event and stage choices to their parent filters and clears incompatible selections', async () => {
-    mock.useRecommendations.mockImplementation(({ category }) => ({
-      data: {
-        ...data,
-        categories: ['主题曲', '活动关卡'],
-      },
-      activities: category === '活动关卡' ? ['新活动'] : data.activities,
-      stages: category === '活动关卡' ? [{ id: 's2', name: 'EV-1' }] : data.stages,
-    }))
-    mount('/recommendations?category=主题曲&activity=第一章&stageId=s1')
-    fireEvent.click(screen.getByRole('button', { name: 'Stage category' }))
-    fireEvent.click(screen.getByRole('option', { name: '活动关卡' }).querySelector('a')!)
-    await waitFor(() => expect(screen.queryByRole('option', { name: '活动关卡' })).toBeNull())
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
-      expect.objectContaining({ category: '活动关卡', activity: undefined, stageId: undefined }),
-    )
-    fireEvent.click(screen.getByLabelText('Stage'))
-    const stage = await screen.findByRole('option', { name: /EV-1/ })
-    expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1)
-    fireEvent.click(stage.querySelector('a')!)
-    await waitFor(() => expect(screen.queryByRole('option', { name: /EV-1/ })).toBeNull())
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's2' }))
+  it('searches activities and clears the selected stage when switching activities', async () => {
+    mock.useRecommendations.mockReturnValue({ data, activities: ['新活动', '第一章'], stages: data.stages })
+    mount('/recommendations?activity=第一章&stageId=s1')
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
     fireEvent.click(screen.getByLabelText('Event or chapter'))
     const input = await screen.findByRole('combobox', { name: 'Search event or chapter names' })
     fireEvent.change(input, { target: { value: 'missing' } })
@@ -386,13 +362,6 @@ describe('recommendation filters', () => {
     await waitFor(() => expect(screen.queryByRole('option', { name: '新活动' })).toBeNull())
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({ activity: '新活动', stageId: undefined }),
-    )
-    fireEvent.click(screen.getByLabelText('Stage'))
-    await screen.findByRole('option', { name: /EV-1/ })
-    expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Clear Event or chapter filter' }))
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
-      expect.objectContaining({ activity: undefined, stageId: undefined }),
     )
   })
 })
@@ -435,16 +404,12 @@ describe('recommendation rarity filters', () => {
       isLoading: false,
     })
     mount()
-    expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual([
-      'Exusiai',
-      'Gummy',
-      'Ptilopsis',
-    ])
+    const names = () => screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))
+    expect(names()).toEqual(['Exusiai', 'Gummy', 'Ptilopsis'])
     expect(screen.getAllByText('3 operators')).toHaveLength(1)
     expect(pressed('Rarity')).toEqual(['6 stars', '5 stars', '4 stars'])
     const stars = within(screen.getByRole('group', { name: 'Rarity' }))
     const classes = within(screen.getByRole('group', { name: 'Class' }))
-    const names = () => screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))
     fireEvent.click(stars.getByRole('button', { name: 'All' }))
     expect(names()).toHaveLength(6)
     fireEvent.click(stars.getByRole('button', { name: '1 star' }))

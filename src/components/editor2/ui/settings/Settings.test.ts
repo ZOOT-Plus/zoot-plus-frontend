@@ -21,43 +21,21 @@ const openSettings = (historyLimit: number) => {
 const closeSettings = () => fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 describe('history limit input', () => {
-  it('keeps the typed value local until the field loses focus', () => {
+  it.each([
+    { inputs: ['1', '15'], expected: 15 },
+    { inputs: ['1'], expected: HISTORY_LIMIT_MIN },
+    { inputs: [''], expected: 20 },
+  ])('keeps $inputs local until blur commits $expected', ({ inputs, expected }) => {
     const { store, input } = openSettings(20)
-
-    fireEvent.change(input, { target: { value: '1' } })
-    expect(input.value).toBe('1')
-    expect(store.get(editorAtoms.config).historyLimit).toBe(20)
-
-    fireEvent.change(input, { target: { value: '15' } })
-    expect(input.value).toBe('15')
-    expect(store.get(editorAtoms.config).historyLimit).toBe(20)
+    for (const value of inputs) {
+      fireEvent.change(input, { target: { value } })
+      expect(input.value).toBe(value)
+      expect(store.get(editorAtoms.config).historyLimit).toBe(20)
+    }
 
     fireEvent.blur(input)
-    expect(input.value).toBe('15')
-    expect(store.get(editorAtoms.config).historyLimit).toBe(15)
-  })
-
-  it('enforces the minimum when the field loses focus', () => {
-    const { store, input } = openSettings(20)
-
-    fireEvent.change(input, { target: { value: '1' } })
-    fireEvent.blur(input)
-
-    expect(input.value).toBe(String(HISTORY_LIMIT_MIN))
-    expect(store.get(editorAtoms.config).historyLimit).toBe(HISTORY_LIMIT_MIN)
-  })
-
-  it('does not write a cleared field into the config', () => {
-    const { store, input } = openSettings(20)
-
-    fireEvent.change(input, { target: { value: '' } })
-    expect(input.value).toBe('')
-    expect(store.get(editorAtoms.config).historyLimit).toBe(20)
-
-    // 失焦后字段恢复显示当前配置值
-    fireEvent.blur(input)
-    expect(input.value).toBe('20')
-    expect(store.get(editorAtoms.config).historyLimit).toBe(20)
+    expect(input.value).toBe(String(expected))
+    expect(store.get(editorAtoms.config).historyLimit).toBe(expected)
   })
 
   it('commits the drafted value when the dialog closes without a blur', () => {
