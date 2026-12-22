@@ -10,6 +10,7 @@ import {
   findOperatorsByIdentity,
   getDefaultRequirements,
   getLocalizedOperatorName,
+  getMaxSkillLevel,
   identityFromInfo,
   matchOperatorIdentity,
 } from '../../../../models/operator'
@@ -26,17 +27,15 @@ export function createOperator(
   if (shouldApplyDefaultRequirements) {
     const rarity = info?.rarity ?? 6
     const preset = getEditorConfig().operatorPreset?.byRarity?.[rarity]
+    const rarityDefaults = getDefaultRequirements(rarity)
     if (preset) {
       defaultRequirements = {
         level: preset.level,
         elite: preset.elite,
+        skillLevel: Math.min(rarityDefaults.skillLevel, getMaxSkillLevel(preset.elite)),
       }
     }
-    defaultRequirements = defaults(
-      {},
-      defaultRequirements,
-      getDefaultRequirements(rarity) satisfies EditorOperator['requirements'],
-    )
+    defaultRequirements = defaults({}, defaultRequirements, rarityDefaults satisfies EditorOperator['requirements'])
   }
   const operator: EditorOperator = defaultsDeep(
     { id: uniqueId() } satisfies Omit<EditorOperator, 'name'>,
