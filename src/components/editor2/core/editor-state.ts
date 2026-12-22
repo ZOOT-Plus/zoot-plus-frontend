@@ -169,6 +169,7 @@ const editorAtom = atom(
 interface EditorConfig {
   showLinkerButtons: boolean
   toggleSelectorPanel: boolean
+  legacyUI: boolean
   historyLimit: number
   showErrorsByDefault: boolean
   sourceEditorSyncTimeout: number
@@ -187,6 +188,7 @@ export const HISTORY_LIMIT_MIN = 5
 const defaultConfig: EditorConfig = {
   showLinkerButtons: false,
   toggleSelectorPanel: true,
+  legacyUI: false,
   historyLimit: 20,
   showErrorsByDefault: false,
   sourceEditorSyncTimeout: 1000,
