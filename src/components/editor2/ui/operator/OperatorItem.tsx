@@ -14,6 +14,7 @@ import {
   findOperatorsByIdentity,
   getDefaultRequirements,
   getEliteIconUrl,
+  getMaxSkillLevel,
   getModuleName,
   getRolesByName,
   getSkillCount,
@@ -174,8 +175,22 @@ const OperatorLevel: FC<{
   onChange?: (operator: EditorOperator) => void
 }> = memo(({ operator, onChange }) => {
   const edit = useEdit()
+  const [skillLevels, setSkillLevels] = useAtom(editorAtoms.skillLevelOverrides(operator.id))
   const info = findOperatorsByIdentity(operator)[0]
   const requirements = operator.requirements
+
+  // 切换精英化等级时，把技能等级限制在可用范围内；因此被压低的等级会存为覆盖值，以便切换回来时还原
+  const adjustSkillLevel = (elite: number) => {
+    const skillLevel = requirements?.skillLevel
+    const prevElite = requirements?.elite ?? 2
+    if (skillLevel === undefined || elite === prevElite) return skillLevel
+
+    const skill = operator.skill ?? 0
+    const wantedLevel =
+      skillLevel === getMaxSkillLevel(prevElite) ? Math.max(skillLevel, skillLevels[skill] ?? 0) : skillLevel
+    setSkillLevels((prev) => ({ ...prev, [skill]: wantedLevel }))
+    return Math.min(wantedLevel, getMaxSkillLevel(elite))
+  }
 
   return (
     <div className="absolute -top-2 [left:-1.15rem] pointer-events-none">
@@ -185,12 +200,14 @@ const OperatorLevel: FC<{
         elite={requirements?.elite}
         onChange={({ level, elite }) => {
           edit(() => {
+            const skillLevel = adjustSkillLevel(elite)
             onChange?.({
               ...operator,
               requirements: {
                 ...requirements,
                 level,
                 elite,
+                ...(skillLevel !== undefined && { skillLevel }),
               },
             })
             return {
@@ -384,12 +401,12 @@ const OperatorSkill: FC<{
     const available = index <= normalizedElite
     const skillNumber = index + 1
     const selected = operator.skill === skillNumber
-    const maxSkillLevel = normalizedElite === 2 ? 10 : 7
+    const maxSkillLevel = getMaxSkillLevel(normalizedElite)
     const skillLevel = selected
       ? // 如果选中了当前技能，但 requirements.skillLevel 是空的（一般不会发生，除非手动改了 JSON），就填个 1 级
         (requirements?.skillLevel ?? 1)
-      : // 如果没选中，就填入覆盖值或者默认值
-        (skillLevels[skillNumber] ?? getDefaultRequirements(info?.rarity).skillLevel)
+      : // 如果没选中，就填入覆盖值或者默认值，并限制在当前精英化等级可用的范围内
+        Math.min(skillLevels[skillNumber] ?? getDefaultRequirements(info?.rarity).skillLevel, maxSkillLevel)
 
     const selectSkill = () => {
       if (operator.skill !== skillNumber) {

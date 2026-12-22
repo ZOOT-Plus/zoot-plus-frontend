@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { createStore } from 'jotai'
+import { createStore, getDefaultStore } from 'jotai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const toaster = vi.hoisted(() => ({ show: vi.fn() }))
@@ -44,6 +44,17 @@ describe('createOperator', () => {
       },
     })
     expect(createOperator(initialValues, false).requirements).toEqual({ level: 50 })
+  })
+
+  it('limits the default skill level by the preset elite level', () => {
+    const store = getDefaultStore()
+    const config = store.get(editorAtoms.config)
+    store.set(editorAtoms.config, { ...config, operatorPreset: { byRarity: { 6: { elite: 1, level: 80 } } } })
+    try {
+      expect(createOperator({ name: '能天使' }).requirements).toMatchObject({ elite: 1, level: 80, skillLevel: 7 })
+    } finally {
+      store.set(editorAtoms.config, config)
+    }
   })
 })
 
