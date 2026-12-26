@@ -2,8 +2,7 @@ import { Button, Callout, Card, Checkbox, FormGroup, Icon, NonIdealState, TextAr
 import { DndContext, DragOverlay, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { groupBy, uniqueId } from 'lodash-es'
-import { useAtom, useAtomValue } from 'jotai'
-import { useImmerAtom } from 'jotai-immer'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { FC, ReactNode, useEffect, useState } from 'react'
 
 import { i18n, useTranslation } from '../../../i18n/i18n'
@@ -12,31 +11,31 @@ import { actionDocColors, operatorDirections } from '../../../models/operator'
 import { ACTION_TYPES, findActionType } from '../../../models/types'
 import { useMessage } from '../../../utils/messenger'
 import { Sortable } from '../../dnd'
+import { DetailedSelect, DetailedSelectChoice, DetailedSelectItem } from '../../editor/DetailedSelect'
+import { MAP_ORIGIN, TileClickMessage } from '../../editor/floatingMap/connection'
+import { useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
+import { NumericInput2, NumericInput2Props } from '../../editor/NumericInput2'
 import { EditorAction, editorAtoms, useEdit } from '../core/editor-state'
-import { createAction, useActionDragEnd } from '../core/models/action'
+import { createAction, updateCoordinate, useActionDragEnd } from '../core/models/action'
 import { LegacyActionItem } from './LegacyActionItem'
-import { DetailedSelect, DetailedSelectChoice, DetailedSelectItem } from './DetailedSelect'
 import { LegacyFormGroup } from './LegacyFormGroup'
-import { useLegacyFloatingMap } from './LegacyFloatingMapContext'
-import { MAP_ORIGIN, TileClickMessage } from './LegacyMapConnection'
-import { LegacyNumericInput } from './LegacyNumericInput'
 import { LegacyOperatorName } from './LegacyOperatorName'
 import { LegacySkillUsageSelect } from './LegacySkillUsageSelect'
 
 type ActionType = CopilotDocV1.Type
 type TupleField = 'location' | 'distance' | 'rect' | 'begin' | 'end'
 
+const delayInputProps = { intOnly: true, min: 0, stepSize: 100, minorStepSize: 10, majorStepSize: 1000 }
+
 const createLegacyAction = (type: ActionType): EditorAction => {
-  const initialValues =
-    type === CopilotDocV1.Type.MoveCamera
-      ? { distance: [4.5, 0] as [number, number] }
-      : type === CopilotDocV1.Type.Swipe
-        ? {
-            begin: [100, 100, 50, 50] as [number, number, number, number],
-            end: [400, 400, 50, 50] as [number, number, number, number],
-          }
-        : {}
-  return createAction({ type, ...initialValues })
+  const action = createAction({ type })
+  if (action.type === CopilotDocV1.Type.Deploy) action.direction = CopilotDocV1.Direction.None
+  if (action.type === CopilotDocV1.Type.MoveCamera) action.distance = [4.5, 0]
+  if (action.type === CopilotDocV1.Type.Swipe) {
+    action.begin = [100, 100, 50, 50]
+    action.end = [400, 400, 50, 50]
+  }
+  return action
 }
 
 const actionTypeItems: DetailedSelectItem[] = Object.values(
@@ -55,15 +54,14 @@ export const LegacyActionEditor: FC = () => {
   const actions = useAtomValue(editorAtoms.actions)
   const operators = useAtomValue(editorAtoms.operators)
   const operatorGroups = useAtomValue(editorAtoms.groups)
-  const [, setOperation] = useImmerAtom(editorAtoms.operation)
-  const [activeActionId, setActiveActionId] = useAtom(editorAtoms.activeActionIdAtom)
-  const [editingId, setEditingId] = useState<string>()
+  const setActiveActionId = useSetAtom(editorAtoms.activeActionIdAtom)
+  const [editingAction, setEditingAction] = useState<EditorAction>()
   const [draft, setDraft] = useState<EditorAction>(() => createLegacyAction(CopilotDocV1.Type.Deploy))
   const [draggingAction, setDraggingAction] = useState<EditorAction>()
   const [rearDelay, setRearDelay] = useState<number>()
-  const [pendingRearDelay, setPendingRearDelay] = useState<number>()
+  const [pendingDelay, setPendingDelay] = useState<{ action: EditorAction; value?: number }>()
   const edit = useEdit()
-  const { setActiveTiles } = useLegacyFloatingMap()
+  const { setActiveTiles } = useFloatingMap()
   const handleDragEnd = useActionDragEnd()
   const handleDragStart = ({ active }: DragStartEvent) => {
     setDraggingAction(actions.find((action) => action.id === active.id))
@@ -77,92 +75,88 @@ export const LegacyActionEditor: FC = () => {
     setDraft((previous) => ({ ...previous, [key]: value }) as EditorAction)
   }
 
-  const setTupleField = (key: TupleField, index: number, value: number | undefined) => {
-    const length = key === 'rect' || key === 'begin' || key === 'end' ? 4 : 2
-    const tuple =
-      (getActionValue(draft, key) as (number | undefined)[] | undefined) ??
-      Array<number | undefined>(length).fill(undefined)
-    const nextTuple = [...tuple]
-    nextTuple[index] = value
-    setField(key, nextTuple.every((entry) => entry === undefined) ? undefined : nextTuple)
-  }
-
   const startNew = (type: ActionType = CopilotDocV1.Type.Deploy) => {
-    setEditingId(undefined)
+    setEditingAction(undefined)
     setDraft(createLegacyAction(type))
     setRearDelay(undefined)
-    setActiveActionId(undefined)
   }
 
-  const editAction = (action: EditorAction) => {
-    const index = actions.findIndex((item) => item.id === action.id)
-    setEditingId(action.id)
-    setDraft({ ...action })
-    setRearDelay(
-      index >= 0
-        ? (actions[index + 1]?.intermediatePreDelay ?? (index === actions.length - 1 ? pendingRearDelay : undefined))
-        : undefined,
-    )
-    setActiveActionId(action.id)
+  // 撤销可能恢复同 ID 的旧版本；排序则保留原动作引用，不应丢掉正在编辑的内容。
+  if (editingAction && !actions.includes(editingAction)) startNew()
+
+  useEffect(() => {
+    setActiveActionId(editingAction?.id)
+  }, [editingAction, setActiveActionId])
+
+  const getRearDelay = (index: number) => {
+    if (actions[index + 1]) return actions[index + 1].intermediatePreDelay
+    return pendingDelay?.action === actions[index] ? pendingDelay.value : undefined
+  }
+
+  const editAction = (action: EditorAction, index: number) => {
+    setEditingAction(action)
+    setDraft(action)
+    setRearDelay(getRearDelay(index))
   }
 
   const saveAction = () => {
-    const action = { ...draft } as EditorAction
-    const actionIndex = actions.findIndex((item) => item.id === action.id)
-    if (actionIndex === -1 && pendingRearDelay !== undefined) {
-      action.intermediatePreDelay = pendingRearDelay
+    const action = { ...draft }
+    if ('name' in action) {
+      action.name = action.name?.trim() || undefined
+      if (!action.name) delete action.role
     }
-    if ('name' in action && action.name) action.name = action.name.trim()
     if (action.doc) action.docColor ??= 'Gray'
     else delete action.docColor
 
-    edit(() => {
-      setOperation((next) => {
-        const index = next.actions.findIndex((item) => item.id === action.id)
-        if (index === -1) {
-          next.actions.push(action)
-        } else {
-          next.actions[index] = action
-          if (next.actions[index + 1]) {
-            next.actions[index + 1].intermediatePreDelay = rearDelay
-          }
-        }
-      })
+    edit((get, set, skip) => {
+      const current = get(editorAtoms.actions)
+      const index = editingAction ? current.indexOf(editingAction) : current.length
+      if (index === -1) return skip
+
+      if (!editingAction && pendingDelay && pendingDelay.action === current.at(-1)) {
+        action.intermediatePreDelay = pendingDelay.value
+      }
+      const next = [...current]
+      next[index] = action
+      const following = next[index + 1]
+      if (!following) {
+        setPendingDelay({ action, value: rearDelay })
+      } else if (following.intermediatePreDelay !== rearDelay) {
+        next[index + 1] = { ...following, intermediatePreDelay: rearDelay }
+      }
+      set(editorAtoms.actions, next)
       return {
-        action: editingId ? 'update-action' : 'add-action',
+        action: editingAction ? 'update-action' : 'add-action',
         desc: findActionType(action.type).title(),
       }
     })
-    if (actionIndex === -1 || actionIndex === actions.length - 1) {
-      setPendingRearDelay(rearDelay)
-    }
-    setEditingId(undefined)
-    setDraft(createLegacyAction(action.type))
-    setRearDelay(undefined)
+    startNew(action.type)
   }
 
-  const deleteAction = (id: string) => {
-    const deletedIndex = actions.findIndex((action) => action.id === id)
-    if (deletedIndex === actions.length - 1) {
-      setPendingRearDelay(deletedIndex > 0 ? actions[deletedIndex].intermediatePreDelay : undefined)
-    }
-    edit(() => {
-      setOperation((next) => {
-        next.actions = next.actions.filter((action) => action.id !== id)
-      })
+  const deleteAction = (action: EditorAction) => {
+    edit((get, set, skip) => {
+      const current = get(editorAtoms.actions)
+      const index = current.indexOf(action)
+      if (index === -1) return skip
+      if (index === current.length - 1) {
+        setPendingDelay(index ? { action: current[index - 1], value: action.intermediatePreDelay } : undefined)
+      }
+      set(
+        editorAtoms.actions,
+        current.filter((item) => item !== action),
+      )
       return { action: 'remove-action', desc: i18n.actions.editor2.delete_action }
     })
-    if (activeActionId === id) setActiveActionId(undefined)
-    if (editingId === id) startNew()
   }
 
   const duplicateAction = (action: EditorAction) => {
-    const duplicate = { ...action, id: uniqueId() }
-    edit(() => {
-      setOperation((next) => {
-        const index = next.actions.findIndex((item) => item.id === action.id)
-        next.actions.splice(index + 1, 0, duplicate)
-      })
+    edit((get, set, skip) => {
+      const current = get(editorAtoms.actions)
+      const index = current.indexOf(action)
+      if (index === -1) return skip
+      const next = [...current]
+      next.splice(index + 1, 0, { ...action, id: uniqueId() })
+      set(editorAtoms.actions, next)
       return { action: 'duplicate-action', desc: i18n.actions.editor2.duplicate_action }
     })
   }
@@ -255,7 +249,7 @@ export const LegacyActionEditor: FC = () => {
           <Card className="mb-2 pb-8 pt-4 overflow-auto">
             <div className="flex items-center mb-4">
               <h4 className="font-bold">
-                {editingId
+                {editingAction
                   ? t.components.editor.action.EditorActionAdd.edit
                   : t.components.editor.action.EditorActionAdd.add}
                 {t.components.editor.action.EditorActionAdd.action}
@@ -283,7 +277,6 @@ export const LegacyActionEditor: FC = () => {
                     costChanges: previous.costChanges,
                     kills: previous.kills,
                     cooling: previous.cooling,
-                    ...('role' in previous ? { role: previous.role } : {}),
                     intermediatePreDelay: previous.intermediatePreDelay,
                     intermediatePostDelay: previous.intermediatePostDelay,
                   }))
@@ -314,8 +307,10 @@ export const LegacyActionEditor: FC = () => {
                 }
               >
                 <LegacyOperatorName
-                  value={getStringActionValue(draft, 'name')}
-                  onChange={(name) => setField('name', name)}
+                  value={'name' in draft && draft.name ? { name: draft.name, role: draft.role } : { name: '' }}
+                  onChange={({ name, role }) =>
+                    setDraft((previous) => ({ ...previous, name: name || undefined, role }))
+                  }
                   groups={operatorGroups}
                   operators={operators}
                 />
@@ -338,7 +333,7 @@ export const LegacyActionEditor: FC = () => {
                 label={t.components.editor.action.EditorActionOperatorLocation.operator_location}
                 description={t.components.editor.action.EditorActionOperatorLocation.map_location_description}
                 helperText={t.components.editor.action.EditorActionOperatorLocation.click_on_map}
-                onChange={setTupleField}
+                onChange={setField}
               />
             )}
             {draft.type === CopilotDocV1.Type.Click && (
@@ -347,7 +342,7 @@ export const LegacyActionEditor: FC = () => {
                 field="rect"
                 length={4}
                 label={t.components.editor.action.EditorActionAdd.pixel_rect}
-                onChange={setTupleField}
+                onChange={setField}
               />
             )}
             {draft.type === CopilotDocV1.Type.Swipe && (
@@ -357,23 +352,21 @@ export const LegacyActionEditor: FC = () => {
                   field="begin"
                   length={4}
                   label={t.components.editor.action.EditorActionAdd.swipe_begin}
-                  onChange={setTupleField}
+                  onChange={setField}
                 />
                 <TupleFields
                   action={draft}
                   field="end"
                   length={4}
                   label={t.components.editor.action.EditorActionAdd.swipe_end}
-                  onChange={setTupleField}
+                  onChange={setField}
                 />
                 <div className="flex flex-wrap gap-2">
                   <NumberField
                     label={t.components.editor.action.EditorActionSwipeParams.duration}
                     value={getActionValue(draft, 'duration')}
                     onChange={(value) => setField('duration', value)}
-                    intOnly
-                    min={0}
-                    stepSize={100}
+                    {...delayInputProps}
                   />
                   <FormGroup label={t.components.editor.action.EditorActionSwipeParams.extra_swipe}>
                     <DetailedSelect
@@ -441,7 +434,7 @@ export const LegacyActionEditor: FC = () => {
                   field="distance"
                   length={2}
                   label={t.components.editor.action.EditorActionDistance.movement_distance}
-                  onChange={setTupleField}
+                  onChange={setField}
                 />
                 <Checkbox
                   checked={!!getActionValue(draft, 'keepKills')}
@@ -537,9 +530,7 @@ export const LegacyActionEditor: FC = () => {
                 description={t.components.editor.action.EditorActionDelay.delay_description}
                 value={getActionValue(draft, 'intermediatePostDelay')}
                 onChange={(value) => setField('intermediatePostDelay', value)}
-                intOnly
-                min={0}
-                stepSize={100}
+                {...delayInputProps}
                 placeholder={t.components.editor.action.EditorActionDelay.pre_delay}
               />
               <NumberField
@@ -547,9 +538,7 @@ export const LegacyActionEditor: FC = () => {
                 description={t.components.editor.action.EditorActionDelay.delay_description}
                 value={rearDelay}
                 onChange={setRearDelay}
-                intOnly
-                min={0}
-                stepSize={100}
+                {...delayInputProps}
                 placeholder={t.components.editor.action.EditorActionDelay.post_delay}
               />
             </div>
@@ -599,12 +588,12 @@ export const LegacyActionEditor: FC = () => {
               </DetailedSelect>
             </LegacyFormGroup>
             <div className="mt-4 flex gap-2">
-              <Button intent="primary" icon={editingId ? 'edit' : 'add'} onClick={saveAction}>
-                {editingId
+              <Button intent="primary" icon={editingAction ? 'edit' : 'add'} onClick={saveAction}>
+                {editingAction
                   ? t.components.editor.action.EditorActionAdd.save
                   : t.components.editor.action.EditorActionAdd.add}
               </Button>
-              {editingId && (
+              {editingAction && (
                 <Button icon="cross" onClick={() => startNew(draft.type)}>
                   {t.components.editor.action.EditorActionAdd.cancel_edit}
                 </Button>
@@ -629,11 +618,11 @@ export const LegacyActionEditor: FC = () => {
                     {(attrs) => (
                       <LegacyActionItem
                         action={action}
-                        rearDelay={actions[index + 1]?.intermediatePreDelay}
-                        editing={editingId === action.id}
-                        onEdit={() => (editingId === action.id ? startNew(action.type) : editAction(action))}
+                        rearDelay={getRearDelay(index)}
+                        editing={editingAction === action}
+                        onEdit={() => (editingAction === action ? startNew(action.type) : editAction(action, index))}
                         onDuplicate={() => duplicateAction(action)}
-                        onRemove={() => deleteAction(action.id)}
+                        onRemove={() => deleteAction(action)}
                         {...attrs}
                       />
                     )}
@@ -642,7 +631,9 @@ export const LegacyActionEditor: FC = () => {
               </ul>
             </SortableContext>
             <DragOverlay>
-              {draggingAction && <LegacyActionItem action={draggingAction} editing={editingId === draggingAction.id} />}
+              {draggingAction && (
+                <LegacyActionItem action={draggingAction} editing={editingAction === draggingAction} />
+              )}
             </DragOverlay>
           </DndContext>
           {actions.length === 0 && (
@@ -654,21 +645,19 @@ export const LegacyActionEditor: FC = () => {
   )
 }
 
-interface NumberFieldProps {
+interface NumberFieldProps extends Pick<
+  NumericInput2Props,
+  'intOnly' | 'min' | 'stepSize' | 'minorStepSize' | 'majorStepSize' | 'placeholder'
+> {
   label: string
   description?: ReactNode
   value: unknown
   onChange: (value: number | undefined) => void
-  intOnly?: boolean
-  min?: number
-  max?: number
-  stepSize?: number
-  placeholder?: string
 }
 
 const NumberField: FC<NumberFieldProps> = ({ label, description, value, onChange, placeholder, ...inputProps }) => (
   <LegacyFormGroup label={label} description={description}>
-    <LegacyNumericInput
+    <NumericInput2
       fill
       {...inputProps}
       placeholder={placeholder}
@@ -683,14 +672,14 @@ interface TupleFieldsProps {
   field: TupleField
   length: 2 | 4
   label: string
-  onChange: (field: TupleField, index: number, value: number | undefined) => void
+  onChange: (field: TupleField, value: (number | null | undefined)[] | undefined) => void
   description?: ReactNode
   helperText?: ReactNode
 }
 
 const TupleFields: FC<TupleFieldsProps> = ({ action, field, length, label, onChange, description, helperText }) => {
   const t = useTranslation()
-  const tuple = getActionValue(action, field) as number[] | undefined
+  const tuple = getActionValue(action, field) as (number | null | undefined)[] | undefined
   const placeholders =
     field === 'location'
       ? [
@@ -714,14 +703,14 @@ const TupleFields: FC<TupleFieldsProps> = ({ action, field, length, label, onCha
     <LegacyFormGroup label={label} description={description} helperText={helperText}>
       <div className="flex flex-wrap gap-2">
         {Array.from({ length }, (_, index) => (
-          <LegacyNumericInput
+          <NumericInput2
             key={index}
             style={{ width: field === 'distance' ? 104 : 72 }}
             intOnly={field !== 'distance'}
             min={field === 'distance' ? undefined : 0}
             placeholder={placeholders[index]}
             value={tuple?.[index] ?? ''}
-            onValueChange={(value) => onChange(field, index, Number.isFinite(value) ? value : undefined)}
+            onValueChange={(value) => onChange(field, updateCoordinate(tuple, index, value, length))}
           />
         ))}
       </div>

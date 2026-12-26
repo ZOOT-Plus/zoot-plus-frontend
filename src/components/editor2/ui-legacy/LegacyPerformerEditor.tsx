@@ -20,7 +20,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { useAtomValue } from 'jotai'
+import { produce } from 'immer'
 import { useImmerAtom } from 'jotai-immer'
 import { FC, useState } from 'react'
 
@@ -28,18 +28,26 @@ import { i18n, useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { Suggest } from '../../Suggest'
 import { Droppable, Sortable } from '../../dnd'
-import { EditorGroup, EditorOperator, editorAtoms, useEdit } from '../core/editor-state'
-import { createGroup } from '../core/models/group'
+import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
+import { NumericInput2 } from '../../editor/NumericInput2'
+import {
+  EditorGroup,
+  EditorOperator,
+  editorAtoms,
+  findExistingOperator,
+  traverseOperators,
+  useEdit,
+} from '../core/editor-state'
+import { createGroup, isGroupNameTaken } from '../core/models/group'
 import { createOperator, globalOperatorContainerId, useOperatorDragEnd } from '../core/models/operator'
-import { DetailedSelect, DetailedSelectChoice } from './DetailedSelect'
 import { LegacyFormGroup } from './LegacyFormGroup'
-import { LegacyNumericInput } from './LegacyNumericInput'
 import { LegacyOperatorName } from './LegacyOperatorName'
 import { LegacyGroupCard, LegacyOperatorCard } from './LegacyPerformerCards'
 import { LegacyQuickEditDrawer } from './LegacyQuickEditDrawer'
 import { LegacySkillUsageSelect } from './LegacySkillUsageSelect'
 
 type PerformerMode = 'operator' | 'group'
+type GroupMembership = { id?: string; name: string }
 
 export const LegacyPerformerEditor: FC = () => {
   const t = useTranslation()
@@ -48,19 +56,24 @@ export const LegacyPerformerEditor: FC = () => {
   const [mode, setMode] = useState<PerformerMode>('operator')
   const [editingOperatorId, setEditingOperatorId] = useState<string>()
   const [editingGroupId, setEditingGroupId] = useState<string>()
-  const [operatorName, setOperatorName] = useState('')
+  const [identity, setIdentity] = useState<CopilotDocV1.OperatorIdentity>({ name: '' })
   const [groupName, setGroupName] = useState('')
-  const [groupMembership, setGroupMembership] = useState('')
+  const [groupMembership, setGroupMembership] = useState<GroupMembership | null>(null)
   const [skill, setSkill] = useState(0)
   const [skillUsage, setSkillUsage] = useState<CopilotDocV1.SkillUsageType>(CopilotDocV1.SkillUsageType.None)
-  const [skillTimes, setSkillTimes] = useState(1)
+  const [skillTimes, setSkillTimes] = useState<number | undefined>(1)
   const [error, setError] = useState('')
   const [draggingOperator, setDraggingOperator] = useState<EditorOperator>()
   const [draggingGroup, setDraggingGroup] = useState<EditorGroup>()
-  const groups = useAtomValue(editorAtoms.groups)
-  const actions = useAtomValue(editorAtoms.actions)
+  const { groups, actions } = operation
   const operatorIds = operation.opers.map(({ id }) => id)
   const groupIds = groups.map(({ id }) => id)
+  const membershipLabel = ({ id, name }: GroupMembership) => {
+    const index = groupIds.indexOf(id ?? '')
+    return index !== -1 && groups.some((group) => group.id !== id && group.name === name)
+      ? `#${index + 1}: ${name}`
+      : name
+  }
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
@@ -68,6 +81,7 @@ export const LegacyPerformerEditor: FC = () => {
   const moveOperator = useOperatorDragEnd()
   const knownOperatorNames = new Set([
     ...operation.opers.map(({ name }) => name),
+    ...groups.map(({ name }) => name),
     ...groups.flatMap((group) => group.opers.map(({ name }) => name)),
   ])
   const additionalOperatorNames = [
@@ -83,21 +97,21 @@ export const LegacyPerformerEditor: FC = () => {
   const resetForm = () => {
     setEditingOperatorId(undefined)
     setEditingGroupId(undefined)
-    setOperatorName('')
+    setIdentity({ name: '' })
     setGroupName('')
-    setGroupMembership('')
+    setGroupMembership(null)
     setSkill(0)
     setSkillUsage(CopilotDocV1.SkillUsageType.None)
     setSkillTimes(1)
     setError('')
   }
 
-  const editOperator = (operator: EditorOperator) => {
+  const editOperator = (operator: EditorOperator, group: EditorGroup | null = null) => {
     setMode('operator')
     setEditingOperatorId(operator.id)
     setEditingGroupId(undefined)
-    setOperatorName(operator.name)
-    setGroupMembership(groups.find((group) => group.opers.some((item) => item.id === operator.id))?.name || '')
+    setIdentity({ name: operator.name, role: operator.role })
+    setGroupMembership(group)
     setSkill(operator.skill ?? 0)
     setSkillUsage(operator.skillUsage ?? CopilotDocV1.SkillUsageType.None)
     setSkillTimes(operator.skillTimes ?? 1)
@@ -113,88 +127,99 @@ export const LegacyPerformerEditor: FC = () => {
   }
 
   const submitOperator = () => {
-    const trimmedName = operatorName.trim()
-    const trimmedGroupName = groupMembership.trim()
-    if (!trimmedName) {
+    const values = {
+      name: identity.name.trim(),
+      role: identity.role,
+      skill,
+      skillUsage,
+      skillTimes: skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes ? skillTimes : undefined,
+    }
+    if (!values.name) {
       setError(t.components.editor.operator.EditorPerformerOperator.operator_name)
       return
     }
-    const duplicate = [...operation.opers, ...groups.flatMap((group) => group.opers)].some(
-      (operator) => operator.name === trimmedName && operator.id !== editingOperatorId,
-    )
-    if (duplicate) {
-      setError(t.components.editor.operator.EditorPerformer.operator_already_exists)
-      return
-    }
 
-    edit(() => {
-      setOperation((draft) => {
-        let operator: EditorOperator
-        if (editingOperatorId) {
-          const topLevelIndex = draft.opers.findIndex((item) => item.id === editingOperatorId)
-          const owner = draft.groups.find((group) => group.opers.some((item) => item.id === editingOperatorId))
-          const existing =
-            topLevelIndex >= 0 ? draft.opers[topLevelIndex] : owner?.opers.find((item) => item.id === editingOperatorId)
-          if (!existing) return
-          operator = {
-            ...existing,
-            name: trimmedName,
-            skill: skill || 1,
-            skillUsage,
-            skillTimes: skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes ? skillTimes : undefined,
+    edit((get, set, skip) => {
+      const current = get(editorAtoms.operation)
+      const type = get(editorAtoms.metadata).type
+      const next = produce(current, (draft) => {
+        const isEditing = (operator: EditorOperator) => operator.id === editingOperatorId
+        const source = editingOperatorId
+          ? [draft, ...draft.groups].find(({ opers }) => opers.some(isEditing))
+          : undefined
+        if (editingOperatorId && !source)
+          return setError(t.components.editor.operator.EditorPerformer.update_operator_not_found)
+
+        let target = draft.opers
+        if (groupMembership?.id) {
+          const group = draft.groups.find(({ id }) => id === groupMembership.id)
+          if (!group) return setError(t.components.editor.operator.EditorPerformer.update_group_not_found)
+          target = group.opers
+        } else if (groupMembership) {
+          const name = groupMembership.name.trim()
+          if (!name) return setError(t.components.editor.operator.EditorPerformerGroup.name_required)
+          const opers = draft.opers.filter((operator) => !isEditing(operator))
+          if (isGroupNameTaken({ groups: draft.groups, opers }, type, name)) {
+            return setError(t.components.editor2.validation.formation_name_taken({ name }))
           }
-          if (topLevelIndex >= 0) draft.opers.splice(topLevelIndex, 1)
-          if (owner) owner.opers = owner.opers.filter((item) => item.id !== editingOperatorId)
-        } else {
-          operator = createOperator({
-            name: trimmedName,
-            skill: skill || 1,
-            skillUsage,
-            skillTimes: skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes ? skillTimes : undefined,
-          })
+          const group = createGroup({ name })
+          draft.groups.push(group)
+          target = group.opers
         }
 
-        if (trimmedGroupName) {
-          let target = draft.groups.find((group) => group.name === trimmedGroupName)
-          if (!target) {
-            target = createGroup({ name: trimmedGroupName })
-            draft.groups.push(target)
-          }
-          target.opers.push(operator)
+        if (findExistingOperator({ opers: target.filter((operator) => !isEditing(operator)) }, values)) {
+          return setError(t.components.editor.operator.EditorPerformer.operator_already_exists)
+        }
+        if (!source) {
+          target.push(createOperator(values))
+          return
+        }
+        const index = source.opers.findIndex(isEditing)
+        const updated = { ...source.opers[index], ...values }
+        if (source.opers === target) {
+          target[index] = updated
         } else {
-          draft.opers.push(operator)
+          source.opers.splice(index, 1)
+          target.push(updated)
         }
       })
+      if (next === current) return skip
+      set(editorAtoms.operation, next)
+      resetForm()
       return {
         action: editingOperatorId ? 'update-operator' : 'add-operator',
         desc: editingOperatorId ? i18n.actions.editor2.update_operator : i18n.actions.editor2.add_operator,
       }
     })
-    resetForm()
   }
 
   const submitGroup = () => {
-    const trimmedName = groupName.trim()
-    if (!trimmedName) {
-      setError(t.components.editor.operator.EditorPerformerGroup.group_name)
+    const name = groupName.trim()
+    if (!name) {
+      setError(t.components.editor.operator.EditorPerformerGroup.name_required)
       return
     }
-    if (groups.some((group) => group.name === trimmedName && group.id !== editingGroupId)) {
-      setError(t.components.editor.operator.EditorPerformer.group_already_exists)
-      return
-    }
-    edit(() => {
+    edit((get, _, skip) => {
+      const current = get(editorAtoms.operation)
+      const index = current.groups.findIndex((group) => group.id === editingGroupId)
+      if (editingGroupId && index === -1) {
+        setError(t.components.editor.operator.EditorPerformer.update_group_not_found)
+        return skip
+      }
+      if (isGroupNameTaken(current, get(editorAtoms.metadata).type, name, editingGroupId)) {
+        setError(t.components.editor2.validation.formation_name_taken({ name }))
+        return skip
+      }
       setOperation((draft) => {
-        const group = draft.groups.find((item) => item.id === editingGroupId)
-        if (group) group.name = trimmedName
-        else draft.groups.push(createGroup({ name: trimmedName }))
+        if (editingGroupId) draft.groups[index].name = name
+        else draft.groups.push(createGroup({ name }))
       })
+      resetForm()
       return {
         action: editingGroupId ? 'update-group' : 'add-group',
         desc: editingGroupId ? i18n.actions.editor2.update_group : i18n.actions.editor2.add_group,
       }
     })
-    resetForm()
   }
 
   const clearDragPreview = () => {
@@ -208,10 +233,7 @@ export const LegacyPerformerEditor: FC = () => {
       setDraggingOperator(undefined)
       return
     }
-    const operator =
-      operation.opers.find((item) => item.id === active.id) ||
-      groups.flatMap((group) => group.opers).find((item) => item.id === active.id)
-    setDraggingOperator(operator)
+    setDraggingOperator(traverseOperators(operation, (operator) => (operator.id === active.id ? operator : undefined)))
     setDraggingGroup(undefined)
   }
 
@@ -299,34 +321,32 @@ export const LegacyPerformerEditor: FC = () => {
                   description={t.components.editor.operator.EditorPerformerOperator.operator_description}
                   helperText={t.components.editor.operator.EditorPerformerOperator.search_hint}
                 >
-                  <LegacyOperatorName value={operatorName} onChange={setOperatorName} />
+                  <LegacyOperatorName value={identity} onChange={setIdentity} />
                 </LegacyFormGroup>
                 <LegacyFormGroup
                   label={t.components.editor.operator.EditorPerformerOperator.group_membership}
                   description={t.components.editor.operator.EditorPerformerOperator.group_membership_description}
                 >
-                  <Suggest<{ id: string; name: string }>
-                    items={groups.map(({ id, name }) => ({ id, name }))}
+                  <Suggest<GroupMembership>
+                    items={groups}
                     itemListPredicate={(query) =>
-                      query
-                        ? groups.filter((group) => group.name.includes(query)).map(({ id, name }) => ({ id, name }))
-                        : groups.map(({ id, name }) => ({ id, name }))
+                      query ? groups.filter((group) => group.name.includes(query)) : groups
                     }
-                    onReset={() => setGroupMembership('')}
+                    onReset={() => setGroupMembership(null)}
                     itemRenderer={(group, { handleClick, handleFocus, modifiers }) => (
                       <MenuItem
                         key={group.id}
-                        text={group.name}
+                        text={membershipLabel(group)}
                         onClick={handleClick}
                         onFocus={handleFocus}
                         selected={modifiers.active}
                         disabled={modifiers.disabled}
                       />
                     )}
-                    onItemSelect={(group) => setGroupMembership(group.name)}
-                    selectedItem={groupMembership ? { id: `selected-${groupMembership}`, name: groupMembership } : null}
-                    inputValueRenderer={(group) => group.name}
-                    createNewItemFromQuery={(query) => ({ id: `new-${query}`, name: query })}
+                    onItemSelect={setGroupMembership}
+                    selectedItem={groups.find((group) => group.id === groupMembership?.id) ?? groupMembership}
+                    inputValueRenderer={membershipLabel}
+                    createNewItemFromQuery={(query) => ({ name: query })}
                     createNewItemRenderer={(query, active, handleClick) => (
                       <MenuItem
                         key="create-new-group"
@@ -367,7 +387,13 @@ export const LegacyPerformerEditor: FC = () => {
                   </FormGroup>
                   {skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes && (
                     <FormGroup label={t.components.editor.operator.EditorPerformerOperator.skill_usage_count}>
-                      <LegacyNumericInput intOnly min={1} value={skillTimes} onValueChange={setSkillTimes} />
+                      <NumericInput2
+                        intOnly
+                        min={1}
+                        placeholder="1"
+                        value={skillTimes ?? ''}
+                        onValueChange={(value) => setSkillTimes(Number.isFinite(value) ? value : undefined)}
+                      />
                     </FormGroup>
                   )}
                 </div>
@@ -478,7 +504,7 @@ export const LegacyPerformerEditor: FC = () => {
                           editingOperatorId={editingOperatorId}
                           onEdit={() => editGroup(group)}
                           onRemove={() => removeGroup(group.id)}
-                          onOperatorEdit={editOperator}
+                          onOperatorEdit={(operator) => editOperator(operator, group)}
                           onOperatorRemove={(operator) => removeOperator(operator.id)}
                           {...attrs}
                         />

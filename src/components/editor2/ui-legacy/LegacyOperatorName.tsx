@@ -1,24 +1,26 @@
 import { Icon, IconSize, MenuItem } from '@blueprintjs/core'
 import Fuse from 'fuse.js'
 import { useAtomValue } from 'jotai'
+import { partition } from 'lodash-es'
 import { FC, useMemo } from 'react'
 
 import { languageAtom, useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
-import { OPERATORS, OperatorInfo } from '../../../models/operator'
+import { OPERATORS, OperatorInfo, identityFromInfo, matchOperatorIdentity } from '../../../models/operator'
 import { OperatorAvatar } from '../../OperatorAvatar'
 import { Suggest } from '../../Suggest'
 import { EditorOperator } from '../core/editor-state'
 
 interface LegacyOperatorNameProps {
-  value: string
-  onChange: (name: string) => void
+  value: CopilotDocV1.OperatorIdentity
+  onChange: (identity: CopilotDocV1.OperatorIdentity) => void
   groups?: Array<Pick<CopilotDocV1.Group, 'name'> & { id?: string }>
   operators?: Array<Pick<EditorOperator, 'name'>>
 }
 
 interface OperatorChoice extends OperatorInfo {
   kind: 'operator'
+  identity: CopilotDocV1.OperatorIdentity
 }
 
 interface GroupChoice {
@@ -34,7 +36,11 @@ interface CustomChoice {
 
 type LegacyPerformerItem = OperatorChoice | GroupChoice | CustomChoice
 
-const operatorChoices: OperatorChoice[] = OPERATORS.map((operator) => ({ ...operator, kind: 'operator' }))
+const operatorChoices: OperatorChoice[] = OPERATORS.map((operator) => ({
+  ...operator,
+  kind: 'operator',
+  identity: identityFromInfo(operator),
+}))
 
 export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChange, groups, operators }) => {
   const t = useTranslation()
@@ -50,32 +56,40 @@ export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChang
     [groups],
   )
   const items = useMemo<LegacyPerformerItem[]>(() => {
-    const selectedNames = new Set(operators?.map((operator) => operator.name) || [])
-    const selectedOperators = operators?.length
-      ? operatorChoices.filter((operator) => selectedNames.has(operator.name))
-      : []
-    const remainingOperators = operators?.length
-      ? operatorChoices.filter((operator) => !selectedNames.has(operator.name))
-      : operatorChoices
-    return [...groupChoices, ...selectedOperators, ...remainingOperators]
+    if (!operators?.length) return [...groupChoices, ...operatorChoices]
+    const [selected, remaining] = partition(operatorChoices, ({ identity }) =>
+      operators.some((operator) => matchOperatorIdentity(operator, identity)),
+    )
+    return [...groupChoices, ...selected, ...remaining]
   }, [groupChoices, operators])
 
   const fuse = useMemo(
     () => new Fuse(items, { keys: ['name', 'name_en', 'alias', 'alt_name'], threshold: 0.3 }),
     [items],
   )
-  const selectedItem =
-    items.find((item) => item.name === value) || (value ? { kind: 'custom' as const, name: value } : null)
+  const selectedItem = value.name
+    ? (items.find((item) =>
+        item.kind === 'operator'
+          ? matchOperatorIdentity(item.identity, value)
+          : !value.role && item.name === value.name,
+      ) ?? { kind: 'custom' as const, name: value.name })
+    : null
+  const displayName = (item: LegacyPerformerItem) => {
+    if (item.kind !== 'operator') return item.name
+    const name = language === 'en' && item.name_en ? item.name_en : item.name
+    const { role } = item.identity
+    return role ? `${name} (${t.models.operator.role[role] || role})` : name
+  }
 
   return (
     <Suggest<LegacyPerformerItem>
       items={items}
       itemListPredicate={(query) => (query ? fuse.search(query).map((result) => result.item) : items)}
-      onReset={() => onChange('')}
+      onReset={() => onChange({ name: '' })}
       itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
         <MenuItem
-          key={item.kind === 'operator' ? item.id : `${item.kind}-${item.name}`}
-          text={item.kind === 'operator' && language === 'en' && item.name_en ? item.name_en : item.name}
+          key={item.kind === 'custom' ? item.name : `${item.kind}-${item.id}`}
+          text={displayName(item)}
           icon={
             item.kind === 'operator' ? (
               <OperatorAvatar id={item.id} size="small" />
@@ -89,11 +103,9 @@ export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChang
           disabled={modifiers.disabled}
         />
       )}
-      onItemSelect={(item) => onChange(item.name)}
+      onItemSelect={(item) => onChange(item.kind === 'operator' ? item.identity : { name: item.name })}
       selectedItem={selectedItem}
-      inputValueRenderer={(item) =>
-        item.kind === 'operator' && language === 'en' && item.name_en ? item.name_en : item.name
-      }
+      inputValueRenderer={displayName}
       createNewItemFromQuery={(query) => ({ kind: 'custom', name: query })}
       createNewItemRenderer={(query, active, handleClick) => (
         <MenuItem

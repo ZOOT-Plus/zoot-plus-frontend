@@ -5,30 +5,30 @@ import { useLevels } from '../../../apis/level'
 import { findLevelByStageName } from '../../../models/level'
 import { CopilotType } from '../../../models/operation'
 import { useBreakpoint } from '../../../utils/device'
+import { FloatingMap } from '../../editor/floatingMap/FloatingMap'
+import { FloatingMapContext, useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
 import { editorAtoms } from '../core/editor-state'
 import { LegacyActionEditor } from './LegacyActionEditor'
-import { LegacyFloatingMap } from './LegacyFloatingMap'
-import { LegacyFloatingMapContext, useLegacyFloatingMap } from './LegacyFloatingMapContext'
 import { LegacyInfoEditor } from './LegacyInfoEditor'
 import { LegacyPerformerEditor } from './LegacyPerformerEditor'
 
 export const LegacyEditor: FC = () => (
-  <LegacyFloatingMapContext>
+  <FloatingMapContext>
     <LegacyEditorBody />
     <LegacyFloatingMapBreakpoint />
-  </LegacyFloatingMapContext>
+  </FloatingMapContext>
 )
 
 const LegacyFloatingMapBreakpoint: FC = () => {
   const breakpoint = useBreakpoint()
-  return breakpoint === 'tablet' ? null : <LegacyFloatingMap />
+  return breakpoint === 'tablet' ? null : <FloatingMap />
 }
 
 const LegacyEditorBody: FC = () => {
   const metadata = useAtomValue(editorAtoms.metadata)
   const operationBase = useAtomValue(editorAtoms.operationBase)
   const { data: levels } = useLevels()
-  const { setLevel } = useLegacyFloatingMap()
+  const { setLevel } = useFloatingMap()
 
   useEffect(() => {
     setLevel(operationBase.stageName ? findLevelByStageName(levels, operationBase.stageName) : undefined)

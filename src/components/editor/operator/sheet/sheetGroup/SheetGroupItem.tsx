@@ -1,13 +1,12 @@
 import { Alert, Button, Card, Collapse, Icon, Intent, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { FC, ReactNode, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
 
 import { CardDeleteOption } from 'components/editor/CardOptions'
 import { getOperatorConfig, isSameGroupConfig, matchOperatorIdentity } from 'models/operator'
-import { favGroupAtom } from 'store/useFavGroups'
+import { favGroupAtom, favGroupsWithIdAtom } from 'store/useFavGroups'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { Group, Operator } from '../../EditorSheet'
@@ -23,21 +22,11 @@ export interface GroupItemProps extends SheetGroupOperatorSelectProp, GroupListM
   pinned: boolean
 }
 
-const GroupTitle = ({
-  groupTitle,
-  // editable,
-  renameSubmit,
-}: {
-  editable: boolean
-  renameSubmit?: (newName: string) => void
-  groupTitle: string
-}) => {
+const GroupTitle = ({ groupTitle, renameSubmit }: { renameSubmit?: (newName: string) => void; groupTitle: string }) => {
   const t = useTranslation()
-  const editable = !!renameSubmit
   const [editName, setEditName] = useState('')
   const [nameEditState, setNameEditState] = useState(false)
   const [alertState, setAlertState] = useState(false)
-  const { register, handleSubmit, reset } = useForm<Group>()
   // handle differ priority of capture events
   const ignoreBlur = useRef(false)
   const blurHandle = () => {
@@ -48,16 +37,10 @@ const GroupTitle = ({
   }
   const editCancel = () => {
     setNameEditState(false)
-    setEditName(groupTitle)
-    reset()
+    setEditName('')
     setAlertState(false)
   }
   const inputRef = useRef<HTMLInputElement | null>(null)
-  const { ref, ...registerRest } = register('name', {
-    onBlur: blurHandle,
-    value: editName,
-    onChange: (e) => setEditName(e.target.value),
-  })
   const editContinue = () => {
     setNameEditState(true)
     setAlertState(false)
@@ -78,31 +61,28 @@ const GroupTitle = ({
       </Alert>
       <form
         className="flex items-center"
-        onSubmit={handleSubmit(() => {
+        onSubmit={(event) => {
+          event.preventDefault()
           ignoreBlur.current = true
-          renameSubmit?.(editName || groupTitle)
-          setNameEditState(false)
+          if (editName.trim() && editName.trim() !== groupTitle) renameSubmit?.(editName.trim())
           inputRef.current?.blur()
-        })}
+          editCancel()
+        }}
       >
         <div className="flex items-center w-full">
           <Icon icon="people" />
           <input
             title={t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.edit_group_name}
-            className={clsx('ml-1 w-full bg-transparent text-xs', !editable && 'placeholder:text-current')}
+            className={clsx('ml-1 w-full bg-transparent text-xs', !renameSubmit && 'placeholder:text-current')}
             autoComplete="off"
-            disabled={!editable}
+            disabled={!renameSubmit}
             onFocus={() => setNameEditState(true)}
             placeholder={groupTitle}
             type="text"
-            ref={(e) => {
-              ref(e)
-              inputRef.current = e
-            }}
-            onKeyDown={(e) => {
-              if (e.key.toLowerCase() === 'enter') e.preventDefault()
-            }}
-            {...registerRest}
+            ref={inputRef}
+            onBlur={blurHandle}
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
           />
           {nameEditState && <Button minimal icon="tick" type="submit" onMouseDown={(e) => e.preventDefault()} />}
         </div>
@@ -114,7 +94,7 @@ const GroupTitle = ({
 type ItemType = 'recommend' | 'selected' | 'fav'
 
 export interface SheetGroupItemProp {
-  groupInfo: Group
+  groupInfo: Group & { id?: string }
   itemType: ItemType
 }
 
@@ -129,7 +109,7 @@ export const SheetGroupItem: FC<SheetGroupItemProp> = ({ groupInfo, itemType }) 
   return (
     <Card interactive={!selected} className="mt-1 mx-0.5">
       <div className="flex items-center justify-between">
-        <GroupTitle groupTitle={groupInfo.name} editable renameSubmit={onGroupNameChange} />
+        <GroupTitle groupTitle={groupInfo.name} renameSubmit={onGroupNameChange} />
         <div className="flex items-center">
           <CollapseButton isCollapse={operatorCollapse} onClick={() => setOperatorCollapse((prev) => !prev)} />
           {ActionList}
@@ -164,8 +144,9 @@ type SheetGroupItemController = {
 const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp): SheetGroupItemController => {
   const { name, opers = [], ...rest } = groupInfo
   const t = useTranslation()
-  const { submitGroupInSheet, removeGroup, existedGroups } = useSheet()
-  const [favGroup, setFavGroup] = useAtom(favGroupAtom)
+  const { submitGroupInSheet, removeGroup, existedGroups, applyFavoriteGroup } = useSheet()
+  const favGroup = useAtomValue(favGroupsWithIdAtom)
+  const setFavGroup = useSetAtom(favGroupAtom)
 
   switch (itemType) {
     case 'selected': {
@@ -174,9 +155,11 @@ const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp
       const replacement = sameName.length === 1 ? sameName[0] : undefined
 
       const onPinChange: GroupPinOptionProp['onPinChange'] = () => {
-        if (pinned) return setFavGroup(favGroup.filter((group) => group !== pinned))
+        if (pinned) return setFavGroup(favGroup.filter((group) => group.id !== pinned.id))
         const next = { name, opers: opers.map(getOperatorConfig) }
-        setFavGroup(replacement ? favGroup.map((group) => (group === replacement ? next : group)) : [...favGroup, next])
+        setFavGroup(
+          replacement ? favGroup.map((group) => (group.id === replacement.id ? next : group)) : [...favGroup, next],
+        )
       }
       return {
         selected: true,
@@ -190,7 +173,7 @@ const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp
           <>
             <CardDeleteOption
               onClick={() => {
-                const groupIndex = existedGroups.findIndex(({ name: nameInExist }) => nameInExist === name)
+                const groupIndex = existedGroups.indexOf(groupInfo)
                 if (groupIndex !== -1) {
                   removeGroup(groupIndex)
                 }
@@ -220,11 +203,12 @@ const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp
       }
     }
     case 'fav': {
-      const selected = existedGroups.find(({ name: nameInExist }) => nameInExist === name)
+      const selected = !applyFavoriteGroup && existedGroups.find((group) => group.name === name)
       const equal = selected && isSameGroupConfig(selected, groupInfo)
-      const updateFavorite = (next: Group) => setFavGroup(favGroup.map((group) => (group === groupInfo ? next : group)))
+      const updateFavorite = (next: Group) =>
+        setFavGroup(favGroup.map((group) => (group.id === groupInfo.id ? next : group)))
       const onPinChange: GroupPinOptionProp['onPinChange'] = () => {
-        setFavGroup(favGroup.filter((group) => group !== groupInfo))
+        setFavGroup(favGroup.filter((group) => group.id !== groupInfo.id))
       }
 
       return {
@@ -248,7 +232,11 @@ const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp
                     : t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.same_name_detected
                   : t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.use_recommended_group
               }
-              onClick={() => submitGroupInSheet({ name, opers: opers.map(getOperatorConfig) })}
+              onClick={() =>
+                applyFavoriteGroup
+                  ? applyFavoriteGroup(groupInfo)
+                  : submitGroupInSheet({ name, opers: opers.map(getOperatorConfig) })
+              }
             />
             <GroupPinOption pinned onPinChange={onPinChange} />
           </>

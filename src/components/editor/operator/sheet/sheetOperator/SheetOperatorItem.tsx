@@ -27,14 +27,17 @@ export interface SheetOperatorItemProp {
 export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteId }) => {
   const t = useTranslation()
   const name = useLocalizedOperatorName(config.name)
-  const { existedOperators, existedGroups, submitOperatorInSheet, removeOperator } = useSheet()
+  const { existedOperators, existedGroups, submitOperatorInSheet, submitOperators, removeOperator } = useSheet()
   const favOperators = useAtomValue(favOperatorsWithIdAtom)
   const setFavOperators = useSetAtom(favOperatorAtom)
 
   const matches = (op: CopilotDocV1.Operator) => matchOperatorIdentity(op, config)
-  const operatorIndex = existedOperators.findIndex(matches)
-  const grouped = existedGroups.some((group) => group.opers?.some(matches))
+  // A different saved configuration is an update, not a request to deselect the current operator.
+  const showFavorite = !!favoriteId && !!submitOperators
+  const isSelected = showFavorite ? (op: CopilotDocV1.Operator) => isSameOperatorConfig(op, config) : matches
+  const operatorIndex = existedOperators.findIndex(isSelected)
   const selected = operatorIndex !== -1
+  const grouped = !selected && existedGroups.some((group) => group.opers?.some(isSelected))
   const selectedInView = selected || grouped
   const variants = favOperators.filter(matches)
   const operator = existedOperators[operatorIndex] ?? config
@@ -50,7 +53,9 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
     } else if (selected) {
       removeOperator(operatorIndex)
     } else {
-      submitOperatorInSheet(!favoriteId && variants.length ? getOperatorConfig(variants[0]) : config)
+      const value = !favoriteId && variants.length ? getOperatorConfig(variants[0]) : config
+      if (submitOperators) submitOperators([value], !!favoriteId || !!variants.length)
+      else submitOperatorInSheet(value)
     }
   }
 
@@ -96,7 +101,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
           {name}
         </p>
 
-        {selected && (!favoriteId || pinned || replacement) && (
+        {(showFavorite || (selected && (!favoriteId || pinned || replacement))) && (
           <div className="absolute top-2 right-2" onClick={(e) => e.stopPropagation()} role="presentation">
             <PopoverNext
               content={
@@ -120,6 +125,9 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
           </div>
         )}
       </>
+      {showFavorite && !selected && (
+        <span>{t.components.editor.operator.EditorOperatorSkill.skill_number({ count: config.skill ?? 0 })}</span>
+      )}
       {selected && (
         <SkillAboutTrigger
           {...{

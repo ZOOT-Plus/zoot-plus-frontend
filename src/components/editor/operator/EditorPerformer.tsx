@@ -417,7 +417,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
       return false
     }
 
-    const existingId = fromSheet && submittedId ? submittedId : editingOperator ? getId(editingOperator) : undefined
+    const existingId = fromSheet ? submittedId : editingOperator ? getId(editingOperator) : undefined
     const targetGroupIndex = groupName ? currentGroups.findIndex((group) => group?.name === groupName) : -1
 
     if (existingId) {
@@ -489,9 +489,9 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
     const submittedId = group._id ? getId(group) : undefined
 
     if (isGroupNameTaken(group.name, submittedId, currentGroups)) {
-      setError?.('name', {
-        message: t.components.editor.operator.EditorPerformer.group_already_exists,
-      })
+      const message = t.components.editor.operator.EditorPerformer.group_already_exists
+      if (fromSheet) AppToaster.show({ message, intent: 'danger' })
+      else setError?.('name', { message })
       return false
     }
 
@@ -507,7 +507,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
       return false
     }
 
-    if (editingGroup || (fromSheet && group._id)) {
+    if (fromSheet ? group._id : editingGroup) {
       const existingGroup = fromSheet ? group : findGroupById(getId(editingGroup!))
       if (existingGroup) {
         const groupIndex = currentGroups.findIndex((item) => item?._id === getId(existingGroup))
@@ -518,6 +518,14 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
           return false
         }
 
+        if (fromSheet) {
+          const moved = new Set(opers.map(getId))
+          currentGroups.forEach((source, index) => {
+            if (index === groupIndex || !source?.opers?.length) return
+            const remaining = source.opers.filter((op) => !moved.has(getId(op)))
+            if (remaining.length !== source.opers.length) updateGroup(index, { ...source, opers: remaining })
+          })
+        }
         updateGroup(groupIndex, {
           ...group,
           _id: getId(existingGroup),
@@ -531,21 +539,20 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
         return false
       }
     } else {
-      const currentOperators = getValues('opers') || []
       appendGroup({
         ...group,
         _id: uniqueId(),
         opers,
       })
-
-      if (opers.length) {
-        const operatorIds = new Set(opers.map(getId))
-        const topLevelIndices = currentOperators.flatMap((operator, index) =>
-          operator && operatorIds.has(getId(operator)) ? [index] : [],
-        )
-        if (topLevelIndices.length) {
-          removeOperator(topLevelIndices)
-        }
+    }
+    if (opers.length && (fromSheet || !editingGroup)) {
+      const currentOperators = getValues('opers') || []
+      const operatorIds = new Set(opers.map(getId))
+      const topLevelIndices = currentOperators.flatMap((operator, index) =>
+        operator && operatorIds.has(getId(operator)) ? [index] : [],
+      )
+      if (topLevelIndices.length) {
+        removeOperator(topLevelIndices)
       }
     }
 

@@ -35,8 +35,8 @@ import {
 import { CopilotType, Level, OpDifficulty, OpDifficultyBitFlag } from '../../../models/operation'
 import { formatError } from '../../../utils/error'
 import { Suggest } from '../../Suggest'
+import { useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
 import { editorAtoms, useEdit } from '../core/editor-state'
-import { useLegacyFloatingMap } from './LegacyFloatingMapContext'
 
 export const LegacyInfoEditor: FC = () => {
   const [info, setInfo] = useImmerAtom(editorAtoms.operationBase)
@@ -285,7 +285,7 @@ const LegacyStageNameInput: FC<LegacyStageNameInputProps> = ({ value, difficulty
     () => (value ? findLevelByStageName(levels, value) || createCustomLevel(value) : null),
     [levels, value],
   )
-  const { setLevel } = useLegacyFloatingMap()
+  const { setLevel } = useFloatingMap()
   const mapUrl = selectedLevel ? getPrtsMapUrl(getStageIdWithDifficulty(selectedLevel.stageId, difficulty)) : undefined
 
   useEffect(() => setLevel(selectedLevel || undefined), [selectedLevel, setLevel])

@@ -4,7 +4,7 @@ import { FC } from 'react'
 import { useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { operatorSkillUsages } from '../../../models/operator'
-import { DetailedSelect, DetailedSelectChoice, DetailedSelectItem } from './DetailedSelect'
+import { DetailedSelect, DetailedSelectChoice, DetailedSelectItem } from '../../editor/DetailedSelect'
 
 interface LegacySkillUsageSelectProps {
   value: CopilotDocV1.SkillUsageType

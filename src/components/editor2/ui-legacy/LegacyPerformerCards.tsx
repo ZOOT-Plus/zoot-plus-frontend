@@ -1,12 +1,11 @@
 import { Button, Card, Elevation, Icon, Menu, MenuItem, NonIdealState, PopoverNext } from '@blueprintjs/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
-import { useAtomValue } from 'jotai'
 import { FC } from 'react'
 
-import { languageAtom, useTranslation } from '../../../i18n/i18n'
+import { useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
-import { findOperatorByName, getLocalizedOperatorName, getSkillUsageTitle } from '../../../models/operator'
+import { getSkillUsageTitle, useLocalizedOperatorName } from '../../../models/operator'
 import { OperatorAvatar } from '../../OperatorAvatar'
 import { Sortable, SortableItemProps } from '../../dnd'
 import { EditorGroup, EditorOperator } from '../core/editor-state'
@@ -28,8 +27,7 @@ export const LegacyOperatorCard: FC<LegacyOperatorCardProps> = ({
   listeners,
 }) => {
   const t = useTranslation()
-  const language = useAtomValue(languageAtom)
-  const id = findOperatorByName(operator.name)?.id
+  const name = useLocalizedOperatorName(operator.name)
   const skillUsage = getSkillUsageTitle(operator.skillUsage ?? CopilotDocV1.SkillUsageType.None, operator.skillTimes)
 
   return (
@@ -47,11 +45,14 @@ export const LegacyOperatorCard: FC<LegacyOperatorCardProps> = ({
         {...attributes}
         {...listeners}
       />
-      <OperatorAvatar id={id} size="large" />
+      <OperatorAvatar identity={operator} size="large" />
       <div className="ml-4 flex-grow min-w-0">
-        <h3 className="font-bold leading-none mb-1 truncate">{getLocalizedOperatorName(operator.name, language)}</h3>
+        <h3 className="font-bold leading-none mb-1 truncate">
+          {name}
+          {operator.role && ` (${t.models.operator.role[operator.role] || operator.role})`}
+        </h3>
         <div className="text-gray-400 text-xs">
-          {t.components.editor.operator.EditorOperatorItem.skill_number({ count: operator.skill })}: {skillUsage}
+          {t.components.editor.operator.EditorOperatorItem.skill_number({ count: operator.skill ?? 0 })}: {skillUsage}
         </div>
       </div>
       <Button

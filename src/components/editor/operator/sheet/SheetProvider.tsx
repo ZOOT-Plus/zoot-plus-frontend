@@ -7,6 +7,9 @@ import { Group, Operator } from '../EditorSheet'
 
 export interface SheetProviderProp {
   submitOperator: EditorPerformerOperatorProps['submit']
+  submitOperators?: (operators: Operator[], fromFavorites: boolean) => void
+  isSelected?: (operator: Operator, fromFavorites: boolean) => boolean
+  applyFavoriteGroup?: (group: Group) => void
   existedOperators: Operator[]
   existedGroups: Group[]
   removeOperator: UseFieldArrayRemove
@@ -15,13 +18,9 @@ export interface SheetProviderProp {
   children: ReactNode
 }
 
-export type SheetContextValue = {
-  existedOperators: SheetProviderProp['existedOperators']
-  existedGroups: SheetProviderProp['existedGroups']
-  removeOperator: SheetProviderProp['removeOperator']
-  removeGroup: SheetProviderProp['removeGroup']
+export type SheetContextValue = Omit<SheetProviderProp, 'children' | 'submitOperator' | 'submitGroup'> & {
   submitOperatorInSheet: (value: Operator) => void
-  submitGroupInSheet: (value: Group) => void
+  submitGroupInSheet: (value: Group) => boolean
 }
 
 const SheetContext = createContext<SheetContextValue>({} as SheetContextValue)
