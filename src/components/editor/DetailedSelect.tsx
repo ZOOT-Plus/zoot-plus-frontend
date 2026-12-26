@@ -36,10 +36,10 @@ export const DetailedSelect: FCC<
       filterable={false}
       resetOnQuery={false}
       itemDisabled={(item) => item.type === 'header' || !!item.disabled}
-      itemRenderer={(action, { handleClick, handleFocus, modifiers }) => {
+      itemRenderer={(action, { handleClick, handleFocus, index, modifiers }) => {
         if (action.type === 'header') {
           return (
-            <li key={'header_' + action.header} className={Classes.MENU_HEADER}>
+            <li key={'header_' + index} className={Classes.MENU_HEADER}>
               <H6>{typeof action.header === 'function' ? action.header() : action.header}</H6>
             </li>
           )
@@ -72,7 +72,7 @@ export const DetailedSelect: FCC<
         )
       }}
       onItemSelect={(item) => {
-        item.type === 'choice' && onItemSelect(item)
+        if (item.type === 'choice') onItemSelect(item)
       }}
       {...props}
     >

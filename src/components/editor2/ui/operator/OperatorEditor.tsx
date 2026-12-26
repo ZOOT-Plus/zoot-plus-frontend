@@ -3,10 +3,10 @@ import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDndContext, useSe
 import { SortableContext } from '@dnd-kit/sortable'
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { selectAtom } from 'jotai/utils'
-import { FC, memo, useEffect, useMemo } from 'react'
+import { FC, memo, useMemo } from 'react'
 
 import { i18n, languageAtom, useTranslation } from '../../../../i18n/i18n'
-import { getLocalizedOperatorName, preloadEliteIcons } from '../../../../models/operator'
+import { getLocalizedOperatorName } from '../../../../models/operator'
 import { Droppable, Sortable } from '../../../dnd'
 import { EditorOperator, editorAtoms, traverseOperators, useEdit } from '../../core/editor-state'
 import { createGroup } from '../../core/models/group'
@@ -25,10 +25,6 @@ const operatorIdsAtom = selectAtom(
 )
 
 export const OperatorEditor: FC = memo(() => {
-  useEffect(() => {
-    preloadEliteIcons()
-  }, [])
-
   const operatorIds = useAtomValue(operatorIdsAtom)
   const edit = useEdit()
   const t = useTranslation()
@@ -167,27 +163,16 @@ const CreateGroupButton: FC<{}> = () => {
 }
 
 const OperatorDragOverlay = () => {
-  const { active } = useDndContext()
+  const activeId = useDndContext().active?.id
   const activeOperatorAtom = useMemo(
     () =>
       atom((get) => {
-        if (active?.id) {
-          for (const op of get(editorAtoms.operators)) {
-            if (op.id === active.id) {
-              return op
-            }
-          }
-          for (const group of get(editorAtoms.groups)) {
-            for (const op of group.opers) {
-              if (op.id === active.id) {
-                return op
-              }
-            }
-          }
-        }
-        return undefined
+        if (activeId === undefined) return undefined
+        return traverseOperators({ opers: get(editorAtoms.operators), groups: get(editorAtoms.groups) }, (operator) =>
+          operator.id === activeId ? operator : undefined,
+        )
       }),
-    [active?.id],
+    [activeId],
   )
   const activeOperator = useAtomValue(activeOperatorAtom)
   return <DragOverlay>{activeOperator && <OperatorItem onOverlay operator={activeOperator} />}</DragOverlay>
@@ -196,49 +181,20 @@ const OperatorDragOverlay = () => {
 const operatorIssuesAtom = atom((get) => {
   const entityErrors = get(editorAtoms.visibleEntityErrors)
   const entityWarnings = get(editorAtoms.visibleEntityWarnings)
-  if (!(entityErrors && Object.keys(entityErrors).length) && !(entityWarnings && Object.keys(entityWarnings).length))
-    return undefined
+  const ids = new Set([...Object.keys(entityErrors ?? {}), ...Object.keys(entityWarnings ?? {})])
+  if (!ids.size) return undefined
 
-  const opers = get(editorAtoms.operators)
-  const groups = get(editorAtoms.groups)
-  const operatorIssuesMap: Record<
-    string,
-    {
-      operator: EditorOperator
-      errors: EntityIssue[]
-      warnings: EntityIssue[]
-    }
-  > = {}
-
-  if (entityErrors) {
-    for (const [id, errors] of Object.entries(entityErrors)) {
-      traverseOperators({ opers, groups }, (operator) => {
-        if (operator.id === id) {
-          if (!operatorIssuesMap[id]) {
-            operatorIssuesMap[id] = { operator, errors: [], warnings: [] }
-          }
-          operatorIssuesMap[id].errors.push(...errors)
-          return true
-        }
-        return false
-      })
-    }
+  // Index once, but keep the validation order and ignore action/group issues.
+  const byId = new Map<string, EditorOperator>()
+  traverseOperators({ opers: get(editorAtoms.operators), groups: get(editorAtoms.groups) }, (operator) => {
+    if (ids.has(operator.id)) byId.set(operator.id, operator)
+  })
+  const operatorIssues: { operator: EditorOperator; errors: EntityIssue[]; warnings: EntityIssue[] }[] = []
+  for (const id of ids) {
+    const operator = byId.get(id)
+    if (operator)
+      operatorIssues.push({ operator, errors: entityErrors?.[id] ?? [], warnings: entityWarnings?.[id] ?? [] })
   }
-  if (entityWarnings) {
-    for (const [id, warnings] of Object.entries(entityWarnings)) {
-      traverseOperators({ opers, groups }, (operator) => {
-        if (operator.id === id) {
-          if (!operatorIssuesMap[id]) {
-            operatorIssuesMap[id] = { operator, errors: [], warnings: [] }
-          }
-          operatorIssuesMap[id].warnings.push(...warnings)
-          return true
-        }
-        return false
-      })
-    }
-  }
-  const operatorIssues = Object.values(operatorIssuesMap)
   return operatorIssues.length ? operatorIssues : undefined
 })
 
