@@ -226,7 +226,7 @@ export const LegacyActionEditor: FC = () => {
 
   useEffect(() => () => setActiveTiles([]), [setActiveTiles])
 
-  useMessage<TileClickMessage>(MAP_ORIGIN, 'tileClick', ({ message }) => {
+  useMessage<TileClickMessage>(MAP_ORIGIN, 'tileClick', (message) => {
     if (!needsLocation) return
     const location = message.data.maaLocation
     setDraft(

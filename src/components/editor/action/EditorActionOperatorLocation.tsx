@@ -79,8 +79,8 @@ export const EditorActionOperatorLocation = ({
   // reset active tiles when unmounting
   useEffect(() => () => setActiveTiles([]), [setActiveTiles])
 
-  useMessage<TileClickMessage>(MAP_ORIGIN, 'tileClick', (e) => {
-    const [x, y] = e.message.data.maaLocation
+  useMessage<TileClickMessage>(MAP_ORIGIN, 'tileClick', (message) => {
+    const [x, y] = message.data.maaLocation
     onChange([x, y])
   })
 

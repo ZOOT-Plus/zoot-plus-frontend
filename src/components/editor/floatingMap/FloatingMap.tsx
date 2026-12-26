@@ -99,11 +99,11 @@ export function FloatingMap() {
     setMapState()
   })
 
-  useMessage<ErrorMessage>(MAP_ORIGIN, 'error', ({ message }) => {
+  useMessage<ErrorMessage>(MAP_ORIGIN, 'error', (message) => {
     setMapStatus(MapStatus.Error)
 
     // no need to display the error, the map site will show it reasonably
-    console.warn(`Map error: ${message}`)
+    console.warn('Map error:', message.data.reason)
   })
 
   // check the connection when the component is re-mounted, useful during development

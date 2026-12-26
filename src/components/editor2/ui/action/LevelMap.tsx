@@ -108,8 +108,8 @@ export const LevelMap: FC<LevelMapProps> = memo(({ className }) => {
   // immediately sync remote state when local state has changed
   useEffect(setMapState, [setMapState])
 
-  useMessage<TileClickMessage>(MAP_ORIGIN, 'tileClick', (e) => {
-    const location = e.message.data.maaLocation
+  useMessage<TileClickMessage>(MAP_ORIGIN, 'tileClick', (message) => {
+    const location = message.data.maaLocation
     setActiveLocation(location)
   })
 
