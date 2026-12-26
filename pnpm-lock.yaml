@@ -321,8 +321,8 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
       zoot-plus-client:
-        specifier: github:ZOOT-Plus/zoot-plus-client-ts#0.1.0-featurevideocopilot.1002.sha.dc6d4dc
-        version: https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/323e326dcfbc9862e8b984596ea5df255867cb02
+        specifier: github:ZOOT-Plus/zoot-plus-client-ts#2.1.0
+        version: https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/56794e9ea1d5a77d1bb9d2f15b26e22789422dd2
     devDependencies:
       '@hookform/devtools':
         specifier: ^4.4.0
@@ -3213,9 +3213,9 @@ packages:
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
-  zoot-plus-client@https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/323e326dcfbc9862e8b984596ea5df255867cb02:
-    resolution: {gitHosted: true, integrity: sha512-X3WrqV8ZlfZt55XVwH3GA4vMlGODDkoh3BXmgO7Im+plhPEETMDygfpWI1PXKaoRrWwdffYdlal0zEZDjNpjHg==, tarball: https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/323e326dcfbc9862e8b984596ea5df255867cb02}
-    version: 0.1.0-featurevideocopilot.1002.sha.dc6d4dc
+  zoot-plus-client@https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/56794e9ea1d5a77d1bb9d2f15b26e22789422dd2:
+    resolution: {gitHosted: true, integrity: sha512-TvLs31t3fB8RZVowpFDr3x5C55Tz+dNMccWXyCSJw1BwDL7NeDTDwXIiCgiShPXOWUDjY01FRY9/vfGH1DQFWA==, tarball: https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/56794e9ea1d5a77d1bb9d2f15b26e22789422dd2}
+    version: 2.1.0
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -6011,6 +6011,6 @@ snapshots:
 
   zod@4.6.7: {}
 
-  zoot-plus-client@https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/323e326dcfbc9862e8b984596ea5df255867cb02: {}
+  zoot-plus-client@https://codeload.github.com/ZOOT-Plus/zoot-plus-client-ts/tar.gz/56794e9ea1d5a77d1bb9d2f15b26e22789422dd2: {}
 
   zwitch@2.0.4: {}
