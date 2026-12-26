@@ -60,7 +60,9 @@ const data: RecommendationResult = {
 }
 
 const mount = (url = '/recommendations') =>
-  render(createElement(MemoryRouter, { initialEntries: [url] }, createElement(RecommendationsPage)))
+  render(
+    createElement(MemoryRouter, { useTransitions: false, initialEntries: [url] }, createElement(RecommendationsPage)),
+  )
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -194,7 +196,7 @@ describe('recommendation filters', () => {
         { value: { provider: () => new Map(), shouldRetryOnError: false, revalidateOnFocus: false } },
         createElement(
           MemoryRouter,
-          { initialEntries: ['/recommendations?category=主题曲&activity=第一章&stageId=s1'] },
+          { useTransitions: false, initialEntries: ['/recommendations?category=主题曲&activity=第一章&stageId=s1'] },
           createElement(RecommendationsPage),
           createElement(Location),
         ),
@@ -554,7 +556,7 @@ describe('recommendation evidence', () => {
     expect(screen.getByRole('article')).toBeTruthy()
     expect(screen.getByText(/Updating recommendations/)).toBeTruthy()
     mock.useRecommendations.mockReturnValue({ data, error: new Error('offline'), mutate: mock.retry })
-    view.rerender(createElement(MemoryRouter, {}, createElement(RecommendationsPage)))
+    view.rerender(createElement(MemoryRouter, { useTransitions: false }, createElement(RecommendationsPage)))
     expect(screen.getByRole('article')).toBeTruthy()
     expect(screen.getByText(/Previous results are still shown/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -577,7 +579,10 @@ describe('recommendation evidence', () => {
         { value: { provider: () => new Map(), onErrorRetry } },
         createElement(
           MemoryRouter,
-          { initialEntries: ['/recommendations?scope=HISTORY&category=old&activity=old&stageId=missing'] },
+          {
+            useTransitions: false,
+            initialEntries: ['/recommendations?scope=HISTORY&category=old&activity=old&stageId=missing'],
+          },
           createElement(RecommendationsPage),
         ),
       ),

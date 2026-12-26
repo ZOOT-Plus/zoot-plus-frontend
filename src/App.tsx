@@ -18,7 +18,8 @@ export const App: FCC = ({ children }) => {
     >
       <GlobalErrorBoundary>
         <I18NProvider>
-          <BrowserRouter>{children}</BrowserRouter>
+          {/* 搜索框由 URL 控制，延迟导航会把中间插入文字后的光标移到末尾。 */}
+          <BrowserRouter useTransitions={false}>{children}</BrowserRouter>
         </I18NProvider>
       </GlobalErrorBoundary>
     </SWRConfig>
