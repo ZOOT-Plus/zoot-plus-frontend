@@ -63,7 +63,7 @@
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "semver": "^7.8.6",
-    "snakecase-keys": "^5.5.0",
+    "snakecase-keys": "^9.1.0",
     "swr": "^2.5.1",
     "tslib": "^2.9.1",
     "type-fest": "^6.0.3",

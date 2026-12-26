@@ -150,5 +150,5 @@ export function toMaaOperation(operation: EditorOperation): ParsedOperation {
     converted.minimumRequired = minimumRequired
   }
 
-  return snakeCaseKeysUnicode(converted, { deep: true })
+  return snakeCaseKeysUnicode(converted)
 }

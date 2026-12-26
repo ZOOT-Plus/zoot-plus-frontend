@@ -56,7 +56,7 @@ export const ShortCodeImporter: FC<{
         throw new Error(t.components.editor.source.ShortCodeImporter.cannot_parse_content)
       }
 
-      const operationContent = snakeCaseKeysUnicode(operationContentCamelcased as any, { deep: true })
+      const operationContent = snakeCaseKeysUnicode(operationContentCamelcased)
       const prettifiedJson = JSON.stringify(operationContent, null, 2)
 
       onImport(prettifiedJson)

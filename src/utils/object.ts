@@ -1,21 +1,16 @@
 import snakeCaseKeys from 'snakecase-keys'
 
-/**
- * Wrapper around `snakecase-keys` that prevents it from stripping out non-ASCII keys.
- *
- * Note: no need to do this for `camelcase-keys`, it works fine.
- */
-export const snakeCaseKeysUnicode = ((input: any, options?: snakeCaseKeys.Options) => {
-  // a regex that is supposed to match nothing, which prevents `snake-case` from
-  // using its default regex to strip out non-word characters (including non ASCII characters)
-  // see: https://github.com/blakeembrey/change-case/blob/040a079f007879cb0472ba4f7cc2e1d3185e90ba/packages/no-case/src/index.ts#L14
-  const unmatchableRegex = /^\x00\x01/ // eslint-disable-line no-control-regex
-
+export function snakeCaseKeysUnicode<T extends Record<string, any>>(input: T) {
   return snakeCaseKeys(input, {
-    ...options,
+    deep: true,
     parsingOptions: {
-      ...options?.parsingOptions,
-      stripRegexp: unmatchableRegex,
+      // 只拆分协议字段的驼峰边界，保留自定义键中的非 ASCII 字符、空格和标点。
+      split: (key) =>
+        key
+          .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+          .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
+          .split('_'),
+      locale: false,
     },
   })
-}) as typeof snakeCaseKeys
+}

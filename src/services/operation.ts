@@ -23,12 +23,7 @@ const doTriggerDownloadJSON = (content: string, filename: string) => {
 
 export const handleDownloadJSON = (operationDoc: CopilotDocV1.Operation) => {
   // pretty print the JSON
-  const json = JSON.stringify(
-    // 类型对不上 https://github.com/bendrucker/snakecase-keys/issues/138
-    snakeCaseKeysUnicode(operationDoc as any),
-    null,
-    2,
-  )
+  const json = JSON.stringify(snakeCaseKeysUnicode(operationDoc), null, 2)
 
   doTriggerDownloadJSON(json, `PRTSPlus_${operationDoc.doc.title}.json`)
 
@@ -50,7 +45,7 @@ export const handleLazyDownloadJSON = async (id: number, title: string) => {
   )
 
   try {
-    const json = JSON.stringify(snakeCaseKeysUnicode(JSON.parse(resp.data!.content) as any), null, 2)
+    const json = JSON.stringify(snakeCaseKeysUnicode(JSON.parse(resp.data!.content)), null, 2)
     doTriggerDownloadJSON(json, `PRTSPlus_${title}.json`)
     AppToaster.show({
       message: i18n.services.operation.json_downloaded,
