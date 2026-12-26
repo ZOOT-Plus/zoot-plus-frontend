@@ -112,6 +112,12 @@ export function toMaaOperation(operation: EditorOperation): ParsedOperation {
       const { intermediatePreDelay, intermediatePostDelay, ...restAction } = action
       const newAction: ParsedOperation['actions'][number] = restAction
 
+      // 单轴移动时另一轴默认为 0；两轴都空则保留缺失状态，让提交校验提示用户。
+      if (newAction.type === CopilotDocV1.Type.MoveCamera && newAction.distance?.some(Number.isFinite)) {
+        const [x, y] = newAction.distance
+        newAction.distance = [x ?? 0, y ?? 0]
+      }
+
       // preDelay 等于当前动作的 intermediatePostDelay
       if (intermediatePostDelay !== undefined) {
         newAction.preDelay = intermediatePostDelay

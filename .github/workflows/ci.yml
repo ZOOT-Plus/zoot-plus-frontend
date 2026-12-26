@@ -47,6 +47,6 @@ jobs:
         run: pnpm lint
 
       # Build uses build:fast (vite build only); typecheck above already ran
-      # generate:i18n and tsc --noEmit, so we skip the redundant work here.
+      # generate:i18n and tsrs --noEmit, so we skip the redundant work here.
       - name: Build
         run: pnpm build:fast

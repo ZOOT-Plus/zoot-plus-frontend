@@ -3,6 +3,7 @@ import { FC, useCallback, useRef } from 'react'
 import { useTranslation } from '../../../../i18n/i18n'
 import { SheetContainerSkeleton } from './SheetContainerSkeleton'
 import { OperatorNoData } from './SheetNoneData'
+import { useSheet } from './SheetProvider'
 import { ProfClassificationWithFilters } from './sheetOperator/ProfClassificationWithFilters'
 import { OperatorFilterProvider, useOperatorFilterProvider } from './sheetOperator/SheetOperatorFilterProvider'
 import { SheetOperatorItem } from './sheetOperator/SheetOperatorItem'
@@ -28,9 +29,9 @@ const SheetOperator: FC<SheetOperatorProps> = () => {
               key="operatorContainer"
               className="flex flex-wrap items-start content-start overscroll-contain relative"
             >
-              {operatorFilteredData.map(({ name }, index) => (
-                <div className="flex items-center flex-0 w-32 h-32" key={index}>
-                  <SheetOperatorItem {...{ name }} />
+              {operatorFilteredData.map(({ operator, favoriteId }, index) => (
+                <div className="flex items-center flex-0 w-32 h-32" key={favoriteId ?? index}>
+                  <SheetOperatorItem config={operator} favoriteId={favoriteId} />
                 </div>
               ))}
             </div>
@@ -49,9 +50,10 @@ const SheetOperator: FC<SheetOperatorProps> = () => {
 
 export const SheetOperatorContainer = (sheetOperatorProp: SheetOperatorProps) => {
   const t = useTranslation()
+  const { existedOperators } = useSheet()
   return (
     <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetOperator.select_operator} icon="person">
-      <OperatorFilterProvider>
+      <OperatorFilterProvider existedOperators={existedOperators}>
         <SheetOperator {...sheetOperatorProp} />
       </OperatorFilterProvider>
     </SheetContainerSkeleton>

@@ -3,7 +3,14 @@ import { atom, createStore } from 'jotai'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { createStoreWrapper } from '../../../../../tests/jotai'
-import { defaultEditorState, editorAtoms, useActiveState, type EditorGroup } from '../editor-state'
+import {
+  HISTORY_LIMIT_MIN,
+  defaultEditorState,
+  editorAtoms,
+  historyAtom,
+  useActiveState,
+  type EditorGroup,
+} from '../editor-state'
 
 afterEach(cleanup)
 
@@ -43,27 +50,37 @@ describe('editor atoms', () => {
 
     store.set(groupAtom, (current) => ({ ...current, name: 'Updated squad' }))
 
-    expect(store.get(editorAtoms.groups)).toMatchObject([{ ...group, name: 'Updated squad' }])
-    expect(store.get(editorAtoms.groups)[0].opers).toEqual(group.opers)
+    expect(store.get(editorAtoms.groups)).toEqual([{ ...group, name: 'Updated squad' }])
   })
 
   it('tracks and updates whether an entity is active', () => {
     const store = createStore()
     const activeIdAtom = atom<string | undefined>(undefined)
-    const { result, rerender } = renderHook(() => useActiveState(activeIdAtom, 'group-1'), {
+    const { result } = renderHook(() => useActiveState(activeIdAtom, 'group-1'), {
       wrapper: createStoreWrapper(store),
     })
 
     expect(result.current[0]).toBe(false)
 
     act(() => result.current[1](true))
-    rerender()
     expect(result.current[0]).toBe(true)
     expect(store.get(activeIdAtom)).toBe('group-1')
 
     act(() => result.current[1](false))
-    rerender()
     expect(result.current[0]).toBe(false)
     expect(store.get(activeIdAtom)).toBeUndefined()
+  })
+
+  it('normalizes a corrupted persisted history limit', () => {
+    const store = createStore()
+    // 旧版本把 NaN 写进过配置，JSON 往返后落在存储里就是 null
+    store.set(editorAtoms.config, { historyLimit: null as unknown as number })
+
+    expect(store.get(editorAtoms.config).historyLimit).toBe(HISTORY_LIMIT_MIN)
+    expect(store.get(historyAtom).limit).toBe(HISTORY_LIMIT_MIN)
+
+    store.set(editorAtoms.config, { historyLimit: 30 })
+    expect(store.get(editorAtoms.config).historyLimit).toBe(30)
+    expect(store.get(historyAtom).limit).toBe(30)
   })
 })

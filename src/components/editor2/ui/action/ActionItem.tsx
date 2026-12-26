@@ -37,9 +37,10 @@ import { NumericInput2 } from '../../../editor/NumericInput2'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
 import { EditorAction, EditorActionByType, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
-import { createAction } from '../../core/models/action'
+import { createAction, updateCoordinate } from '../../core/models/action'
 import { useEntityErrors, useEntityWarnings } from '../../core/validation'
 import { OperatorSelect } from '../operator/OperatorSelect'
+import { SkillTimesInput } from '../operator/SkillTimesInput'
 import { IssuesDisplay } from '../Validator'
 import { ActionLinker } from './ActionLinker'
 
@@ -187,7 +188,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                         onValueChange={(v) => {
                           edit(() => {
                             setAction((draft) => {
-                              draft.location = [v, draft.location?.[1] ?? 0]
+                              draft.location = updateCoordinate(draft.location, 0, v, 2)
                             })
                             return {
                               action: 'set-action-location-x',
@@ -210,7 +211,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                         onValueChange={(v) => {
                           edit(() => {
                             setAction((draft) => {
-                              draft.location = [draft.location?.[0] ?? 0, v]
+                              draft.location = updateCoordinate(draft.location, 1, v, 2)
                             })
                             return {
                               action: 'set-action-location-y',
@@ -244,14 +245,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            // 清空输入时 NumericInput2 回调 NaN，转成 undefined 以免 NaN 落进状态与序列化；
-                            // 两位都空时删除整个字段，半填是编辑中间态（导出会被校验拦下要求补全）
-                            const x = Number.isNaN(v) ? undefined : v
-                            if (x === undefined && draft.location?.[1] === undefined) {
-                              delete draft.location
-                            } else {
-                              draft.location = [x, draft.location?.[1]]
-                            }
+                            draft.location = updateCoordinate(draft.location, 0, v, 2)
                           })
                           return {
                             action: 'set-action-location-x',
@@ -274,12 +268,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            const y = Number.isNaN(v) ? undefined : v
-                            if (y === undefined && draft.location?.[0] === undefined) {
-                              delete draft.location
-                            } else {
-                              draft.location = [draft.location?.[0], y]
-                            }
+                            draft.location = updateCoordinate(draft.location, 1, v, 2)
                           })
                           return {
                             action: 'set-action-location-y',
@@ -333,7 +322,6 @@ export const ActionItem: FC<ActionItemProps> = memo(
                   <div className="flex items-center text-3xl">
                     <span className="text-gray-300 dark:text-gray-600">{'('}</span>
                     <NumericInput2
-                      intOnly
                       buttonPosition="none"
                       inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
                       value={action.distance?.[0] ?? ''}
@@ -344,7 +332,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            draft.distance = [v, draft.distance?.[1] ?? 0]
+                            draft.distance = updateCoordinate(draft.distance, 0, v, 2)
                           })
                           return {
                             action: 'set-action-distance-x',
@@ -356,7 +344,6 @@ export const ActionItem: FC<ActionItemProps> = memo(
                     />
                     <span className="mt-3 text-gray-300 dark:text-gray-600 text-xl font-serif">,</span>
                     <NumericInput2
-                      intOnly
                       buttonPosition="none"
                       inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
                       value={action.distance?.[1] ?? ''}
@@ -367,7 +354,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       onValueChange={(v) => {
                         edit(() => {
                           setAction((draft) => {
-                            draft.distance = [draft.distance?.[0] ?? 0, v]
+                            draft.distance = updateCoordinate(draft.distance, 1, v, 2)
                           })
                           return {
                             action: 'set-action-distance-y',
@@ -539,17 +526,12 @@ export const ActionItem: FC<ActionItemProps> = memo(
                                   <>
                                     <div>{item.description()}</div>
                                     <span className="mr-2 text-lg">x</span>
-                                    <NumericInput2
-                                      intOnly
-                                      min={1}
-                                      className="inline-flex"
-                                      inputClassName="!p-0 !w-8 text-center font-semibold"
-                                      value={action.skillTimes ?? 1}
-                                      wheelStepSize={1}
-                                      onValueChange={(v) => {
+                                    <SkillTimesInput
+                                      value={action.skillTimes}
+                                      onChange={(skillTimes) => {
                                         edit(() => {
                                           setAction((draft) => {
-                                            draft.skillTimes = v
+                                            draft.skillTimes = skillTimes
                                           })
                                           return {
                                             action: 'set-action-skillTimes',
@@ -1035,11 +1017,7 @@ const RectInput: FC<{
           style={{ width: String(value?.[index] ?? 0).length + 'ch' }}
           value={value?.[index] ?? ''}
           wheelStepSize={1}
-          onValueChange={(v) => {
-            const next: Rect = [value?.[0], value?.[1], value?.[2], value?.[3]]
-            next[index] = Number.isNaN(v) ? undefined : v
-            onChange(next.every((x) => x === undefined) ? undefined : next)
-          }}
+          onValueChange={(v) => onChange(updateCoordinate(value, index, v, 4))}
         />
       </Fragment>
     ))}

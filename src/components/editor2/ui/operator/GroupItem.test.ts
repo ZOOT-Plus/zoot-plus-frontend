@@ -1,0 +1,52 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { createStore, getDefaultStore } from 'jotai'
+import { createElement } from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+import { createStoreWrapper } from '../../../../../tests/jotai'
+import { i18n, translationsAtom } from '../../../../i18n/i18n'
+import { favGroupAtom } from '../../../../store/useFavGroups'
+import { editorAtoms } from '../../core/editor-state'
+import { GroupItem } from './GroupItem'
+
+vi.mock('../../../Toaster', () => ({ AppToaster: { show: vi.fn() } }))
+afterEach(cleanup)
+
+const labels = i18n.components.editor2.GroupItem
+const first = { name: 'Squad', opers: [{ name: '芬' }, { name: '阿米娅' }] }
+const second = { name: 'Squad', opers: [{ name: '芬', skill: 2 }] }
+
+function renderGroup(names: string[]) {
+  const store = createStore()
+  store.set(translationsAtom, getDefaultStore().get(translationsAtom))
+  localStorage.setItem('zoot-plus-fav-groups', JSON.stringify([first, second]))
+  store.set(editorAtoms.groups, [{ id: 'g', name: 'Squad', opers: names.map((name, i) => ({ id: 'op' + i, name })) }])
+  const baseGroupAtom = store.get(editorAtoms.baseGroupAtoms)[0]
+  render(createElement(GroupItem, { baseGroupAtom }), { wrapper: createStoreWrapper(store) })
+  return store
+}
+
+it('disables only members already in the target group in the add menu', async () => {
+  const store = renderGroup(['芬'])
+  store.set(editorAtoms.operators, [{ id: 'solo', name: '阿米娅' }])
+  fireEvent.click(screen.getByText(labels.add_operator))
+  const list = within(await screen.findByRole('listbox'))
+  expect(list.getByAltText('芬').closest('[aria-disabled="true"]')).not.toBeNull()
+  fireEvent.click(list.getByAltText('阿米娅'))
+  expect(store.get(editorAtoms.groups)[0].opers.map((op) => op.name)).toEqual(['芬', '阿米娅'])
+  expect(store.get(editorAtoms.operators)).toHaveLength(1)
+})
+
+it('overwrites only the same-name favorite chosen in the group menu', async () => {
+  const store = renderGroup(['阿米娅'])
+  fireEvent.click(screen.getByRole('button', { name: labels.group_actions }))
+  fireEvent.click(await screen.findByText(labels.add_to_favorites))
+  fireEvent.click(await screen.findByRole('button', { name: /#2:/ }))
+  expect(store.get(favGroupAtom)).toEqual([first, { name: 'Squad', opers: [{ name: '阿米娅' }] }])
+})
+
+it('never matches two identical legacy members to one favorite member', async () => {
+  renderGroup(['芬', '芬'])
+  fireEvent.click(screen.getByRole('button', { name: labels.group_actions }))
+  expect(await screen.findByText(labels.add_to_favorites)).toBeTruthy()
+})

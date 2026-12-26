@@ -111,6 +111,8 @@ export const languageAtom = atomWithStorage<Language>(languageStorageKey, defaul
 })
 
 let currentLanguage = getDefaultStore().get(languageAtom)
+const documentLanguages: Record<Language, string> = { cn: 'zh-CN', en: 'en' }
+document.documentElement.lang = documentLanguages[currentLanguage]
 let currentTranslations: I18NTranslations | undefined
 
 export const i18n = new Proxy({} as I18NTranslations & { currentLanguage: Language }, {
@@ -193,6 +195,7 @@ export const rawTranslationsAtom = atom(
     set(translationsAtom, translations)
 
     if (languageChanged) {
+      document.documentElement.lang = documentLanguages[rawTranslations.language]
       languageChangeEmitter.emit('languageChange', rawTranslations.language)
     }
   },

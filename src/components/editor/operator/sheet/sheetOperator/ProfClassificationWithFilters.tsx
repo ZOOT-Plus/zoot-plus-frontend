@@ -1,12 +1,8 @@
 import { Button, Divider, H4, H5, PopoverNext } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useAtomValue } from 'jotai'
-import { FC, ImgHTMLAttributes, useEffect, useMemo } from 'react'
+import { FC, ImgHTMLAttributes, useEffect } from 'react'
 
-import { PROFESSIONS } from 'models/operator'
-
-import { languageAtom, useTranslation } from '../../../../../i18n/i18n'
 import {
   DEFAULTPROFID,
   DEFAULTSUBPROFID,
@@ -22,55 +18,12 @@ export interface ProfClassificationWithFiltersProp {
 }
 
 export const ProfClassificationWithFilters: FC<ProfClassificationWithFiltersProp> = ({ toTop }) => {
-  const t = useTranslation()
-  const language = useAtomValue(languageAtom)
   const {
+    formattedProfessions,
+    subProfs,
     useProfFilterState: [{ selectedProf }, setProfFilter],
     usePaginationFilterState: [_, setPaginationFilter],
   } = useOperatorFilterProvider()
-
-  const formattedProfessions = useMemo(
-    () => [
-      {
-        id: DEFAULTPROFID.ALL,
-        name: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.all,
-        name_en: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.all,
-        sub: [],
-      },
-      {
-        id: DEFAULTPROFID.FAV,
-        name: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.favorites,
-        name_en: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.favorites,
-        sub: [],
-      },
-      ...PROFESSIONS.map((profession) => ({
-        ...profession,
-        name_en: profession.name_en || profession.name,
-      })),
-      {
-        id: DEFAULTPROFID.OTHERS,
-        name: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.others,
-        name_en: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.others,
-        sub: [],
-      },
-    ],
-    [t],
-  )
-  const subProfs = useMemo(() => {
-    return [
-      {
-        id: DEFAULTSUBPROFID.ALL,
-        name: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.all,
-        name_en: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.all,
-      },
-      {
-        id: DEFAULTSUBPROFID.SELECTED,
-        name: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.selected,
-        name_en: t.components.editor.operator.sheet.sheetOperator.ProfClassificationWithFilters.selected,
-      },
-      ...(formattedProfessions.find(({ id }) => id === selectedProf[0])?.sub || []),
-    ]
-  }, [selectedProf, formattedProfessions, t])
 
   useEffect(() => {
     toTop()
@@ -100,7 +53,7 @@ export const ProfClassificationWithFilters: FC<ProfClassificationWithFiltersProp
           <ProfIcon
             key={prof.id}
             profId={prof.id}
-            name={language === 'en' && prof.name_en ? prof.name_en : prof.name}
+            name={prof.name}
             selected={selectedProf.includes(prof.id)}
             onProfClick={() =>
               setProfFilter((prev) => ({
@@ -120,7 +73,7 @@ export const ProfClassificationWithFilters: FC<ProfClassificationWithFiltersProp
                 className={clsx(
                   'truncate cursor-pointer my-3 opacity-50 hover:underline hover:opacity-90',
                   selectedProf.includes(subProf.id) && '!opacity-100 underline',
-                  (language === 'en' && subProf.name_en ? subProf.name_en : subProf.name).length > 3 && '!text-base',
+                  subProf.name.length > 3 && '!text-base',
                 )}
                 onClick={() =>
                   setProfFilter(({ selectedProf, ...rest }) => ({
@@ -129,7 +82,7 @@ export const ProfClassificationWithFilters: FC<ProfClassificationWithFiltersProp
                   }))
                 }
               >
-                {language === 'en' && subProf.name_en ? subProf.name_en : subProf.name}
+                {subProf.name}
               </H4>
             </li>
           ))}

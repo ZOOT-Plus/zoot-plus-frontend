@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { createStore } from 'jotai'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const toaster = vi.hoisted(() => ({ show: vi.fn() }))
 
@@ -18,8 +18,6 @@ import {
   editorSaveAtom,
   useAutosave,
 } from '../autosave'
-
-beforeEach(() => localStorage.clear())
 
 afterEach(() => {
   cleanup()
@@ -89,18 +87,19 @@ describe('useAutosave', () => {
       wrapper: createStoreWrapper(store),
     })
 
-    act(() => vi.advanceTimersByTime(AUTO_SAVE_INTERVAL))
+    act(() => void vi.advanceTimersByTime(AUTO_SAVE_INTERVAL))
     expect(store.get(editorArchiveAtom)).toHaveLength(1)
 
     setDocumentTitle(store, 'Before unload save')
-    act(() => window.dispatchEvent(new Event('beforeunload')))
+    act(() => void window.dispatchEvent(new Event('beforeunload')))
     expect(store.get(editorArchiveAtom)).toHaveLength(2)
 
     setDocumentTitle(store, 'Unmount save')
-    act(() => unmount())
+    unmount()
     expect(store.get(editorArchiveAtom)).toHaveLength(3)
 
-    act(() => vi.advanceTimersByTime(AUTO_SAVE_INTERVAL))
+    setDocumentTitle(store, 'After unmount')
+    act(() => void vi.advanceTimersByTime(AUTO_SAVE_INTERVAL))
     expect(store.get(editorArchiveAtom)).toHaveLength(3)
   })
 })

@@ -34,97 +34,72 @@ describe('createHistoryAtom', () => {
   })
 })
 
-describe('useHistoryControls', () => {
-  it('undoes, redoes, and checks out entries while ignoring out-of-range requests', () => {
-    const stateAtom = atom({ value: 0 })
-    const historyAtom = createHistoryAtom(stateAtom, 5)
-    const store = createStore()
+function renderHistory() {
+  const stateAtom = atom({ value: 0 })
+  const historyAtom = createHistoryAtom(stateAtom, 5)
+  const store = createStore()
+  const { result } = renderHook(
+    () => ({
+      ...useHistoryControls(historyAtom),
+      ...useHistoryValue(historyAtom),
+      edit: useHistoryEdit(historyAtom),
+    }),
+    { wrapper: createStoreWrapper(store) },
+  )
 
-    for (const value of [1, 2]) {
-      store.set(historyAtom, (previous) => ({
-        ...previous,
-        stack: [...previous.stack, { action: 'edit', desc: 'Edit', state: { value }, time: Date.now() }],
-        index: previous.stack.length,
-      }))
-    }
-
-    const { result } = renderHook(() => useHistoryControls(historyAtom), {
-      wrapper: createStoreWrapper(store),
-    })
-
-    act(() => result.current.undo())
-    expect(store.get(stateAtom)).toEqual({ value: 1 })
-
-    act(() => result.current.undo())
-    expect(store.get(stateAtom)).toEqual({ value: 0 })
-
-    act(() => result.current.undo())
-    expect(store.get(historyAtom).index).toBe(0)
-
-    act(() => result.current.redo())
-    expect(store.get(stateAtom)).toEqual({ value: 1 })
-
-    act(() => result.current.checkout(2))
-    expect(store.get(stateAtom)).toEqual({ value: 2 })
-
-    act(() => result.current.redo())
-    expect(store.get(historyAtom).index).toBe(2)
-
-    act(() => result.current.checkout(-1))
-    act(() => result.current.checkout(3))
-    expect(store.get(historyAtom).index).toBe(2)
-
-    act(() => result.current.checkout(0))
-    expect(store.get(stateAtom)).toEqual({ value: 0 })
-  })
-})
-
-describe('useHistoryValue', () => {
-  it('exposes the selected state and undo/redo availability', () => {
-    const stateAtom = atom({ value: 0 })
-    const historyAtom = createHistoryAtom(stateAtom, 5)
-    const store = createStore()
-    const { result } = renderHook(() => useHistoryValue(historyAtom), {
-      wrapper: createStoreWrapper(store),
-    })
-
-    expect(result.current).toMatchObject({ state: { value: 0 }, canUndo: false, canRedo: false })
-
+  function editValue(value: number, squashBy?: string) {
     act(() =>
-      store.set(historyAtom, (previous) => ({
-        ...previous,
-        stack: [...previous.stack, { action: 'edit', desc: 'Edit', state: { value: 1 }, time: Date.now() }],
-        index: 1,
-      })),
+      result.current.edit((_, set) => {
+        set(stateAtom, { value })
+        return { action: 'set-value', desc: 'Set value', squashBy }
+      }),
     )
+  }
+  return { result, store, stateAtom, editValue }
+}
 
-    expect(result.current).toMatchObject({ state: { value: 1 }, canUndo: true, canRedo: false })
+it('keeps the selected state and undo/redo availability in sync when navigating history', () => {
+  const { result, store, stateAtom, editValue } = renderHistory()
+  expect(result.current).toMatchObject({ state: { value: 0 }, canUndo: false, canRedo: false })
 
-    act(() => store.set(historyAtom, (previous) => ({ ...previous, index: 0 })))
+  editValue(1)
+  editValue(2)
+  expect(result.current).toMatchObject({ state: { value: 2 }, canUndo: true, canRedo: false })
 
-    expect(result.current).toMatchObject({ state: { value: 0 }, canUndo: false, canRedo: true })
-  })
+  act(() => result.current.undo())
+  expect(result.current).toMatchObject({ state: { value: 1 }, canUndo: true, canRedo: true })
+  expect(store.get(stateAtom)).toEqual({ value: 1 })
+
+  act(() => result.current.undo())
+  expect(result.current).toMatchObject({ state: { value: 0 }, canUndo: false, canRedo: true })
+  expect(store.get(stateAtom)).toEqual({ value: 0 })
+  act(() => result.current.undo())
+  expect(result.current.history.index).toBe(0)
+
+  act(() => result.current.redo())
+  expect(store.get(stateAtom)).toEqual({ value: 1 })
+
+  act(() => result.current.checkout(2))
+  expect(store.get(stateAtom)).toEqual({ value: 2 })
+
+  act(() => result.current.redo())
+  expect(result.current.history.index).toBe(2)
+
+  act(() => result.current.checkout(-1))
+  act(() => result.current.checkout(3))
+  expect(result.current.history.index).toBe(2)
+
+  act(() => result.current.checkout(0))
+  expect(store.get(stateAtom)).toEqual({ value: 0 })
 })
 
 describe('useHistoryEdit', () => {
   it('records edits and squashes consecutive matching checkpoints', () => {
-    const stateAtom = atom({ value: 0 })
-    const historyAtom = createHistoryAtom(stateAtom, 5)
-    const store = createStore()
-    const { result } = renderHook(() => useHistoryEdit(historyAtom), {
-      wrapper: createStoreWrapper(store),
-    })
+    const { result, store, stateAtom, editValue } = renderHistory()
+    editValue(1, 'value')
+    editValue(2, 'value')
 
-    for (const value of [1, 2]) {
-      act(() =>
-        result.current((_, set) => {
-          set(stateAtom, { value })
-          return { action: 'set-value', desc: 'Set value', squashBy: 'value' }
-        }),
-      )
-    }
-
-    const history = store.get(historyAtom)
+    const { history } = result.current
     expect(store.get(stateAtom)).toEqual({ value: 2 })
     expect(history.stack).toHaveLength(2)
     expect(history.stack[0].state).toEqual({ value: 0 })
@@ -136,21 +111,16 @@ describe('useHistoryEdit', () => {
   })
 
   it('applies skipped edits without adding a history entry', () => {
-    const stateAtom = atom({ value: 0 })
-    const historyAtom = createHistoryAtom(stateAtom, 5)
-    const store = createStore()
-    const { result } = renderHook(() => useHistoryEdit(historyAtom), {
-      wrapper: createStoreWrapper(store),
-    })
+    const { result, store, stateAtom } = renderHistory()
 
     act(() =>
-      result.current((_, set, skip) => {
+      result.current.edit((_, set, skip) => {
         set(stateAtom, { value: 1 })
         return skip
       }),
     )
 
     expect(store.get(stateAtom)).toEqual({ value: 1 })
-    expect(store.get(historyAtom).stack).toHaveLength(1)
+    expect(result.current.history.stack).toHaveLength(1)
   })
 })

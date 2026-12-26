@@ -119,7 +119,7 @@ const CreateOperatorButton: FC<{}> = () => {
   const t = useTranslation()
   return (
     <OperatorSelect
-      markPicked
+      pickedOperatorsAtom={editorAtoms.operators}
       onSelect={(name, { operatorId }) => {
         if (operatorId) {
           addOperatorById(operatorId)

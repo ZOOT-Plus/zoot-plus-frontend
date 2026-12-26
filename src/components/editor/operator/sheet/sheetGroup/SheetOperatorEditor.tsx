@@ -8,6 +8,7 @@ import { getLocalizedOperatorName } from 'models/operator'
 
 import { languageAtom, useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
+import { AppToaster } from '../../../../Toaster'
 import { Group, Operator } from '../../EditorSheet'
 import { SheetContainerSkeleton, SheetContainerSkeletonProps } from '../SheetContainerSkeleton'
 import { OperatorNoData } from '../SheetNoneData'
@@ -64,6 +65,16 @@ const SheetOperatorEditorForm: FC<SheetOperatorEditorFormProp> = ({ name, opers 
 
   const onSubmit: DetailedHTMLProps<React.FormHTMLAttributes<HTMLFormElement>, HTMLFormElement>['onSubmit'] = (e) => {
     e.preventDefault()
+    // v1 moves members by name; check before changing any source list.
+    const names = selectedOperators.map((op) => op.operName)
+    const duplicate = names.find((name, index) => names.indexOf(name) !== index)
+    if (duplicate) {
+      AppToaster.show({
+        message: t.components.editor2.validation.duplicate_group_member({ name: getLocalizedOperatorName(duplicate) }),
+        intent: 'danger',
+      })
+      return
+    }
     const needModifyGroups = selectedOperators.reduce(
       (acc, { groupName, operName }) => {
         const key = groupName || 'noneGrouped'

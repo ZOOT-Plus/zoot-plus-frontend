@@ -5,6 +5,20 @@ import { dehydrateOperation, hydrateOperation, toEditorOperation, toMaaOperation
 import { operationForParsing } from '../schema'
 
 describe('operation reconciliation', () => {
+  it('defaults only the empty camera axis to zero on export without changing the draft', () => {
+    const operation = toEditorOperation(
+      operationForParsing.parse({
+        actions: [
+          { type: CopilotDocV1.Type.MoveCamera, distance: [3, null] },
+          { type: CopilotDocV1.Type.MoveCamera, distance: [null, -1.5] },
+        ],
+      }),
+    )
+
+    expect(toMaaOperation(operation).actions).toMatchObject([{ distance: [3, 0] }, { distance: [0, -1.5] }])
+    expect(operation.actions[0]).toMatchObject({ distance: [3, null] })
+  })
+
   it('strips editor IDs when dehydrating and creates fresh IDs when hydrating', () => {
     const operation = operationForParsing.parse({
       opers: [{ name: 'Operator' }],

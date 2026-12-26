@@ -16,18 +16,18 @@ export const AppLayout: FCC = ({ children }) => {
 
   return (
     <div className="flex flex-col h-full w-full bg-zinc-50 ">
-      <Navbar className="flex w-full px-8 py-2 items-center bg-zinc-100 shadow fixed h-14 z-20 whitespace-nowrap overflow-x-none overflow-y-hidden">
+      <Navbar className="flex w-full px-3 sm:px-8 py-2 items-center bg-zinc-100 shadow fixed h-14 z-20 whitespace-nowrap overflow-y-hidden">
         <Link to="/" className="flex items-center hover:no-underline ">
           <div className="select-none text-lg font-bold leading-none">PRTS Plus</div>
 
-          <Tag minimal className="ml-1" intent="warning">
+          <Tag minimal className="ml-1 max-sm:!hidden" intent="warning">
             Beta
           </Tag>
         </Link>
 
-        <div className="w-[1px] bg-gray-200 ml-4 mr-2 my-0.5 flex self-stretch" />
+        <div className="w-[1px] bg-gray-200 ml-4 mr-2 my-0.5 hidden lg:flex self-stretch" />
 
-        <div className="md:flex items-center hidden">
+        <div className="lg:flex items-center hidden">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}
@@ -45,7 +45,7 @@ export const AppLayout: FCC = ({ children }) => {
 
         <div className="flex-1" />
 
-        <div className="flex md:gap-4 gap-3">
+        <div className="flex sm:gap-4 gap-2">
           <NavExpandButton />
           <LanguageSwitcher />
           <ThemeSwitchButton />

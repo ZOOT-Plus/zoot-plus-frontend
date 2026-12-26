@@ -1,179 +1,91 @@
 import { produce } from 'immer'
-import { useAtom } from 'jotai'
-import { uniqueId } from 'lodash-es'
+import { useAtomValue } from 'jotai'
+import { useCallback, useMemo } from 'react'
 
 import { i18n } from '../../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
-import { SheetProvider } from '../../../../editor/operator/sheet/SheetProvider'
+import { isSameOperatorConfig, matchOperatorIdentity } from '../../../../../models/operator'
 import { OperatorFilterProvider } from '../../../../editor/operator/sheet/sheetOperator/SheetOperatorFilterProvider'
-import { EditorGroup, EditorOperation, EditorOperator, editorAtoms, useEdit } from '../../../core/editor-state'
-import { createGroup } from '../../../core/models/group'
+import { EditorGroup, EditorOperator, editorAtoms, useEdit } from '../../../core/editor-state'
 import { createOperator } from '../../../core/models/operator'
 import { SheetList } from './SheetList'
 
-// TODO: 兼容性处理，以后要去掉
-const ensureEditorOperator = (operation: EditorOperation, operator: CopilotDocV1.Operator): EditorOperator => {
-  if (operator._id) {
-    const { _id, ...rest } = operator
-    return { ...rest, id: uniqueId() }
-  }
-  const matchedOperator = operation.opers.find((op) => op.name === operator.name)
-  if (matchedOperator) {
-    return matchedOperator
-  }
-  for (const group of operation.groups) {
-    const matchedOperator = group.opers.find((op) => op.name === operator.name)
-    if (matchedOperator) {
-      return matchedOperator
-    }
-  }
-  return { ...operator, id: uniqueId() }
+function operatorLists(opers: EditorOperator[], groups: EditorGroup[], activeGroupId?: string) {
+  const active = groups.find((group) => group.id === activeGroupId)
+  return active ? [active.opers] : [opers, ...groups.map((group) => group.opers)]
 }
 
-const ensureEditorGroup = (operation: EditorOperation, group: CopilotDocV1.Group): EditorGroup => {
-  if (group._id) {
-    const { _id, ...rest } = group
-    return {
-      ...rest,
-      id: uniqueId(),
-      opers: rest.opers?.map((o) => ensureEditorOperator(operation, o)) ?? [],
-    }
+function findMatch(lists: EditorOperator[][], operator: CopilotDocV1.Operator, fromFavorites: boolean) {
+  let fallback
+  for (const list of lists) {
+    const index = list.findIndex((op) => matchOperatorIdentity(op, operator))
+    if (index < 0) continue
+    // Outside quick edit a different group may already have the exact favorite.
+    if (!fromFavorites || isSameOperatorConfig(list[index], operator)) return { list, index, selected: true }
+    fallback ??= { list, index, selected: false }
   }
-  const matchedGroup = operation.groups.find((g) => g.name === group.name)
-  if (matchedGroup) {
-    return matchedGroup
-  }
-  return {
-    ...group,
-    id: uniqueId(),
-    opers: group.opers?.map((op) => ensureEditorOperator(operation, op)) || [],
-  }
+  return fallback
 }
 
 export const OperatorSheet = () => {
-  const [operators] = useAtom(editorAtoms.operators)
-  const [groups] = useAtom(editorAtoms.groups)
+  const opers = useAtomValue(editorAtoms.operators)
+  const groups = useAtomValue(editorAtoms.groups)
+  const activeGroupId = useAtomValue(editorAtoms.activeGroupIdAtom)
+  const lists = useMemo(() => operatorLists(opers, groups, activeGroupId), [opers, groups, activeGroupId])
+  const candidates = useMemo(() => lists.flat(), [lists])
+  const getSelection = useCallback(
+    (operator: CopilotDocV1.Operator, fromFavorites: boolean) => {
+      const match = findMatch(lists, operator, fromFavorites)
+      if (!match) return { selected: false, grouped: false }
+      return {
+        selected: match.selected,
+        grouped: match.selected && match.list !== opers,
+        id: match.list[match.index].id,
+      }
+    },
+    [lists, opers],
+  )
+  const isSelected = useCallback(
+    (operator: CopilotDocV1.Operator, fromFavorites: boolean) => getSelection(operator, fromFavorites).selected,
+    [getSelection],
+  )
   const edit = useEdit()
 
-  const submitOperator = (_operator: CopilotDocV1.Operator) => {
+  const submitOperators = (operators: CopilotDocV1.Operator[], fromFavorites: boolean) => {
     edit((get, set, skip) => {
-      let checkpoint = skip
       const operation = get(editorAtoms.operation)
-      const operator = ensureEditorOperator(operation, _operator)
-
-      const newOperation = produce(operation, (draft) => {
-        let targetOperator = draft.opers.find((op) => op.id === operator.id)
-        if (!targetOperator) {
-          for (const group of draft.groups) {
-            targetOperator = group.opers.find((op) => op.id === operator.id)
-            if (targetOperator) {
-              break
-            }
+      let added = false
+      const next = produce(operation, (draft) => {
+        const lists = operatorLists(draft.opers, draft.groups, activeGroupId)
+        operators.forEach((operator) => {
+          const match = findMatch(lists, operator, fromFavorites)
+          if (!match) {
+            lists[0].push(createOperator(operator, !fromFavorites))
+            added = true
+          } else if (!match.selected) {
+            const { list, index } = match
+            list[index] = { ...operator, id: list[index].id }
           }
-        }
-        if (targetOperator) {
-          Object.assign(targetOperator, operator)
-          checkpoint = {
-            action: 'update-operator',
-            desc: i18n.actions.editor2.update_operator,
-          }
-        } else {
-          const newOperator = createOperator(operator)
-          const activeGroupId = get(editorAtoms.activeGroupIdAtom)
-          if (activeGroupId) {
-            const activeGroup = draft.groups.find((g) => g.id === activeGroupId)
-            activeGroup?.opers.push(newOperator)
-          } else {
-            draft.opers.push(newOperator)
-          }
-          checkpoint = {
-            action: 'add-operator',
-            desc: i18n.actions.editor2.add_operator,
-          }
-        }
+        })
       })
-      set(editorAtoms.operation, newOperation)
-      return checkpoint
-    })
-    return true
-  }
-
-  const submitGroup = (_group: CopilotDocV1.Group) => {
-    edit((get, set, skip) => {
-      let checkpoint = skip
-      const operation = get(editorAtoms.operation)
-      const group = ensureEditorGroup(operation, _group)
-
-      const newOperation = produce(operation, (draft) => {
-        const targetGroup = draft.groups.find((g) => g.id === group.id)
-        if (targetGroup) {
-          Object.assign(targetGroup, group)
-          checkpoint = {
-            action: 'update-group',
-            desc: i18n.actions.editor2.update_group,
-          }
-        } else {
-          draft.groups.push(createGroup(group))
-          checkpoint = {
-            action: 'add-group',
-            desc: i18n.actions.editor2.add_group,
-          }
-        }
-      })
-      set(editorAtoms.operation, newOperation)
-      return checkpoint
-    })
-    return true
-  }
-
-  const removeOperator = (index: number | number[] | undefined) => {
-    if (index === undefined || index === -1) return
-    if (typeof index === 'number') {
-      index = [index]
-    }
-    edit((get, set) => {
-      set(editorAtoms.operation, (operation) =>
-        produce(operation, (draft) => {
-          draft.opers = draft.opers.filter((_, i) => !index.includes(i))
-        }),
-      )
-      return {
-        action: 'remove-operator',
-        desc: i18n.actions.editor2.delete_operator,
-      }
+      if (next === operation) return skip
+      set(editorAtoms.operation, next)
+      return added
+        ? { action: 'add-operator', desc: i18n.actions.editor2.add_operator }
+        : { action: 'update-operator', desc: i18n.actions.editor2.update_operator }
     })
   }
 
-  const removeGroup = (index: number | number[] | undefined) => {
-    if (index === undefined || index === -1) return
-    if (typeof index === 'number') {
-      index = [index]
-    }
-    edit((get, set) => {
-      set(editorAtoms.operation, (operation) =>
-        produce(operation, (draft) => {
-          draft.groups = draft.groups.filter((_, i) => !index.includes(i))
-        }),
-      )
-      return {
-        action: 'remove-group',
-        desc: i18n.actions.editor2.delete_group,
-      }
+  const removeOperators = (ids: string[]) => {
+    edit((_, set) => {
+      set(editorAtoms.operators, (prev) => prev.filter((op) => !ids.includes(op.id)))
+      return { action: 'remove-operator', desc: i18n.actions.editor2.delete_operator }
     })
   }
 
   return (
-    <SheetProvider
-      submitOperator={submitOperator}
-      submitGroup={submitGroup}
-      existedOperators={operators}
-      existedGroups={groups}
-      removeOperator={removeOperator}
-      removeGroup={removeGroup}
-    >
-      <OperatorFilterProvider>
-        <SheetList />
-      </OperatorFilterProvider>
-    </SheetProvider>
+    <OperatorFilterProvider existedOperators={candidates} isSelected={isSelected}>
+      <SheetList getSelection={getSelection} submitOperators={submitOperators} removeOperators={removeOperators} />
+    </OperatorFilterProvider>
   )
 }

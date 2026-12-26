@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai'
 import { noop } from 'lodash-es'
+import { useMemo } from 'react'
 import { CopilotSetQuery, CopilotSetStatus, CopilotSetUpdateReq, PagedDTOCopilotSetListRes } from 'zoot-plus-client'
 import useSWR from 'swr'
 import useSWRInfinite from 'swr/infinite'
@@ -12,6 +13,8 @@ import { authAtom } from '../store/auth'
 import { ApiError } from 'utils/error'
 
 export type OrderBy = 'views' | 'hot' | 'id'
+
+export const OPERATION_SET_PAGE_SIZE = 50
 
 export interface UseOperationSetsParams {
   keyword?: string
@@ -50,7 +53,7 @@ export function useOperationSets({
       return [
         'operationSets',
         {
-          limit: 50,
+          limit: OPERATION_SET_PAGE_SIZE,
           page: pageIndex + 1,
           keyword,
           creatorId: creatorId === 'me' ? auth.userId : creatorId,
@@ -74,7 +77,7 @@ export function useOperationSets({
 
   const isReachingEnd = !!pages?.some((page) => !page.hasNext)
   const total = pages?.[0]?.total ?? 0
-  const operationSets = pages?.map((page) => page.data).flat()
+  const operationSets = useMemo(() => pages?.flatMap((page) => page.data), [pages])
 
   return {
     operationSets,
@@ -137,9 +140,10 @@ export function useOperationSetSearch({ keyword, suspense, disabled, ...params }
     disabled: !!id,
   })
 
+  const singleSet = useMemo(() => (operationSet ? [operationSet] : []), [operationSet])
   if (id) {
     return {
-      operationSets: operationSet ? [operationSet] : [],
+      operationSets: singleSet,
       total: operationSet ? 1 : 0,
       isReachingEnd: true,
       setSize: noop,

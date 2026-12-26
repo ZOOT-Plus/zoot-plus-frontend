@@ -7,12 +7,14 @@ import { ComponentType, ReactNode, useEffect, useMemo, useRef, useState } from '
 import { neoLayoutAtom } from 'store/pref'
 
 import { useTranslation } from '../i18n/i18n'
-import { OperatorMatcherFilter, getOperationMatchResult } from '../models/operatorMatcher'
+import { OperatorMatcherFilter, getOperationMatchResult, matchesOperationModes } from '../models/operatorMatcher'
 import { Operation } from '../models/operation'
 import { NeoOperationCard, OperationCard } from './OperationCard'
 import { withSuspensable } from './Suspensable'
 import { AddToOperationSetButton } from './operation-set/AddToOperationSet'
 import { OperationsData } from 'apis/operation'
+
+const MAX_AUTO_LOAD_COUNT = 5
 
 interface OperationListProps extends UseOperationsParams {
   multiselect?: boolean
@@ -28,7 +30,14 @@ export const OperationList: ComponentType<OperationListProps> = withSuspensable(
     })
 
     return (
-      <OperationListView multiselect={multiselect} onUpdate={onUpdate} operatorMatcher={operatorMatcher} data={data} />
+      <OperationListView
+        multiselect={multiselect}
+        onUpdate={onUpdate}
+        operatorMatcher={operatorMatcher}
+        data={data}
+        limit={params.limit}
+        queryKey={JSON.stringify(params)}
+      />
     )
   },
   {
@@ -41,16 +50,20 @@ export function OperationListView({
   onUpdate,
   operatorMatcher,
   data,
+  limit = 50,
+  queryKey,
 }: {
   multiselect?: boolean
   onUpdate?: (params: { total: number }) => void
   operatorMatcher?: OperatorMatcherFilter
   data: OperationsData
+  limit?: number
+  queryKey?: string
 }) {
   const t = useTranslation()
   const neoLayout = useAtomValue(neoLayoutAtom)
 
-  const { operations, total, setSize, isValidating, isReachingEnd } = data
+  const { operations, total, setSize, loadMore, isValidating, isReachingEnd, error } = data
 
   // make TS happy: we got Suspense out there
   if (!operations) throw new Error('unreachable')
@@ -66,10 +79,11 @@ export function OperationListView({
   const visibleOperations = useMemo(
     () =>
       operatorMatcher
-        ? resolvedOperations.filter(({ match }) => match && operatorMatcher.modes.includes(match.mode))
+        ? resolvedOperations.filter(({ match }) => match && matchesOperationModes(match, operatorMatcher.modes))
         : resolvedOperations,
     [operatorMatcher, resolvedOperations],
   )
+  const visibleTarget = useRef(limit)
   const autoLoadCount = useRef(0)
 
   useEffect(() => {
@@ -77,23 +91,25 @@ export function OperationListView({
   }, [total, onUpdate])
 
   useEffect(() => {
+    visibleTarget.current = limit
     autoLoadCount.current = 0
-  }, [operatorMatcher])
+  }, [operatorMatcher, queryKey, limit])
 
   useEffect(() => {
     if (
       !operatorMatcher ||
-      visibleOperations.length > 0 ||
+      visibleOperations.length >= visibleTarget.current ||
       isReachingEnd ||
       isValidating ||
-      autoLoadCount.current >= 2
+      autoLoadCount.current >= MAX_AUTO_LOAD_COUNT ||
+      error
     ) {
       return
     }
 
+    loadMore()
     autoLoadCount.current += 1
-    void setSize((size) => size + 1)
-  }, [isReachingEnd, isValidating, operatorMatcher, setSize, visibleOperations.length])
+  }, [error, isReachingEnd, isValidating, operatorMatcher, limit, loadMore, visibleOperations])
 
   const [selectedOperations, setSelectedOperations] = useState<Operation[]>([])
   const updateSelection = (add: Operation[], remove: Operation[]) => {
@@ -219,7 +235,11 @@ export function OperationListView({
           className="mt-2"
           large
           fill
-          onClick={() => setSize((size) => size + 1)}
+          onClick={() => {
+            visibleTarget.current = visibleOperations.length + limit
+            autoLoadCount.current = 0
+            void setSize((size) => size + 1)
+          }}
         />
       )}
     </>
