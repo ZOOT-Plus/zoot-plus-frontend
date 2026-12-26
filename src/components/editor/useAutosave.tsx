@@ -2,6 +2,7 @@ import { Alert, Button, ButtonProps, Callout, H4, Menu, MenuItem, PopoverNext } 
 
 import { first, isEqual } from 'lodash-es'
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { useLatest } from 'react-use'
 
 import { useTranslation } from '../../i18n/i18n'
 import { formatRelativeTime } from '../../utils/times'
@@ -44,9 +45,7 @@ export function useAutosave<T>(
   })
 
   const latestArchive = useRef(archive)
-  latestArchive.current = archive
-
-  const timer = useRef<ReturnType<typeof setInterval>>()
+  const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
 
   const doSave = useCallback(
     (value: T = getValue()) => {
@@ -68,6 +67,8 @@ export function useAutosave<T>(
       while (newArchive.length > 0) {
         try {
           localStorage.setItem(key, JSON.stringify(newArchive))
+          // Unmount can follow beforeunload before React renders the updated archive.
+          latestArchive.current = newArchive
           setArchive(newArchive)
           onSave?.(value, newArchive)
           break
@@ -100,9 +101,15 @@ export function useAutosave<T>(
     [doSave, interval],
   )
 
-  // trigger save on unmount and page unload
-  useEffect(() => () => save(), [save])
-  window.addEventListener('beforeunload', () => save())
+  const latestSave = useLatest(doSave)
+  useEffect(() => {
+    const onUnload = () => latestSave.current()
+    window.addEventListener('beforeunload', onUnload)
+    return () => {
+      window.removeEventListener('beforeunload', onUnload)
+      onUnload()
+    }
+  }, [latestSave])
 
   return {
     archive,
@@ -126,7 +133,7 @@ export const AutosaveSheet = <T,>({
 }: AutosaveSheetProps<T>) => {
   const t = useTranslation()
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
-  const restoringRecord = useRef<Record<T>>()
+  const restoringRecord = useRef<Record<T> | undefined>(undefined)
 
   const formatTime = (timestamp?: number) => {
     if (!timestamp) return ''
