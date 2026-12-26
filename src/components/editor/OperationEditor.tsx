@@ -33,7 +33,7 @@ import {
   isHardMode,
   toNormalMode,
 } from '../../models/level'
-import { useBreakpoint } from '../../utils/device'
+import { useCurrentSize } from '../../utils/useCurrenSize'
 import { formatError } from '../../utils/error'
 import { Suggest } from '../Suggest'
 import { CopilotTypePicker, VideoUrlField } from './CopilotTypePicker'
@@ -267,7 +267,7 @@ export const OperationEditor: FC<OperationEditorProps> = ({
 
   const stageName = watch('stageName')
 
-  const breakpoint = useBreakpoint()
+  const { isLG } = useCurrentSize()
 
   // set default title if not set
   useEffect(() => {
@@ -383,7 +383,7 @@ export const OperationEditor: FC<OperationEditorProps> = ({
           </div>
         </div>
 
-        {breakpoint !== 'tablet' && <FloatingMap />}
+        {!isLG && <FloatingMap />}
       </section>
     </FloatingMapContext>
   )

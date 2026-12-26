@@ -4,7 +4,7 @@ import { FC, useEffect } from 'react'
 import { useLevels } from '../../../apis/level'
 import { findLevelByStageName } from '../../../models/level'
 import { CopilotType } from '../../../models/operation'
-import { useBreakpoint } from '../../../utils/device'
+import { useCurrentSize } from '../../../utils/useCurrenSize'
 import { FloatingMap } from '../../editor/floatingMap/FloatingMap'
 import { FloatingMapContext, useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
 import { editorAtoms } from '../core/editor-state'
@@ -20,8 +20,8 @@ export const LegacyEditor: FC = () => (
 )
 
 const LegacyFloatingMapBreakpoint: FC = () => {
-  const breakpoint = useBreakpoint()
-  return breakpoint === 'tablet' ? null : <FloatingMap />
+  const { isLG } = useCurrentSize()
+  return isLG ? null : <FloatingMap />
 }
 
 const LegacyEditorBody: FC = () => {

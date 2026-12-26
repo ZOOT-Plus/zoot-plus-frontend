@@ -6,7 +6,7 @@ import * as Sentry from '@sentry/react'
 import 'normalize.css'
 import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
-import { ReactGA } from 'utils/react-ga'
+import { initAnalytics } from 'utils/analytics'
 import { Route, Routes } from 'react-router-dom'
 
 import { withSuspensable } from 'components/Suspensable'
@@ -38,7 +38,7 @@ Sentry.init({
   },
 })
 
-ReactGA.initialize('G-K3MCHSLB5K')
+initAnalytics('G-K3MCHSLB5K')
 
 // add platform class to root element
 if (navigator.userAgent.includes('Win')) {

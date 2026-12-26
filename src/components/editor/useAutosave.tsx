@@ -1,8 +1,7 @@
 import { Alert, Button, ButtonProps, Callout, H4, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
 
 import { first, isEqual } from 'lodash-es'
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { useLatest } from 'react-use'
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useTranslation } from '../../i18n/i18n'
 import { formatRelativeTime } from '../../utils/times'
@@ -45,7 +44,6 @@ export function useAutosave<T>(
   })
 
   const latestArchive = useRef(archive)
-  const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
 
   const doSave = useCallback(
     (value: T = getValue()) => {
@@ -85,36 +83,22 @@ export function useAutosave<T>(
     [limit, getValue, key, onSave, shouldSave],
   )
 
+  const latestSave = useRef(doSave)
+  useLayoutEffect(() => {
+    latestSave.current = doSave
+  }, [doSave])
   useEffect(() => {
-    clearInterval(timer.current)
-    timer.current = setInterval(doSave, interval)
-    return () => clearInterval(timer.current)
-  }, [interval, limit, doSave])
-
-  // immediately save and reset the timer
-  const save = useCallback(
-    (value?: T) => {
-      doSave(value)
-      clearInterval(timer.current)
-      timer.current = setInterval(doSave, interval)
-    },
-    [doSave, interval],
-  )
-
-  const latestSave = useLatest(doSave)
-  useEffect(() => {
-    const onUnload = () => latestSave.current()
-    window.addEventListener('beforeunload', onUnload)
+    const save = () => latestSave.current()
+    const timer = setInterval(save, interval)
+    window.addEventListener('beforeunload', save)
     return () => {
-      window.removeEventListener('beforeunload', onUnload)
-      onUnload()
+      clearInterval(timer)
+      window.removeEventListener('beforeunload', save)
+      save()
     }
-  }, [latestSave])
+  }, [interval])
 
-  return {
-    archive,
-    save,
-  }
+  return { archive }
 }
 
 interface AutosaveSheetProps<T> extends ButtonProps {

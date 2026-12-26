@@ -43,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
               { name: 'react', test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/ },
               {
                 name: 'reactplugins',
-                test: /node_modules[\\/](react-use|react-markdown|react-ga-neo|react-hook-form)[\\/]/,
+                test: /node_modules[\\/](react-markdown|react-hook-form)[\\/]/,
               },
               { name: 'blueprint', test: /node_modules[\\/]@blueprintjs[\\/]core[\\/]/ },
               { name: 'blueprintaddon', test: /node_modules[\\/]@blueprintjs[\\/]select[\\/]/ },
