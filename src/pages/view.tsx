@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom'
 
-import { OperationViewer } from 'components/viewer/OperationViewer'
+import { OperationViewer } from 'components/viewer/LazyViewers'
 
 export const ViewPage = () => {
   const { id } = useParams()

@@ -42,25 +42,11 @@ export default defineConfig(({ command, mode }) => {
       rolldownOptions: {
         output: {
           codeSplitting: {
+            // 只单独缓存稳定的大依赖，其余按实际路由/弹窗引用拆分，避免拉入未打开的功能。
             groups: [
-              { name: 'zootplusclient', test: /zoot-plus-client/ },
-              { name: 'react', test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/ },
-              {
-                name: 'reactplugins',
-                test: /node_modules[\\/](react-markdown|react-hook-form)[\\/]/,
-              },
-              { name: 'blueprint', test: /node_modules[\\/]@blueprintjs[\\/]core[\\/]/ },
-              { name: 'blueprintaddon', test: /node_modules[\\/]@blueprintjs[\\/]select[\\/]/ },
+              { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom)[\\/]/ },
               { name: 'sentry', test: /node_modules[\\/]@sentry[\\/]/ },
-              { name: 'dnd', test: /node_modules[\\/]@dnd-kit[\\/]/ },
-              { name: 'jotai', test: /node_modules[\\/](jotai|jotai-[^\\/]+|immer)[\\/]/ },
-              { name: 'remark', test: /node_modules[\\/](remark-gfm|remark-breaks)[\\/]/ },
-              { name: 'ajv', test: /node_modules[\\/](ajv|ajv-i18n)[\\/]/ },
-              { name: 'linkify', test: /node_modules[\\/](linkify-react|linkifyjs)[\\/]/ },
-              {
-                name: 'utils',
-                test: /node_modules[\\/](lodash-es|clsx|dayjs|fuse.js|mitt|swr|camelcase-keys|snakecase-keys|zod)[\\/]/,
-              },
+              { name: 'blueprint', test: /node_modules[\\/]@blueprintjs[\\/](core|select)[\\/]/ },
             ],
           },
         },
