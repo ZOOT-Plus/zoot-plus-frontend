@@ -1,15 +1,10 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 
 import { OperationViewer } from 'components/viewer/LazyViewers'
 
 export const ViewPage = () => {
   const { id } = useParams()
-  const navigate = useNavigate()
-
-  if (!id) {
-    navigate('/')
-    return null
-  }
+  if (!id) return <Navigate to="/" replace />
 
   return (
     <div className="pb-16">
