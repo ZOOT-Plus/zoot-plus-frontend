@@ -43,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
               { name: 'react', test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/ },
               {
                 name: 'reactplugins',
-                test: /node_modules[\\/](react-use|react-rating|react-markdown|react-ga-neo|react-hook-form)[\\/]/,
+                test: /node_modules[\\/](react-use|react-markdown|react-ga-neo|react-hook-form)[\\/]/,
               },
               { name: 'blueprint', test: /node_modules[\\/]@blueprintjs[\\/]core[\\/]/ },
               { name: 'blueprintaddon', test: /node_modules[\\/]@blueprintjs[\\/]select[\\/]/ },
@@ -51,7 +51,6 @@ export default defineConfig(({ command, mode }) => {
               { name: 'dnd', test: /node_modules[\\/]@dnd-kit[\\/]/ },
               { name: 'jotai', test: /node_modules[\\/](jotai|jotai-[^\\/]+|immer)[\\/]/ },
               { name: 'remark', test: /node_modules[\\/](remark-gfm|remark-breaks)[\\/]/ },
-              { name: 'iconify', test: /node_modules[\\/]@iconify[\\/]react[\\/]/ },
               { name: 'ajv', test: /node_modules[\\/](ajv|ajv-i18n)[\\/]/ },
               { name: 'linkify', test: /node_modules[\\/](linkify-react|linkifyjs)[\\/]/ },
               {

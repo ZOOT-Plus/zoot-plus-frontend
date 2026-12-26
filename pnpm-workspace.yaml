@@ -4,4 +4,5 @@ allowBuilds:
   sharp: true
 
 overrides:
-  react-rating>@types/react: ^18.0.0
+  # DevTool 仅用 v4()；11 是修复 GHSA-w5hq-g745-h8pq 且保留 CommonJS 的版本。
+  '@hookform/devtools>uuid': 11.1.1
