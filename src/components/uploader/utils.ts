@@ -1,7 +1,5 @@
-import { isString } from '@sentry/utils'
-
 import ajvLocalizeZh from 'ajv-i18n/localize/zh'
-import { isFinite, isPlainObject } from 'lodash-es'
+import { isFinite, isPlainObject, isString } from 'lodash-es'
 
 import { i18n } from '../../i18n/i18n'
 import { CopilotDocV1 } from '../../models/copilot.schema'

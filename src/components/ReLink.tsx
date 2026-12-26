@@ -1,5 +1,4 @@
-import { isString } from '@sentry/utils'
-
+import { isString } from 'lodash-es'
 import { Link, LinkProps, useHref, useLinkClickHandler, useSearchParams } from 'react-router-dom'
 import { SetOptional } from 'type-fest'
 

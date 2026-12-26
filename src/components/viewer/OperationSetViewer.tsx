@@ -310,7 +310,7 @@ function OperationSetViewerOperatorsSection({ operationSet }: { operationSet: Op
                 <NonIdealState
                   icon="issue"
                   title={t.components.Suspensable.loadFailed}
-                  description={error.message}
+                  description={formatError(error)}
                   className="py-4"
                 />
               )}

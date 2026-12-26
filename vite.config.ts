@@ -47,7 +47,7 @@ export default defineConfig(({ command, mode }) => {
               },
               { name: 'blueprint', test: /node_modules[\\/]@blueprintjs[\\/]core[\\/]/ },
               { name: 'blueprintaddon', test: /node_modules[\\/]@blueprintjs[\\/]select[\\/]/ },
-              { name: 'sentry', test: /node_modules[\\/]@sentry[\\/](react|tracing)[\\/]/ },
+              { name: 'sentry', test: /node_modules[\\/]@sentry[\\/]/ },
               { name: 'dnd', test: /node_modules[\\/]@dnd-kit[\\/]/ },
               { name: 'jotai', test: /node_modules[\\/](jotai|jotai-[^\\/]+|immer)[\\/]/ },
               { name: 'remark', test: /node_modules[\\/](remark-gfm|remark-breaks)[\\/]/ },

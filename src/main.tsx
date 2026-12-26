@@ -2,7 +2,6 @@ import '@blueprintjs/core/lib/css/blueprint.css'
 import './styles/blueprint-icons.css'
 import '@blueprintjs/select/lib/css/blueprint-select.css'
 import * as Sentry from '@sentry/react'
-import { BrowserTracing } from '@sentry/tracing'
 
 import 'normalize.css'
 import React, { lazy } from 'react'
@@ -24,7 +23,7 @@ import './styles/index.css'
 
 Sentry.init({
   dsn: 'https://0a2bb44996194bb7aff8d0e32dcacb55@o1299554.ingest.sentry.io/6545242',
-  integrations: [new BrowserTracing(), new Sentry.Replay()],
+  integrations: [Sentry.browserTracingIntegration(), Sentry.replayIntegration()],
   tracesSampleRate: 0.05,
 
   replaysSessionSampleRate: 0.001,
