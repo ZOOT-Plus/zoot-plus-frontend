@@ -19,6 +19,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [react(), generateTranslations()],
     define: {
+      __SENTRY_DEBUG__: command !== 'build',
       __BLUEPRINT_ICONS__: JSON.stringify(command === 'build' ? blueprintIconPaths() : []),
     },
     // react-draggable reads this flag on every floating map drag, including in the browser.
