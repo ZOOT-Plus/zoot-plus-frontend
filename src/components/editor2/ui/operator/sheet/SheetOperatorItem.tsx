@@ -102,6 +102,7 @@ export const SheetOperatorDetails = ({
         name={operator.name}
         size="large"
         sourceSize={96}
+        defer
       />
       <OperatorLevelBadge requirements={operator.requirements} />
     </div>
