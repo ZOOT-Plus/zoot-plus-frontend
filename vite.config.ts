@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 
 import { defineConfig, loadEnv } from 'vite'
 
+import { blueprintIconPaths } from './scripts/blueprint-icons.ts'
 import { generateTranslations } from './scripts/generate-translations.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -17,6 +18,9 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [react(), generateTranslations()],
+    define: {
+      __BLUEPRINT_ICONS__: JSON.stringify(command === 'build' ? blueprintIconPaths() : []),
+    },
     // react-draggable reads this flag on every floating map drag, including in the browser.
     optimizeDeps: {
       rolldownOptions: { transform: { define: { 'process.env.DRAGGABLE_DEBUG': 'false' } } },
