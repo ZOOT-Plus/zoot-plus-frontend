@@ -2502,6 +2502,10 @@
             "cn": "已复制 JSON 到剪贴板",
             "en": "JSON copied to clipboard"
           },
+          "json_copy_failed": {
+            "cn": "复制 JSON 失败：{{error}}",
+            "en": "Failed to copy JSON: {{error}}"
+          },
           "untitled": {
             "cn": "未命名",
             "en": "Untitled"

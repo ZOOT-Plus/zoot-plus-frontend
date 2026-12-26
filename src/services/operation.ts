@@ -66,7 +66,7 @@ export const handleLazyDownloadJSON = async (id: number, title: string) => {
 export const copyShortCode = async (target: ShortCodeContent) => {
   try {
     const shortCode = toShortCode(target)
-    writeTextToClipboard(shortCode)
+    await writeTextToClipboard(shortCode)
 
     AppToaster.show({
       message: i18n.services.operation.shortcode_copied,
