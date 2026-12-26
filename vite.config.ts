@@ -17,6 +17,10 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [react(), generateTranslations()],
+    // react-draggable reads this flag on every floating map drag, including in the browser.
+    optimizeDeps: {
+      rolldownOptions: { transform: { define: { 'process.env.DRAGGABLE_DEBUG': 'false' } } },
+    },
     server: {
       host: '127.0.0.1',
       port: +env.PORT || undefined,
