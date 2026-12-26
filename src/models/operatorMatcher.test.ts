@@ -1,7 +1,13 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
+import { toCopilotOperation } from './converter'
 import type { Operation } from './operation'
-import { getOperationMatchResult, matchesOperationSetModes, type OperatorMatchMode } from './operatorMatcher'
+import {
+  getOperationMatchResult,
+  matchesOperationModes,
+  matchesOperationSetModes,
+  type OperatorMatchMode,
+} from './operatorMatcher'
 
 const owned = new Map(
   ['A', 'B'].map((name) => [
@@ -20,7 +26,7 @@ const owned = new Map(
 function match(...names: string[]) {
   return getOperationMatchResult(
     {
-      parsedContent: { opers: names.map((name) => ({ name, requirements: { level: 2 } })) },
+      parsedContent: { stageName: '1-7', opers: names.map((name) => ({ name, requirements: { level: 2 } })) },
     } as Operation,
     owned,
   )
@@ -38,6 +44,18 @@ const matches = new Map([
 function accepts(ids: number[], ...modes: OperatorMatchMode[]) {
   return matchesOperationSetModes(ids, matches, modes)
 }
+
+it('blocks malformed JSON but keeps a valid empty squad ready', () => {
+  const operation = { content: '{' } as Operation
+  const error = vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+  operation.parsedContent = toCopilotOperation(operation)
+  error.mockRestore()
+
+  const result = getOperationMatchResult(operation, owned)
+  expect(matchesOperationModes(result, ['ready'])).toBe(false)
+  expect(matchesOperationModes(result, ['blocked'])).toBe(true)
+  expect(matchesOperationModes(match(), ['ready'])).toBe(true)
+})
 
 it('requires ready only when the whole set is ready', () => {
   expect(accepts([1], 'ready')).toBe(true)
