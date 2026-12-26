@@ -1,17 +1,17 @@
 import { Button, Callout, Card, Checkbox, FormGroup, Icon, NonIdealState, TextArea, Tooltip } from '@blueprintjs/core'
 import { DndContext, DragOverlay, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { groupBy, uniqueId } from 'lodash-es'
+import { uniqueId } from 'lodash-es'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { FC, ReactNode, useEffect, useState } from 'react'
 
 import { i18n, useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { actionDocColors, operatorDirections } from '../../../models/operator'
-import { ACTION_TYPES, findActionType } from '../../../models/types'
+import { ACTION_TYPE_ITEMS, findActionType } from '../../../models/types'
 import { useMessage } from '../../../utils/messenger'
 import { Sortable } from '../../dnd'
-import { DetailedSelect, DetailedSelectChoice, DetailedSelectItem } from '../../editor/DetailedSelect'
+import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
 import { MAP_ORIGIN, TileClickMessage } from '../../editor/floatingMap/connection'
 import { useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
 import { NumericInput2, NumericInput2Props } from '../../editor/NumericInput2'
@@ -37,10 +37,6 @@ const createLegacyAction = (type: ActionType): EditorAction => {
   }
   return action
 }
-
-const actionTypeItems: DetailedSelectItem[] = Object.values(
-  groupBy(ACTION_TYPES, (item) => item.group.toString()),
-).flatMap((items) => [{ type: 'header' as const, key: items[0].group(), header: items[0].group }, ...items])
 
 const getActionValue = (action: EditorAction, key: string) => (action as unknown as Record<string, unknown>)[key]
 
@@ -264,7 +260,7 @@ export const LegacyActionEditor: FC = () => {
             </div>
             <FormGroup label={t.components.editor.action.EditorActionAdd.action_type} labelInfo="*">
               <DetailedSelect
-                items={actionTypeItems}
+                items={ACTION_TYPE_ITEMS}
                 value={draft.type}
                 onItemSelect={(item) => {
                   const next = createLegacyAction(item.value as ActionType)

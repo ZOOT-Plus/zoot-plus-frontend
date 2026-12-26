@@ -1,15 +1,13 @@
 import { Button } from '@blueprintjs/core'
 
-import { groupBy } from 'lodash-es'
-import { useMemo } from 'react'
 import { useController } from 'react-hook-form'
 
-import { DetailedSelect, DetailedSelectItem } from 'components/editor/DetailedSelect'
+import { DetailedSelect } from 'components/editor/DetailedSelect'
 import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
-import { ACTION_TYPES, findActionType } from '../../../models/types'
+import { ACTION_TYPE_ITEMS, findActionType } from '../../../models/types'
 
 export const EditorActionTypeSelect = (props: EditorFieldProps<CopilotDocV1.Action, CopilotDocV1.Type>) => {
   const t = useTranslation()
@@ -22,19 +20,11 @@ export const EditorActionTypeSelect = (props: EditorFieldProps<CopilotDocV1.Acti
     ...props,
   })
 
-  const menuItems = useMemo<DetailedSelectItem[]>(
-    () =>
-      Object.values(groupBy(ACTION_TYPES, (item) => item.group.toString())).flatMap((items) => [
-        { type: 'header' as const, header: items[0].group },
-        ...items,
-      ]),
-    [],
-  )
   const selectedAction = findActionType(value)
 
   return (
     <DetailedSelect
-      items={menuItems}
+      items={ACTION_TYPE_ITEMS}
       onItemSelect={(item) => {
         onChange(item.value)
       }}
