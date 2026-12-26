@@ -1,6 +1,6 @@
 import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
-import { omit } from 'lodash-es'
+import { omit, uniqueId } from 'lodash-es'
 
 import { CopilotDocV1 } from '../models/copilot.schema'
 
@@ -15,7 +15,12 @@ export const favGroupAtom = atom(
   (_get, set, favGroups: Group[]) => {
     set(
       favGroupCoreAtom,
-      favGroups.map((item) => omit(item, ...ignoreKeyDic)),
+      favGroups.map((item) => ({
+        ...omit(item, ...ignoreKeyDic),
+        opers: item.opers?.map((op) => omit(op, ...ignoreKeyDic)),
+      })),
     )
   },
 )
+
+export const favGroupsWithIdAtom = atom((get) => get(favGroupAtom).map((group) => ({ ...group, id: uniqueId() })))

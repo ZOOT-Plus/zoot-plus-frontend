@@ -78,13 +78,11 @@ export function useAutosave() {
   const save = useSetAtom(editorSaveAtom)
 
   useEffect(() => {
-    window.addEventListener('beforeunload', save)
-
-    const timer = setInterval(() => {
+    const autosave = () => {
       try {
         save()
       } catch (e) {
-        if (!e || !(e instanceof NotChangedError)) {
+        if (!(e instanceof NotChangedError)) {
           AppToaster.show({
             intent: 'danger',
             message: i18n.components.editor2.misc.autosave_error({
@@ -93,20 +91,14 @@ export function useAutosave() {
           })
         }
       }
-    }, AUTO_SAVE_INTERVAL)
+    }
+    window.addEventListener('beforeunload', autosave)
+    const timer = setInterval(autosave, AUTO_SAVE_INTERVAL)
 
     return () => {
-      try {
-        // also trigger save on unmount
-        save()
-
-        clearInterval(timer)
-        window.removeEventListener('beforeunload', save)
-      } catch (e) {
-        if (!e || !(e instanceof NotChangedError)) {
-          console.warn('Failed to save on unmount: ', e)
-        }
-      }
+      clearInterval(timer)
+      window.removeEventListener('beforeunload', autosave)
+      autosave()
     }
   }, [save])
 }

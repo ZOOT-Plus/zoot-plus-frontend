@@ -1,12 +1,11 @@
 import { atom, PrimitiveAtom, useSetAtom } from 'jotai'
 import { useAtomCallback } from 'jotai/utils'
-import { omit, uniqueId } from 'lodash-es'
 import { useCallback } from 'react'
 
 import { i18n } from '../../../../i18n/i18n'
 import { CopilotType } from '../../../../models/operation'
 import { findDuplicateOperator, getOperatorConfig } from '../../../../models/operator'
-import { FavGroup, favGroupAtom } from '../../../../store/useFavGroups'
+import { FavGroup, favGroupAtom, favGroupsWithIdAtom } from '../../../../store/useFavGroups'
 import { FavOperator, favOperatorAtom, favOperatorsWithIdAtom } from '../../../../store/useFavOperators'
 import { AppToaster } from '../../../Toaster'
 import { EditorGroup, EditorOperator, editorAtoms, useEdit } from '../editor-state'
@@ -21,17 +20,8 @@ export const editorFavOperatorsAtom: PrimitiveAtom<WithId<FavOperator>[]> = atom
 )
 
 export const editorFavGroupsAtom: PrimitiveAtom<WithId<FavGroup>[]> = atom(
-  (get) => get(favGroupAtom).map((group) => ({ ...group, id: uniqueId() })),
-  (get, set, update) => {
-    const groups = typeof update === 'function' ? update(get(editorFavGroupsAtom)) : update
-    set(
-      favGroupAtom,
-      groups.map((group) => ({
-        ...group,
-        opers: group.opers?.map((op) => omit(op, 'id', '_id')),
-      })),
-    )
-  },
+  (get) => get(favGroupsWithIdAtom),
+  (get, set, update) => set(favGroupAtom, typeof update === 'function' ? update(get(editorFavGroupsAtom)) : update),
 )
 
 function notifyRemoval() {

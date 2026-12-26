@@ -4,8 +4,8 @@ import { useAtomValue } from 'jotai'
 import { FC, useMemo, useState } from 'react'
 
 import { AppToaster } from 'components/Toaster'
-import { OPERATORS, PROFESSIONS } from 'models/operator'
-import { favGroupAtom } from 'store/useFavGroups'
+import { findOperatorsByIdentity, PROFESSIONS } from 'models/operator'
+import { favGroupsWithIdAtom } from 'store/useFavGroups'
 
 import { useTranslation } from '../../../../i18n/i18n'
 import { Group, Operator } from '../EditorSheet'
@@ -37,8 +37,7 @@ const EditorGroupName: FC = () => {
         intent: Intent.DANGER,
       })
     } else {
-      submitGroupInSheet({ name })
-      setGroupName('')
+      if (submitGroupInSheet({ name })) setGroupName('')
     }
   }
 
@@ -78,7 +77,7 @@ const SheetGroup: FC<SheetGroupProps> = () => {
       Object.entries(
         existedOperators.reduce(
           (acc, { name, ...rest }) => {
-            const { prof = '', subProf = '' } = OPERATORS.find(({ name: OPERName }) => OPERName === name) || {}
+            const { prof = '', subProf = '' } = findOperatorsByIdentity({ name, role: rest.role })[0] || {}
             const profInfo = PROFESSIONS.find(({ id }) => id === prof)
             const subProfName = profInfo?.sub?.find(({ id }) => id === subProf)?.name
             const key = (profInfo?.name || '其它') + (profInfo?.name ? '-' : '') + (subProfName || '')
@@ -95,7 +94,7 @@ const SheetGroup: FC<SheetGroupProps> = () => {
     [existedOperators],
   )
 
-  const favGroups = useAtomValue(favGroupAtom)
+  const favGroups = useAtomValue(favGroupsWithIdAtom)
 
   return (
     <>
@@ -167,7 +166,7 @@ const SheetGroupItemsWithSkeleton: FC<
     <div>
       {groups.length ? (
         groups.map((item, index) => (
-          <SheetGroupItem key={item._id ?? item.name + ':' + index} groupInfo={item} itemType={itemType} />
+          <SheetGroupItem key={item._id ?? item.id ?? item.name + ':' + index} groupInfo={item} itemType={itemType} />
         ))
       ) : (
         <GroupNoData />
