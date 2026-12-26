@@ -77,6 +77,23 @@ describe('editorSaveAtom', () => {
 })
 
 describe('useAutosave', () => {
+  it('ignores unchanged drafts on unload and detaches both autosave triggers on exit', () => {
+    vi.useFakeTimers()
+    const store = createStore()
+    store.set(editorAtoms.reset)
+    store.set(editorArchiveAtom, [])
+    const { unmount } = renderHook(useAutosave, { wrapper: createStoreWrapper(store) })
+    act(() => void window.dispatchEvent(new Event('beforeunload')))
+    unmount()
+
+    setDocumentTitle(store, 'Already closed')
+    act(() => {
+      window.dispatchEvent(new Event('beforeunload'))
+      vi.advanceTimersByTime(AUTO_SAVE_INTERVAL)
+    })
+    expect(store.get(editorArchiveAtom)).toEqual([])
+  })
+
   it('saves on the interval, beforeunload, and unmount, then clears the interval', () => {
     vi.useFakeTimers()
     const store = createStore()
