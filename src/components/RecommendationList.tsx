@@ -1,18 +1,14 @@
 import { Button, Card, Divider, Drawer, Elevation, H4, Icon, Tag } from '@blueprintjs/core'
 import { isNil } from 'lodash-es'
 import { memo, useState } from 'react'
+import type { OperatorRecommendation, TrainingBranch } from 'zoot-plus-client'
 
 import { OperatorAvatar } from 'components/OperatorAvatar'
 import { ReLink } from 'components/ReLink'
 import { useTranslation } from 'i18n/i18n'
 import { CopilotDocV1 } from 'models/copilot.schema'
 import { getModuleName, useLocalizedOperatorName } from 'models/operator'
-import {
-  OperatorRecommendation,
-  TrainingBranch,
-  groupTrainingBranches,
-  minBranchUsageShare,
-} from 'models/recommendation'
+import { groupTrainingBranches, minBranchUsageShare } from 'models/recommendation'
 
 const percent = (value: number) => Math.round(value * 100)
 const pageSize = 30
@@ -99,7 +95,7 @@ const RecommendationCard = memo(
                 </span>
                 {showStatus && (
                   <Tag minimal intent={item.status === 'CURRENT' ? 'success' : undefined}>
-                    {t.status[item.status]}
+                    {t.status[item.status as keyof typeof t.status] ?? item.status}
                   </Tag>
                 )}
               </div>

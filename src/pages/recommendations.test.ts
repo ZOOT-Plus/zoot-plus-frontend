@@ -4,7 +4,9 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { recommendationParams, RecommendationResult } from '../models/recommendation'
+import type { RecommendationResult } from 'zoot-plus-client'
+import { recommendationParams } from '../models/recommendation'
+import { snakeCaseKeysUnicode } from '../utils/object'
 import { RecommendationsPage } from './recommendations'
 
 const mock = vi.hoisted(() => ({ useRecommendations: vi.fn(), retry: vi.fn() }))
@@ -181,7 +183,10 @@ describe('recommendation filters', () => {
     mock.useRecommendations.mockImplementation(useRecommendations)
     const eventStages = [{ id: 's2', name: 'EV-1' }]
     const response = (activities: string[], stages = data.stages) =>
-      Response.json({ status_code: 200, data: { ...data, categories: ['主题曲', '活动关卡'], activities, stages } })
+      Response.json({
+        status_code: 200,
+        data: snakeCaseKeysUnicode({ ...data, categories: ['主题曲', '活动关卡'], activities, stages }),
+      })
     let resolveCategory!: (response: Response) => void
     const fetchMock = vi
       .fn()
@@ -571,7 +576,7 @@ describe('recommendation evidence', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ status_code: 400, message: 'Invalid filter' }))
-      .mockResolvedValueOnce(Response.json({ status_code: 200, data }))
+      .mockResolvedValueOnce(Response.json({ status_code: 200, data: snakeCaseKeysUnicode(data) }))
     vi.stubGlobal('fetch', fetchMock)
     render(
       createElement(
