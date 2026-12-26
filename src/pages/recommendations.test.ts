@@ -243,7 +243,7 @@ describe('recommendation filters', () => {
     expect(screen.queryByRole('option', { name: /1-7/ })).toBeNull()
     expect(
       fetchMock.mock.calls.some(([url]) => {
-        const query = new URL(url as string).searchParams
+        const query = new URL(url as string, 'http://localhost').searchParams
         return query.get('category') === '活动关卡' && query.get('activity') === '第一章'
       }),
     ).toBe(false)
@@ -597,7 +597,7 @@ describe('recommendation evidence', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
     fireEvent.click(clear)
     await screen.findByRole('article')
-    const params = new URL(fetchMock.mock.calls[1][0]).searchParams
+    const params = new URL(fetchMock.mock.calls[1][0], 'http://localhost').searchParams
     expect(params.get('scope')).toBe('HISTORY')
     for (const name of ['category', 'activity', 'stageId']) expect(params.has(name)).toBe(false)
   })
