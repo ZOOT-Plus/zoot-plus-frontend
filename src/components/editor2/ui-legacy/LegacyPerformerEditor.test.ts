@@ -7,6 +7,8 @@ import { i18n } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { CopilotType } from '../../../models/operation'
 import { editorAtoms, historyAtom } from '../core/editor-state'
+import { toMaaOperation } from '../core/reconciliation'
+import { editorValidationAtom } from '../core/validation'
 import { LegacyOperatorName } from './LegacyOperatorName'
 import { LegacyPerformerEditor } from './LegacyPerformerEditor'
 
@@ -23,6 +25,22 @@ const save = () => fireEvent.click(screen.getByText(labels.EditorPerformerOperat
 
 beforeEach(() => store.set(editorAtoms.reset))
 afterEach(cleanup)
+
+it('validates and exports an operator added with the default unspecified skill', async () => {
+  render(createElement(LegacyPerformerEditor))
+  const input = screen.getByPlaceholderText(
+    labels.EditorOperator.entity_name({ entityName: labels.EditorOperator.operator }),
+  )
+  fireEvent.focus(input)
+  fireEvent.change(input, { target: { value: '芬' } })
+  fireEvent.click(await screen.findByText('Fang'))
+  fireEvent.click(screen.getByText(labels.EditorPerformerOperator.add))
+  expect(store.set(editorValidationAtom).entityErrors).toEqual({})
+  const [operator] = toMaaOperation(store.get(editorAtoms.operation)).opers
+  expect(operator.name).toBe('芬')
+  expect(operator).not.toHaveProperty('skill')
+  expect(operator).not.toHaveProperty('skill_usage')
+})
 
 it('keeps role, skill zero and order when editing inside the second of two same-name video groups', () => {
   store.set(editorAtoms.metadata, (meta) => ({ ...meta, type: CopilotType.VIDEO }))

@@ -106,6 +106,15 @@ export function toEditorOperation(source: ParsedOperation): EditorOperation {
 export function toMaaOperation(operation: EditorOperation): ParsedOperation {
   operation = JSON.parse(JSON.stringify(operation))
   const dehydrated = dehydrateOperation(operation)
+  // 旧版布局以 0 表示“不指定技能”，提交协议要求省略该字段或填写 1–3。
+  for (const { opers } of [dehydrated, ...dehydrated.groups]) {
+    for (const operator of opers) {
+      if (operator.skill !== 0) continue
+      delete operator.skill
+      if (operator.skillUsage === CopilotDocV1.SkillUsageType.None) delete operator.skillUsage
+    }
+  }
+
   const converted = {
     ...dehydrated,
     actions: dehydrated.actions.map((action, index, actions) => {
