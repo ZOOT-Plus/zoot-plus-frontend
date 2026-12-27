@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { getDefaultStore } from 'jotai'
 import { createElement } from 'react'
 import { afterEach, expect, it } from 'vitest'
@@ -83,4 +83,17 @@ it('omits the coordinate after the last populated axis of an imported tuple is c
   fireEvent.change(screen.getByDisplayValue('5'), { target: { value: '' } })
   fireEvent.click(screen.getByText(labels.save))
   expect(toMaaOperation(store.get(editorAtoms.operation)).actions[0]).not.toHaveProperty('location')
+})
+
+it('preserves unsaved swipe parameters when selecting the current action type again', async () => {
+  editFirstAction([
+    { type: Type.Swipe, begin: [217, 205, 34, 35], end: [651, 322, 44, 46], duration: 765, with_pause: true },
+  ])
+  const original = store.get(editorAtoms.actions)[0]
+  fireEvent.change(screen.getByDisplayValue('765'), { target: { value: '820' } })
+  const swipe = i18n.models.types.action_type.swipe.title
+  fireEvent.click(screen.getByText(swipe, { selector: 'button span' }))
+  fireEvent.click(within(await screen.findByRole('listbox')).getByText(swipe))
+  fireEvent.click(screen.getByText(labels.save))
+  expect(store.get(editorAtoms.actions)).toEqual([{ ...original, duration: 820 }])
 })

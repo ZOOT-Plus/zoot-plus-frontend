@@ -263,6 +263,7 @@ export const LegacyActionEditor: FC = () => {
                 items={ACTION_TYPE_ITEMS}
                 value={draft.type}
                 onItemSelect={(item) => {
+                  if (item.value === draft.type) return
                   const next = createLegacyAction(item.value as ActionType)
                   setDraft((previous) => ({
                     ...next,
