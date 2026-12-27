@@ -393,7 +393,6 @@
     border-color 0.15s,
     box-shadow 0.15s;
   &:hover,
-  &:focus-within,
   &[aria-current='true'] {
     border-color: var(--ui-accent);
     box-shadow: 0 4px 16px var(--ui-tint);
