@@ -387,11 +387,9 @@ const OperatorSkill: FC<{
     const skillNumber = index + 1
     const selected = operator.skill === skillNumber
     const maxSkillLevel = getMaxSkillLevel(normalizedElite)
-    const skillLevel = selected
-      ? // 如果选中了当前技能，但 requirements.skillLevel 是空的（一般不会发生，除非手动改了 JSON），就填个 1 级
-        (requirements?.skillLevel ?? 1)
-      : // 如果没选中，就填入之前的等级或者默认值，并限制在当前精英化等级可用的范围内
-        recallSkillLevel(operator, skillNumber, normalizedElite)
+    const skillLevel = selected ? requirements?.skillLevel : recallSkillLevel(operator, skillNumber, normalizedElite)
+    const mastered = skillLevel !== undefined && skillLevel > 7
+    const levelText = skillLevel?.toString() ?? t.components.editor2.OperatorItem.skill_level_unset
 
     const selectSkill = () => {
       if (operator.skill !== skillNumber) {
@@ -433,10 +431,14 @@ const OperatorSkill: FC<{
           }
           min={0}
           buttonPosition="none"
-          value={skillLevel <= 7 ? skillLevel : ''} // 大于 7 级时置空然后用 padding 占位，以留出空间在上面放置专精图标
+          value={mastered ? '' : (skillLevel ?? '')}
+          placeholder={skillLevel === undefined ? levelText : undefined}
+          aria-valuetext={levelText}
+          aria-description={skillLevel === undefined || mastered ? levelText : undefined}
           inputClassName={clsx(
             '!w-8 h-8 !p-0 !leading-8 !bg-transparent text-center font-bold text-xl !text-inherit !rounded-none !border-2 !border-current [&:not(:focus)]:cursor-pointer',
-            skillLevel > 7 && '!pl-4',
+            'placeholder:!text-[9px] placeholder:!not-italic placeholder:!text-current',
+            mastered && '!pl-4',
           )}
           onClick={selectSkill}
           onKeyDown={(e) => {
@@ -472,7 +474,7 @@ const OperatorSkill: FC<{
           onWheelFocused={(e) => {
             e.preventDefault()
             edit(() => {
-              const newLevel = clamp(skillLevel + (e.deltaY > 0 ? -1 : 1), 1, maxSkillLevel)
+              const newLevel = clamp((skillLevel ?? 0) + (e.deltaY > 0 ? -1 : 1), 1, maxSkillLevel)
               onChange?.({
                 ...operator,
                 requirements: {
@@ -488,7 +490,7 @@ const OperatorSkill: FC<{
             })
           }}
         />
-        {skillLevel > 7 && (
+        {mastered && (
           <MasteryIcon
             className="absolute top-0 left-0 w-full h-full p-2 pointer-events-none"
             mastery={skillLevel - 7}

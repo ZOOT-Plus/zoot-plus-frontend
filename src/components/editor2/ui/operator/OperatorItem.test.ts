@@ -126,6 +126,30 @@ it.each([
   expect(getOperator().requirements).toMatchObject({ elite: 2, skillLevel: 10 })
 })
 
+it('shows an unset skill level after JSON removal until the user sets a new level', () => {
+  const { getOperator, submitSource } = renderEditor({ elite: 2, level: 60, skillLevel: 9 })
+  clickElite(2)
+  submitSource((source) => {
+    delete source.opers[0].requirements!.skill_level
+  })
+  clickElite(1)
+  clickElite(0)
+
+  expect(getOperator().requirements?.skillLevel).toBeUndefined()
+  expect(getSelectedSkill().getAttribute('value')).toBe('')
+  expect(getSelectedSkill().getAttribute('placeholder')).toBe(labels.skill_level_unset)
+  expect(getSelectedSkill().getAttribute('aria-valuetext')).toBe(labels.skill_level_unset)
+  typeSkillLevel(5)
+  expect(getOperator().requirements?.skillLevel).toBe(5)
+})
+
+it('starts at level one when scrolling up from an unset skill level', () => {
+  const getOperator = renderOperator({ elite: 2, level: 60 })
+  act(() => getSelectedSkill().focus())
+  fireEvent.wheel(getSelectedSkill(), { deltaY: -1 })
+  expect(getOperator().requirements?.skillLevel).toBe(1)
+})
+
 it('restores the elite 2 skill level that belongs to the checked out history record', () => {
   const { getOperator, undo } = renderEditor({ elite: 2, level: 60, skillLevel: 10 })
 

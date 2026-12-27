@@ -1098,6 +1098,10 @@
           "cn": "{{skill}}（可使用鼠标滚轮调整等级）",
           "en": "{{skill}} (use mouse wheel to adjust level)"
         },
+        "skill_level_unset": {
+          "cn": "未指定",
+          "en": "Unset"
+        },
         "skill_not_available": {
           "cn": "当前等级未解锁该技能",
           "en": "This skill is not available at the current level"
