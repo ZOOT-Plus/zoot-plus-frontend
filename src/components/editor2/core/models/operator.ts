@@ -15,7 +15,14 @@ import {
   matchOperatorIdentity,
 } from '../../../../models/operator'
 import { AppToaster } from '../../../Toaster'
-import { EditorOperator, editorAtoms, findExistingOperator, getEditorConfig, useEdit } from '../editor-state'
+import {
+  EditorOperation,
+  EditorOperator,
+  editorAtoms,
+  findExistingOperator,
+  getEditorConfig,
+  useEdit,
+} from '../editor-state'
 
 export function createOperator(
   initialValues: Omit<EditorOperator, 'id'>,
@@ -43,6 +50,57 @@ export function createOperator(
     { requirements: defaultRequirements } satisfies Omit<EditorOperator, 'id' | 'name'>,
   )
   return operator
+}
+
+/** 切换技能或精英化等级，记下离开前的技能等级，并还原目标技能在目标精英化等级下的等级 */
+export function switchSkillLevel(operator: EditorOperator, target: { skill?: number; elite?: number }): EditorOperator {
+  const { skill = 0, requirements, skillLevelMemory } = operator
+  const elite = requirements?.elite ?? 2
+  const nextSkill = target.skill ?? skill
+  const nextElite = target.elite ?? elite
+  const memory = { ...skillLevelMemory }
+  if (requirements?.skillLevel !== undefined) {
+    memory[skill] = { ...memory[skill], [elite]: requirements.skillLevel }
+  }
+  // 首次选中的技能以默认等级作为精二等级，避免在低精英化等级下选中后，升到精二仍停留在受限的等级
+  memory[nextSkill] ??= { 2: getDefaultSkillLevel(operator) }
+  return {
+    ...operator,
+    skillLevelMemory: memory,
+    requirements: {
+      ...requirements,
+      skillLevel: recallSkillLevel({ ...operator, skillLevelMemory: memory }, nextSkill, nextElite),
+    },
+  }
+}
+
+function getDefaultSkillLevel(operator: EditorOperator) {
+  return getDefaultRequirements(findOperatorsByIdentity(operator)[0]?.rarity).skillLevel
+}
+
+export function recallSkillLevel(operator: EditorOperator, skill: number, elite: number) {
+  const memory = operator.skillLevelMemory?.[skill] ?? {}
+  // 不超过该精英化等级及以上的记录；都没有记录时，沿用最接近的较低精英化等级的记录
+  const higher = [0, 1, 2].filter((e) => e >= elite && memory[e] !== undefined).map((e) => memory[e])
+  const level = higher.length ? Math.min(...higher) : [1, 0].map((e) => memory[e]).find((l) => l !== undefined)
+  return Math.min(level ?? getDefaultSkillLevel(operator), getMaxSkillLevel(elite))
+}
+
+/** 源码导入会重建所有干员，这里把技能等级记录转移到同一位置（编队或同名干员组）的相同干员上 */
+export function inheritSkillLevelMemory(next: EditorOperation, prev: EditorOperation): EditorOperation {
+  const inherit = (opers: EditorOperator[], prevOpers: EditorOperator[] = []) =>
+    opers.map((operator) => {
+      const skillLevelMemory = prevOpers.find((prev) => matchOperatorIdentity(prev, operator))?.skillLevelMemory
+      return skillLevelMemory ? { ...operator, skillLevelMemory } : operator
+    })
+  return {
+    ...next,
+    opers: inherit(next.opers, prev.opers),
+    groups: next.groups.map((group) => ({
+      ...group,
+      opers: inherit(group.opers, prev.groups.find(({ name }) => name === group.name)?.opers),
+    })),
+  }
 }
 
 export function warnDuplicateOperator({ name }: { name: string }) {

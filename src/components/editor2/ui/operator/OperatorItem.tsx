@@ -1,7 +1,7 @@
 import { Button, Card, Classes, Icon, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { clamp, uniq } from 'lodash-es'
 import { FC, memo } from 'react'
 
@@ -12,7 +12,6 @@ import {
   adjustOperatorLevel,
   alternativeOperatorSkillUsages,
   findOperatorsByIdentity,
-  getDefaultRequirements,
   getEliteIconUrl,
   getMaxSkillLevel,
   getModuleName,
@@ -31,7 +30,7 @@ import { DetailedSelect } from '../../../editor/DetailedSelect'
 import { NumericInput2 } from '../../../editor/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
 import { editorFavOperatorsAtom, useFavoriteOperatorControls } from '../../core/models/favorite'
-import { warnDuplicateOperator } from '../../core/models/operator'
+import { recallSkillLevel, switchSkillLevel, warnDuplicateOperator } from '../../core/models/operator'
 import { SkillTimesInput } from './SkillTimesInput'
 
 interface OperatorItemProps extends Partial<SortableItemProps> {
@@ -175,22 +174,8 @@ const OperatorLevel: FC<{
   onChange?: (operator: EditorOperator) => void
 }> = memo(({ operator, onChange }) => {
   const edit = useEdit()
-  const [skillLevels, setSkillLevels] = useAtom(editorAtoms.skillLevelOverrides(operator.id))
   const info = findOperatorsByIdentity(operator)[0]
   const requirements = operator.requirements
-
-  // 切换精英化等级时，把技能等级限制在可用范围内；因此被压低的等级会存为覆盖值，以便切换回来时还原
-  const adjustSkillLevel = (elite: number) => {
-    const skillLevel = requirements?.skillLevel
-    const prevElite = requirements?.elite ?? 2
-    if (skillLevel === undefined || elite === prevElite) return skillLevel
-
-    const skill = operator.skill ?? 0
-    const wantedLevel =
-      skillLevel === getMaxSkillLevel(prevElite) ? Math.max(skillLevel, skillLevels[skill] ?? 0) : skillLevel
-    setSkillLevels((prev) => ({ ...prev, [skill]: wantedLevel }))
-    return Math.min(wantedLevel, getMaxSkillLevel(elite))
-  }
 
   return (
     <div className="absolute -top-2 [left:-1.15rem] pointer-events-none">
@@ -200,14 +185,16 @@ const OperatorLevel: FC<{
         elite={requirements?.elite}
         onChange={({ level, elite }) => {
           edit(() => {
-            const skillLevel = adjustSkillLevel(elite)
+            const next =
+              requirements?.skillLevel !== undefined && elite !== (requirements.elite ?? 2)
+                ? switchSkillLevel(operator, { elite })
+                : operator
             onChange?.({
-              ...operator,
+              ...next,
               requirements: {
-                ...requirements,
+                ...next.requirements,
                 level,
                 elite,
-                ...(skillLevel !== undefined && { skillLevel }),
               },
             })
             return {
@@ -388,8 +375,6 @@ const OperatorSkill: FC<{
 }> = memo(({ operator, onChange }) => {
   const t = useTranslation()
   const edit = useEdit()
-  // 覆盖值：当用户选中了某个技能并设置了等级，这个等级会暂存在这里，以便在切换到其他技能再切换回来时还原出来
-  const [skillLevels, setSkillLevels] = useAtom(editorAtoms.skillLevelOverrides(operator.id))
   const info = findOperatorsByIdentity(operator)[0]
   const requirements = operator.requirements
   // 如果没有设置精英化等级，则默认当作精2，也就是允许使用任何技能
@@ -405,20 +390,15 @@ const OperatorSkill: FC<{
     const skillLevel = selected
       ? // 如果选中了当前技能，但 requirements.skillLevel 是空的（一般不会发生，除非手动改了 JSON），就填个 1 级
         (requirements?.skillLevel ?? 1)
-      : // 如果没选中，就填入覆盖值或者默认值，并限制在当前精英化等级可用的范围内
-        Math.min(skillLevels[skillNumber] ?? getDefaultRequirements(info?.rarity).skillLevel, maxSkillLevel)
+      : // 如果没选中，就填入之前的等级或者默认值，并限制在当前精英化等级可用的范围内
+        recallSkillLevel(operator, skillNumber, normalizedElite)
 
     const selectSkill = () => {
       if (operator.skill !== skillNumber) {
         edit(() => {
           onChange?.({
-            ...operator,
+            ...switchSkillLevel(operator, { skill: skillNumber }),
             skill: skillNumber,
-            requirements: {
-              ...requirements,
-              // override with the current skill level
-              skillLevel,
-            },
           })
           return {
             action: 'set-operator-skill',
@@ -475,10 +455,6 @@ const OperatorSkill: FC<{
               }
               newLevel = clamp(newLevel, 1, maxSkillLevel)
 
-              setSkillLevels((prev) => ({
-                ...prev,
-                [skillNumber]: newLevel,
-              }))
               onChange?.({
                 ...operator,
                 requirements: {
@@ -497,10 +473,6 @@ const OperatorSkill: FC<{
             e.preventDefault()
             edit(() => {
               const newLevel = clamp(skillLevel + (e.deltaY > 0 ? -1 : 1), 1, maxSkillLevel)
-              setSkillLevels((prev) => ({
-                ...prev,
-                [skillNumber]: newLevel,
-              }))
               onChange?.({
                 ...operator,
                 requirements: {

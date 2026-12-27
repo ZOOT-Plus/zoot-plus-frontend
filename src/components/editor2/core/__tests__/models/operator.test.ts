@@ -11,14 +11,45 @@ vi.mock('../../../../Toaster', () => ({
 import { createStoreWrapper } from '../../../../../../tests/jotai'
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
 import { findOperatorById, identityFromInfo } from '../../../../../models/operator'
-import { editorAtoms } from '../../editor-state'
-import { createOperator, useOperatorControl, useOperatorDragEnd } from '../../models/operator'
+import { defaultEditorState, editorAtoms } from '../../editor-state'
+import { createOperator, inheritSkillLevelMemory, useOperatorControl, useOperatorDragEnd } from '../../models/operator'
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
 afterEach(cleanup)
+
+describe('inheritSkillLevelMemory', () => {
+  it('matches operators by identity within the same formation or group', () => {
+    const { operation } = defaultEditorState
+    const oper = (id: string, level?: number) => ({
+      id,
+      name: '能天使',
+      ...(level && { skillLevelMemory: { 1: { 2: level } } }),
+    })
+    const prev = {
+      ...operation,
+      opers: [oper('a', 10)],
+      groups: [
+        { id: 'g1', name: 'A', opers: [oper('b', 9)] },
+        { id: 'g2', name: 'B', opers: [oper('c')] },
+      ],
+    }
+    const next = {
+      ...operation,
+      opers: [{ id: 'x', name: '芬' }, oper('d')],
+      groups: [
+        { id: 'g3', name: 'B', opers: [oper('e')] },
+        { id: 'g4', name: 'A', opers: [oper('f')] },
+      ],
+    }
+
+    const result = inheritSkillLevelMemory(next, prev)
+    expect(result.opers).toEqual([{ id: 'x', name: '芬' }, oper('d', 10)])
+    expect(result.groups.map(({ opers }) => opers)).toEqual([[oper('e')], [oper('f', 9)]])
+  })
+})
 
 describe('createOperator', () => {
   it('preserves supplied requirements and fills in rarity defaults unless disabled', () => {

@@ -35,17 +35,6 @@ describe('editor atoms', () => {
     expect(store.get(editorAtoms.globalErrors)).toEqual([])
   })
 
-  it('keeps skill levels per operator only until the operation is reset', () => {
-    const store = createStore()
-    const levels = editorAtoms.skillLevelOverrides
-    store.set(levels('a'), { 2: 7 })
-    expect(store.get(levels('a'))).toEqual({ 2: 7 })
-    expect(store.get(levels('b'))).toEqual({})
-
-    store.set(editorAtoms.reset)
-    expect(store.get(levels('a'))).toEqual({})
-  })
-
   it('projects groups through split atoms while preserving their operators', () => {
     const store = createStore()
     const group: EditorGroup = {
