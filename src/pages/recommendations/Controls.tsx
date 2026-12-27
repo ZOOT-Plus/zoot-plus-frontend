@@ -1,5 +1,6 @@
 import { Combobox } from '@base-ui/react/combobox'
 import { Dialog } from '@base-ui/react/dialog'
+import { Select } from '@base-ui/react/select'
 import { Check, ChevronDown, Star, X } from 'lucide-react'
 import { ReactNode, useState } from 'react'
 import { useTranslation } from 'i18n/i18n'
@@ -8,19 +9,40 @@ import styles from './Training.module.css'
 type Choices = { label: string; items: { id: string; name: string }[]; onChange: (value: string) => void }
 
 export function Options({ items, value, label, onChange }: Choices & { value: string }) {
+  const selected = items.find((item) => item.id === value)
+  const options = selected || !value ? items : [{ id: value, name: value }, ...items]
   return (
-    <label className={styles.field}>
-      <span>{label}</span>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-        {value && !items.some((item) => item.id === value) && <option value={value}>{value}</option>}
-        {items.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
-      <ChevronDown />
-    </label>
+    <div>
+      <Select.Root
+        value={value}
+        modal={false}
+        onValueChange={(id) => {
+          if (id !== null && id !== value) onChange(id)
+        }}
+      >
+        <Select.Label className={styles.fieldLabel}>{label}</Select.Label>
+        <Select.Trigger className={styles.trigger}>
+          <Select.Value>{selected?.name ?? value}</Select.Value>
+          <ChevronDown />
+        </Select.Trigger>
+        <Select.Portal>
+          <Select.Positioner alignItemWithTrigger={false} sideOffset={6} align="start" className={styles.positioner}>
+            <Select.Popup className={styles.popup}>
+              <Select.List className={styles.list}>
+                {options.map(({ id, name }) => (
+                  <Select.Item className={styles.option} key={id} value={id}>
+                    <Select.ItemText>{name}</Select.ItemText>
+                    <Select.ItemIndicator>
+                      <Check />
+                    </Select.ItemIndicator>
+                  </Select.Item>
+                ))}
+              </Select.List>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Portal>
+      </Select.Root>
+    </div>
   )
 }
 

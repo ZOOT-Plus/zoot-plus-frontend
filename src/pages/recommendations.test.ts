@@ -87,6 +87,13 @@ const pressed = (group: string) =>
     .getAllByRole('button', { pressed: true })
     .map((button) => button.getAttribute('aria-label'))
 
+async function choose(label: string, name: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: label }))
+  const option = await screen.findByRole('option', { name })
+  fireEvent.pointerDown(option)
+  fireEvent.click(option)
+}
+
 describe('recommendation filters', () => {
   it('retains the query, class and stage when switching between the sidebar and mobile filters', () => {
     vi.stubGlobal('innerWidth', 1440)
@@ -130,8 +137,20 @@ describe('recommendation filters', () => {
     expect(screen.queryByRole('combobox', { name: 'Training target' })).toBeNull()
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(screen.getByRole('button', { name: 'More options' }))
-    expect(screen.getByRole('option', { name: 'Practical (80%)', selected: true })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'Last 180 days', selected: true })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Training target' }).textContent).toBe('Practical (80%)')
+    expect(screen.getByRole('combobox', { name: 'Recent demand window' }).textContent).toBe('Last 180 days')
+  })
+
+  it('keeps dependent filters when reselecting a category and clears them when choosing All', async () => {
+    mount('/recommendations?category=主题曲&activity=第一章&stageId=s1')
+    await choose('Stage category', '主题曲')
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: '主题曲', activity: '第一章', stageId: 's1' }),
+    )
+    await choose('Stage category', 'All')
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: undefined, activity: undefined, stageId: undefined }),
+    )
   })
 
   it('keeps the selected stage visible when the mobile filter drawer closes', async () => {
@@ -139,18 +158,21 @@ describe('recommendation filters', () => {
     mount()
     expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    await choose('Use case', 'Long-term reference')
     fireEvent.click(await screen.findByRole('combobox', { name: 'Stage' }))
     fireEvent.click(await screen.findByRole('option', { name: /1-7/ }))
     fireEvent.click(screen.getByRole('button', { name: 'View results' }))
     await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull())
-    expect(screen.getByText('Current use · 1-7')).toBeTruthy()
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
+    expect(screen.getByText('Long-term reference · 1-7')).toBeTruthy()
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ scope: 'HISTORY', stageId: 's1' }),
+    )
   })
 
   it('expands advanced settings from a shared link and hides irrelevant permanent filters', () => {
     mount('/recommendations?scope=PERMANENT&coverage=0.9')
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('option', { name: 'Broad coverage (90%)', selected: true })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Training target' }).textContent).toBe('Broad coverage (90%)')
     expect(screen.queryByRole('combobox', { name: 'Recent demand window' })).toBeNull()
     expect(screen.queryByRole('checkbox', { name: 'Include closed content' })).toBeNull()
   })
@@ -225,7 +247,7 @@ describe('recommendation filters', () => {
     await waitFor(() => expect((screen.getByLabelText('Event or chapter') as HTMLButtonElement).disabled).toBe(false))
     expect(screen.getByLabelText('Event or chapter').textContent).toBe('第一章')
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Stage category' }), { target: { value: '活动关卡' } })
+    await choose('Stage category', '活动关卡')
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     const activitySelect = screen.getByLabelText('Event or chapter') as HTMLButtonElement
     expect(activitySelect.disabled).toBe(true)
@@ -274,14 +296,15 @@ describe('recommendation filters', () => {
     expect(pressed('Rarity')).toEqual(rarity)
   })
 
-  it('restores advanced filters and clears only incompatible settings when changing scope', () => {
+  it('restores advanced filters and clears only incompatible settings when changing scope', async () => {
     mount(
       '/recommendations?scope=HISTORY&days=365&category=活动关卡&activity=旧活动&stageId=old&closed=1&minOperationCount=10',
     )
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({ scope: 'HISTORY', days: 365, minOperationCount: 10 }),
     )
-    fireEvent.change(screen.getByRole('combobox', { name: 'Use case' }), { target: { value: 'PERMANENT' } })
+    expect(screen.getByRole('combobox', { name: 'Stage category' }).textContent).toBe('活动关卡')
+    await choose('Use case', 'Permanent stages')
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({
         scope: 'PERMANENT',
