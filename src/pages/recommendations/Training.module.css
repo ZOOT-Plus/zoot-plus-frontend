@@ -5,7 +5,7 @@
   color: var(--ui-text);
   font-size: 0.875rem;
   line-height: 1.5;
-  accent-color: var(--ui-primary);
+  accent-color: var(--ui-accent);
   & :where(h1, h2, h3, p, ul, fieldset) {
     margin: 0;
     padding: 0;
@@ -20,7 +20,7 @@
     cursor: not-allowed;
   }
   & :focus-visible {
-    outline: 2px solid var(--ui-primary);
+    outline: 2px solid var(--ui-accent);
     outline-offset: 2px;
   }
   & svg {
@@ -74,7 +74,6 @@
   & svg {
     width: 1.3em;
     height: 1.3em;
-    color: var(--ui-primary);
   }
   & strong {
     font-size: 0.8rem;
@@ -163,9 +162,11 @@
   font-weight: 500;
   width: auto;
 }
-.primary {
+.primary,
+.group button[aria-pressed='true'] {
   background: var(--ui-primary);
   color: var(--ui-on-primary);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 .more {
   width: 100%;
@@ -177,7 +178,7 @@
 .trigger[aria-expanded='true'] {
   background: var(--ui-tint);
   color: var(--ui-accent);
-  border-color: var(--ui-primary);
+  border-color: var(--ui-accent);
 }
 .button[aria-expanded='true'] svg:last-child {
   transform: rotate(180deg);
@@ -197,7 +198,7 @@
   color: var(--ui-muted);
 }
 .search:focus-within {
-  outline: 2px solid var(--ui-primary);
+  outline: 2px solid var(--ui-accent);
 }
 .search input:focus-visible {
   outline: none;
@@ -272,7 +273,7 @@
   }
   &[data-highlighted] {
     background: var(--ui-subtle);
-    box-shadow: inset 3px 0 var(--ui-primary);
+    box-shadow: inset 3px 0 var(--ui-accent);
   }
   &[data-selected] {
     color: var(--ui-accent);
@@ -303,14 +304,12 @@
     font-weight: 500;
     white-space: nowrap;
   }
-  & button:hover {
+  & button:hover:not([aria-pressed='true']) {
     background: var(--ui-subtle);
   }
   & button[aria-pressed='true'] {
-    color: var(--ui-accent);
-    background: var(--ui-tint);
+    --ui-role-filter: none;
     font-weight: 650;
-    box-shadow: inset 0 0 0 1px var(--ui-primary);
   }
   & img {
     width: 1.125rem;
@@ -354,7 +353,7 @@
   padding: 2rem;
 }
 .loading svg {
-  color: var(--ui-primary);
+  color: var(--ui-accent);
   animation: spin 1.2s linear infinite;
 }
 @keyframes spin {
@@ -388,7 +387,7 @@
     box-shadow 0.15s;
   &:hover,
   &:focus-within {
-    border-color: var(--ui-primary);
+    border-color: var(--ui-accent);
     box-shadow: 0 4px 16px var(--ui-tint);
   }
   & footer {
@@ -460,7 +459,7 @@
   & svg {
     width: 0.875rem;
     height: 0.875rem;
-    color: var(--ui-accent);
+    color: var(--ui-muted);
   }
   & small {
     font-size: 0.8rem;
