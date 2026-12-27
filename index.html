@@ -6,6 +6,10 @@
     <meta name="description" content="PRTS Plus 作业站 — 为用户提供 JSON 作业" />
     <meta name="keywords" content="明日方舟,作业站,明日方舟作业站,PRTS Plus" />
     <title>PRTS Plus</title>
+    <style>
+      /* 固定层顺序，避免异步组件样式先于应用入口加载时被重置。 */
+      @layer reset, ui;
+    </style>
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />

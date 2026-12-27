@@ -1,0 +1,164 @@
+@layer ui {
+  .wrapper {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .positioner {
+    z-index: 20;
+    width: var(--anchor-width);
+    min-width: min-content;
+    max-width: var(--available-width);
+
+    &[data-compact] {
+      width: max-content;
+    }
+  }
+
+  .popup {
+    display: flex;
+    flex-direction: column;
+    max-width: var(--available-width);
+    max-height: var(--available-height);
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    box-shadow: var(--ui-floating);
+    font-size: 14px;
+    line-height: 1.3;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .list {
+    max-height: 300px;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    outline: 0;
+
+    &:not(:first-child) {
+      padding-top: 4px;
+    }
+    > :not(:last-child) {
+      margin-bottom: 4px;
+    }
+
+    [role='option'] {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      outline: none;
+    }
+
+    [role='option'][data-highlighted] {
+      background: var(--ui-tint);
+    }
+  }
+
+  .field {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* 图标和短标签触发的搜索菜单要能容纳原有输入框，预留清空按钮避免输入时跳宽。 */
+  .popup > .field {
+    display: grid;
+    > input {
+      width: auto;
+      max-width: 100%;
+      padding-right: calc(var(--field-height) + 5px);
+    }
+  }
+
+  .tags {
+    display: flex;
+    border: 1px solid var(--ui-control-border);
+    border-radius: 6px;
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow);
+    &:focus-within {
+      border-color: var(--ui-accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 28%, transparent);
+    }
+    min-height: 40px;
+    padding-left: 5px;
+    cursor: text;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 16px;
+
+    > button {
+      margin: 5px 5px 5px 0;
+      min-height: 30px;
+      min-width: 30px;
+      padding: 4px 8px;
+    }
+  }
+
+  .values {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-block: 4px;
+    min-width: 0;
+  }
+
+  .tagInput {
+    flex: 1 1 80px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    line-height: 32px;
+    &:first-child {
+      padding-left: 4px;
+    }
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border-radius: 4px;
+    background: var(--ui-subtle);
+    font-size: 14px;
+
+    &[data-active] {
+      outline: 2px solid var(--ui-accent);
+    }
+    > button {
+      display: grid;
+      place-items: center;
+      padding: 4px;
+      cursor: pointer;
+      color: var(--ui-muted);
+      background: transparent;
+      border: 0;
+      &:hover {
+        color: var(--ui-text);
+      }
+    }
+  }
+
+  .operator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .operatorOption {
+    padding-block: 0;
+    align-items: center;
+  }
+}

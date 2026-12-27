@@ -1,0 +1,39 @@
+@layer ui {
+  .tabs {
+    & > [role='tablist'] {
+      display: flex;
+      column-gap: 20px;
+      align-items: flex-end;
+    }
+
+    & [role='tab'] {
+      display: flex;
+      flex: none;
+      align-items: center;
+      color: var(--ui-text);
+      font-size: 14px;
+      line-height: 30px;
+      white-space: nowrap;
+      transition:
+        color 150ms,
+        box-shadow 150ms;
+
+      &:hover,
+      &[aria-selected='true'] {
+        color: var(--ui-link);
+      }
+      &[aria-selected='true'] {
+        box-shadow: inset 0 -3px var(--ui-link);
+      }
+    }
+
+    &.large [role='tab'] {
+      font-size: 16px;
+      line-height: 40px;
+    }
+
+    & > [role='tabpanel'] {
+      margin-top: 20px;
+    }
+  }
+}

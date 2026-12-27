@@ -1,0 +1,524 @@
+import { Combobox } from '@base-ui/react/combobox'
+import { Select as Fixed } from '@base-ui/react/select'
+import clsx from 'clsx'
+import { Search, X } from 'lucide-react'
+import {
+  cloneElement,
+  isValidElement,
+  type KeyboardEvent,
+  type MouseEventHandler,
+  type ReactElement,
+  type ReactNode,
+  type SyntheticEvent,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+
+import { useTranslation } from '../../i18n/i18n'
+import { useEffectEvent } from '../../utils/react'
+import { Button } from './Button'
+import { InputGroup, type InputGroupProps } from './Forms'
+import type { MenuItemProps } from './Menu'
+import styles from './Select.module.css'
+
+const createNew = Symbol('create')
+export function getCreateNewItem(): typeof createNew {
+  return createNew
+}
+
+type Option = ReactElement<
+  Pick<
+    MenuItemProps,
+    'roleStructure' | 'selected' | 'disabled' | 'shouldDismissPopover' | 'id' | 'aria-selected' | 'className'
+  >
+>
+interface RenderProps {
+  index: number
+  id?: string
+  ref?: (node: HTMLElement | null) => void
+  modifiers: { active: boolean; disabled: boolean }
+  handleClick: MouseEventHandler<HTMLElement>
+  handleFocus: () => void
+}
+
+export interface SelectProps<T> {
+  children?: ReactNode
+  className?: string
+  filterable?: boolean
+  disabled?: boolean
+  items: readonly T[]
+  selectedItem?: T | null
+  activeItem?: T | typeof createNew | null
+  onActiveItemChange?: (item: T | null, created: boolean) => void
+  itemDisabled?: (item: T) => boolean
+  itemRenderer: (item: T, props: RenderProps) => Option
+  onItemSelect: (item: T, event?: SyntheticEvent<HTMLElement>) => void
+  itemListPredicate?: (query: string, items: readonly T[]) => readonly T[]
+  itemsEqual?: (a: T, b: T) => boolean
+  createNewItemFromQuery?: (query: string) => T
+  createNewItemRenderer?: (query: string, active: boolean, handleClick: MouseEventHandler<HTMLElement>) => Option
+  noResults?: ReactNode
+  query?: string
+  onQueryChange?: (query: string) => void
+  resetOnQuery?: boolean
+  resetOnClose?: boolean
+  resetOnSelect?: boolean
+  inputProps?: Omit<InputGroupProps, 'onChange' | 'value'>
+  popoverProps?: {
+    placement?: 'bottom-start' | 'top'
+    popoverClassName?: string
+    minimal?: boolean
+    matchTargetWidth?: boolean
+    onOpening?: () => void
+    onClosing?: () => void
+    onClosed?: () => void
+  }
+}
+
+export interface SuggestProps<T> extends SelectProps<T> {
+  inputValueRenderer: (item: T) => string
+}
+
+interface Tags<T> {
+  selectedItems: T[]
+  tagRenderer: (item: T) => ReactNode
+  tagKey: (item: T) => string
+  onRemove: (item: T) => void
+  onClear: () => void
+}
+
+function asOption(node: Option, selected = node.props.selected, id?: string) {
+  return cloneElement(node, {
+    roleStructure: 'listoption',
+    'aria-selected': !!selected,
+    selected,
+    ...(id && { id }),
+  })
+}
+
+function trigger(children: ReactNode) {
+  return isValidElement(children) ? children : <Button>{children}</Button>
+}
+
+export function Select<T>(props: SelectProps<T>) {
+  return props.filterable === false ? <FixedSelect {...props} /> : <SearchPicker {...props} />
+}
+
+function FixedSelect<T>({
+  children,
+  className,
+  disabled,
+  items,
+  activeItem,
+  itemDisabled,
+  itemRenderer,
+  onItemSelect,
+  popoverProps,
+}: SelectProps<T>) {
+  const [open, setOpen] = useState(false)
+  const above = popoverProps?.placement === 'top'
+  const options = open
+    ? items.map((item, index) => {
+        const disabled = !!itemDisabled?.(item)
+        const node = itemRenderer(item, {
+          index,
+          modifiers: { active: false, disabled },
+          handleClick: (event) => {
+            if (disabled) return
+            onItemSelect(item, event)
+            if (node.props.shouldDismissPopover !== false) setOpen(false)
+          },
+          handleFocus: () => {},
+        })
+        // Headers do not participate in Base UI's keyboard index.
+        if (disabled) return node.props.disabled ? asOption(node) : node
+        return (
+          <Fixed.Item
+            key={node.key ?? index}
+            value={item}
+            render={asOption(node)}
+            onClick={(event) => event.preventBaseUIHandler()}
+            onKeyDown={(event) => {
+              if (event.target instanceof HTMLInputElement) {
+                event.preventBaseUIHandler()
+                event.stopPropagation()
+              }
+            }}
+          />
+        )
+      })
+    : null
+
+  return (
+    <Fixed.Root<T>
+      modal={false}
+      disabled={disabled}
+      open={open}
+      onOpenChange={setOpen}
+      value={activeItem === createNew ? null : (activeItem ?? null)}
+    >
+      <Fixed.Trigger className={className} render={trigger(children)} />
+      <Fixed.Portal>
+        <Fixed.Positioner
+          className={styles.positioner}
+          data-compact={popoverProps?.matchTargetWidth === false || undefined}
+          side={above ? 'top' : 'bottom'}
+          align={above ? 'center' : 'start'}
+          alignItemWithTrigger={false}
+          sideOffset={4}
+        >
+          <Fixed.Popup className={clsx(styles.popup, popoverProps?.popoverClassName)}>
+            <Fixed.List className={styles.list}>{options}</Fixed.List>
+          </Fixed.Popup>
+        </Fixed.Positioner>
+      </Fixed.Portal>
+    </Fixed.Root>
+  )
+}
+
+export function Suggest<T>(props: SuggestProps<T>) {
+  return <SearchPicker {...props} inline />
+}
+
+export function MultiSelect<T>({
+  selectedItems,
+  tagKey,
+  tagRenderer,
+  onRemove,
+  onClear,
+  ...props
+}: SelectProps<T> & Tags<T>) {
+  return <SearchPicker {...props} inline tags={{ selectedItems, tagKey, tagRenderer, onRemove, onClear }} />
+}
+
+function SearchPicker<T>({
+  inline,
+  tags,
+  children,
+  items,
+  itemListPredicate,
+  itemDisabled,
+  itemRenderer,
+  onItemSelect,
+  itemsEqual = Object.is,
+  activeItem,
+  onActiveItemChange,
+  createNewItemFromQuery,
+  createNewItemRenderer,
+  noResults,
+  selectedItem,
+  inputValueRenderer,
+  query: controlledQuery,
+  onQueryChange,
+  resetOnQuery = true,
+  resetOnSelect,
+  resetOnClose,
+  className,
+  inputProps = {},
+  popoverProps,
+  disabled,
+}: SelectProps<T> & {
+  inline?: boolean
+  tags?: Tags<T>
+  inputValueRenderer?: (item: T) => string
+}) {
+  const t = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState('')
+  const query = controlledQuery ?? draft
+  const trimmed = query.trim()
+  const input = useRef<HTMLInputElement>(null)
+  const anchor = useRef<HTMLDivElement>(null)
+  const enterPressed = useRef(false)
+  const [activeTag, setActiveTag] = useState(-1)
+  const [highlight, setHighlight] = useState<T | typeof createNew | null>(null)
+  const prefix = useId()
+  const filtered = useMemo(
+    () => (open ? (itemListPredicate?.(trimmed, items) ?? items) : []),
+    [open, trimmed, items, itemListPredicate],
+  )
+  const created = open && trimmed && createNewItemRenderer ? createNewItemFromQuery?.(trimmed) : undefined
+  const canCreate = created !== undefined && !filtered.some((item) => itemsEqual(item, created))
+  const rows: readonly (T | typeof createNew)[] = canCreate ? [...filtered, createNew] : filtered
+  const current = activeItem === undefined ? highlight : activeItem
+  const enabled = (item: T | typeof createNew) => item === createNew || !itemDisabled?.(item)
+  let index =
+    current === null
+      ? -1
+      : rows.findIndex(
+          (item) =>
+            enabled(item) &&
+            (item === createNew || current === createNew ? item === current : itemsEqual(item, current)),
+        )
+  if (index < 0) index = rows.findIndex(enabled)
+  const active = rows[index]
+  const activeId = index < 0 ? undefined : prefix + '-' + index
+  const selectedText = selectedItem === undefined || selectedItem === null ? '' : inputValueRenderer?.(selectedItem)
+  const { placeholder, onKeyDown, ...fieldProps } = inputProps
+  const clearLabel = t.pages.recommendations.clear_filter({ filter: placeholder ?? inputProps['aria-label'] ?? '' })
+
+  const report = useEffectEvent((row: T | typeof createNew | undefined) => {
+    onActiveItemChange?.(row === createNew ? null : (row ?? null), row === createNew)
+  })
+  useLayoutEffect(() => {
+    if (!open) return
+    if (activeItem === undefined || activeItem !== active) report(active)
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
+  }, [open, active, activeId, activeItem])
+
+  function pointTo(row: T | typeof createNew) {
+    if (activeItem === undefined) setHighlight(row)
+    else report(row)
+  }
+
+  function changeQuery(value: string) {
+    if (value === query) return
+    if (controlledQuery === undefined) setDraft(value)
+    onQueryChange?.(value)
+    if (resetOnQuery) setHighlight(null)
+    setActiveTag(-1)
+  }
+
+  function changeOpen(next: boolean) {
+    if (next === open) return
+    setOpen(next)
+    enterPressed.current = false
+    if (next) {
+      setHighlight(selectedItem ?? null)
+      popoverProps?.onOpening?.()
+    } else {
+      setActiveTag(-1)
+      if (resetOnClose) changeQuery('')
+      popoverProps?.onClosing?.()
+    }
+  }
+
+  const choose = useEffectEvent((row: T | typeof createNew, event: SyntheticEvent<HTMLElement>) => {
+    if (!enabled(row)) return
+    const item = row === createNew ? created : row
+    if (item === undefined) return
+    onItemSelect(item, event)
+    if (resetOnSelect && (!resetOnClose || tags)) changeQuery('')
+    if (tags) input.current?.focus()
+    else {
+      changeOpen(false)
+      if (inline) input.current?.blur()
+    }
+  })
+
+  function navigateTags(event: KeyboardEvent<HTMLInputElement>) {
+    if (!tags || !tags.selectedItems.length || event.currentTarget.selectionEnd !== 0) return false
+    const last = tags.selectedItems.length - 1
+    const { key } = event
+    if (key === 'ArrowLeft' || key === 'Backspace') {
+      setActiveTag(activeTag === -1 ? last : Math.max(0, activeTag - 1))
+    } else if (key === 'ArrowRight' && activeTag !== -1) {
+      setActiveTag(activeTag === last ? -1 : activeTag + 1)
+    } else if (key !== 'Delete' || activeTag === -1) return false
+    if ((key === 'Backspace' || key === 'Delete') && activeTag !== -1) {
+      tags.onRemove(tags.selectedItems[activeTag])
+      if (!last || (key === 'Delete' && activeTag === last)) setActiveTag(-1)
+    }
+    return true
+  }
+
+  const field = (
+    <Combobox.Input
+      render={
+        tags ? (
+          <input className={styles.tagInput} id={prefix} />
+        ) : (
+          <InputGroup
+            {...fieldProps}
+            className={clsx(styles.field, fieldProps.className, inline && className)}
+            leftIcon={!inline && Search}
+            rightElement={
+              inline
+                ? fieldProps.rightElement
+                : query && (
+                    <Button
+                      minimal
+                      small
+                      icon={X}
+                      aria-label={clearLabel}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        changeQuery('')
+                        input.current?.focus()
+                      }}
+                    />
+                  )
+            }
+          />
+        )
+      }
+      ref={input}
+      aria-label={inputProps['aria-label'] ?? placeholder}
+      placeholder={open && selectedText ? selectedText : placeholder}
+      aria-activedescendant={activeId}
+      disabled={disabled || inputProps.disabled}
+      onFocus={() => changeOpen(true)}
+      onChange={(event) => changeQuery(event.currentTarget.value)}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Enter') enterPressed.current = false
+        // The editor can flush its debounce here, before the bubbling handler reads the list.
+        onKeyDown?.(event)
+      }}
+      onKeyDown={(event) => {
+        const { key, nativeEvent } = event
+        if (nativeEvent.isComposing || nativeEvent.keyCode === 229) {
+          event.preventBaseUIHandler()
+          return
+        }
+        if (key === ' ' || key === 'Enter' || key === 'ArrowUp' || key === 'ArrowDown') event.preventBaseUIHandler()
+        if (navigateTags(event)) {
+          event.preventBaseUIHandler()
+          event.preventDefault()
+        } else if (key === 'Enter') {
+          event.preventDefault()
+          enterPressed.current = open && !event.repeat
+        } else if (key === 'ArrowDown' || key === 'ArrowUp') {
+          event.preventDefault()
+          if (!open) changeOpen(true)
+          else if (index >= 0) {
+            // Base UI includes disabled items in its arrow loop; skip them and section headers.
+            const step = key === 'ArrowDown' ? 1 : -1
+            let next = index
+            do {
+              next = (next + step + rows.length) % rows.length
+            } while (!enabled(rows[next]))
+            pointTo(rows[next])
+          }
+        } else if (key === 'Escape' || key === 'Tab') {
+          changeOpen(false)
+          if (key === 'Escape' && inline) event.currentTarget.blur()
+        }
+      }}
+      onKeyUp={(event) => {
+        if (event.key === 'Enter' && enterPressed.current) {
+          enterPressed.current = false
+          event.preventDefault()
+          if (!event.nativeEvent.isComposing && index >= 0) choose(active, event)
+        }
+      }}
+    />
+  )
+
+  return (
+    <Combobox.Root
+      multiple={!!tags}
+      value={tags?.selectedItems ?? null}
+      open={open}
+      onOpenChange={changeOpen}
+      onOpenChangeComplete={(next) => {
+        if (!next) popoverProps?.onClosed?.()
+      }}
+      inputValue={open || !selectedText ? query : selectedText}
+      disabled={disabled}
+      highlightItemOnHover={false}
+      filter={null}
+    >
+      {tags ? (
+        <Combobox.Chips ref={anchor} className={clsx(styles.tags, className)}>
+          <div className={styles.values}>
+            {tags.selectedItems.map((item, i) => (
+              <span key={tags.tagKey(item)} data-active={activeTag === i || undefined} className={styles.tag}>
+                {tags.tagRenderer(item)}
+                <button
+                  type="button"
+                  aria-label={t.common.delete}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setActiveTag(-1)
+                    tags.onRemove(item)
+                  }}
+                >
+                  <X size={16} aria-hidden />
+                </button>
+              </span>
+            ))}
+            {field}
+          </div>
+          {!!tags.selectedItems.length && (
+            <Button
+              minimal
+              small
+              icon={X}
+              aria-label={clearLabel}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setActiveTag(-1)
+                tags.onClear()
+              }}
+            />
+          )}
+        </Combobox.Chips>
+      ) : inline ? (
+        field
+      ) : (
+        <Combobox.Trigger role={undefined} className={className} render={trigger(children)} />
+      )}
+      <Combobox.Portal>
+        <Combobox.Positioner
+          anchor={tags ? anchor : undefined}
+          sideOffset={4}
+          align="start"
+          className={styles.positioner}
+        >
+          <Combobox.Popup
+            initialFocus={inline ? false : input}
+            className={clsx(styles.popup, popoverProps?.popoverClassName)}
+            hidden={!!tags && !rows.length && !noResults}
+          >
+            {!inline && field}
+            <Combobox.List className={styles.list}>
+              {!rows.length && noResults}
+              {rows.map((row, i) => {
+                const id = prefix + '-' + i
+                const disabled = !enabled(row)
+                const handleClick: MouseEventHandler<HTMLElement> = (event) => choose(row, event)
+                const highlightRow = () => {
+                  if (disabled || i === index) return
+                  pointTo(row)
+                }
+                const node =
+                  row === createNew
+                    ? createNewItemRenderer!(trimmed, i === index, handleClick)
+                    : itemRenderer(row, {
+                        index: i,
+                        id,
+                        handleClick,
+                        handleFocus: highlightRow,
+                        modifiers: { active: i === index, disabled },
+                      })
+                if (disabled && !node.props.disabled) return node
+                const selected =
+                  node.props.selected ??
+                  (selectedItem !== undefined &&
+                    selectedItem !== null &&
+                    row !== createNew &&
+                    itemsEqual(row, selectedItem))
+                return (
+                  <Combobox.Item
+                    key={node.key ?? i}
+                    index={i}
+                    value={row === createNew ? created : row}
+                    render={asOption(node, selected, id)}
+                    disabled={disabled}
+                    data-highlighted={i === index ? '' : undefined}
+                    onMouseMove={highlightRow}
+                    onClick={(event) => event.preventBaseUIHandler()}
+                    onMouseUp={(event) => event.preventBaseUIHandler()}
+                  />
+                )
+              })}
+            </Combobox.List>
+          </Combobox.Popup>
+        </Combobox.Positioner>
+      </Combobox.Portal>
+    </Combobox.Root>
+  )
+}
