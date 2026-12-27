@@ -15,16 +15,21 @@ export const OperatorMutipleSelect: FC<OperatorMutipleSelectProp> = () => {
   const {
     operatorFiltered: { data: items },
   } = useOperatorFilterProvider()
-  const { existedOperators, existedGroups, submitOperatorInSheet, removeOperator } = useSheet()
+  const { existedOperators, existedGroups, submitOperatorInSheet, submitOperators, removeOperator } = useSheet()
 
   const selectedIndices = existedOperators.flatMap((op, i) =>
     items.some(({ operator }) => matchOperatorIdentity(op, operator)) ? [i] : [],
   )
-  // v1 rejects new names already used anywhere in the sheet, including groups.
-  const taken = new Set(existedOperators.map((op) => op.name))
-  existedGroups.forEach((group) => group.opers?.forEach((op) => taken.add(op.name)))
-  const missing = items.filter(({ operator }) => !taken.has(operator.name))
-  const selectAll = () => missing.forEach(({ operator }) => submitOperatorInSheet(operator))
+  const taken = [...existedOperators, ...existedGroups.flatMap((group) => group.opers ?? [])]
+  const missing = items.flatMap(({ operator }) => {
+    // v1 only supports one entry per name. In v2 different roles can coexist.
+    if (taken.some((op) => (submitOperators ? matchOperatorIdentity(op, operator) : op.name === operator.name)))
+      return []
+    taken.push(operator)
+    return [operator]
+  })
+  const selectAll = () =>
+    submitOperators ? submitOperators(missing, !!items[0]?.favoriteId) : missing.forEach(submitOperatorInSheet)
   const cancelAll = () => removeOperator(selectedIndices)
 
   return (

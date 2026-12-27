@@ -2,15 +2,7 @@ allowBuilds:
   esbuild: true
   zoot-plus-client@git+https://github.com/ZOOT-Plus/zoot-plus-client-ts.git: true
   sharp: true
-  unrs-resolver: true
-
-minimumReleaseAgeExclude:
-  - pinyin-pro@3.29.2
 
 overrides:
-  react-rating>@types/react: ^18.0.0
-  # Pin two transitive deps to releases that predate the CI minimumReleaseAge
-  # cutoff. Newer patches were pulled in by a local pnpm 10 update (which does
-  # not enforce the supply-chain policy) and got rejected by CI.
-  electron-to-chromium: 1.5.364
-  postcss: 8.5.15
+  # DevTool 仅用 v4()；11 是修复 GHSA-w5hq-g745-h8pq 且保留 CommonJS 的版本。
+  '@hookform/devtools>uuid': 11.1.1

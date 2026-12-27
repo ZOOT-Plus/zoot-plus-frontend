@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createStoreWrapper } from '../../../../../tests/jotai'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import { editorAtoms, historyAtom } from '../editor-state'
+import { toMaaOperation } from '../reconciliation'
 import { operationForParsing } from '../schema'
 import { parseSourceText, type SourceEditorSubmitter, useSourceEditorSync } from '../source'
 
@@ -107,6 +108,22 @@ describe('useSourceEditorSync', () => {
     expect(result.current.syncState).toBe('idle')
     expect(store.get(editorAtoms.operation).stageName).toBe('stage-1')
     expect(store.get(historyAtom).stack.at(-1)?.action).toBe('edit-json')
+  })
+
+  it('keeps editor IDs when closing exported JSON even if reimport would strip an empty role', () => {
+    const { store, submit, result } = renderSync()
+    store.set(editorAtoms.actions, [{ id: 'skill', type: CopilotDocV1.Type.Skill, name: '芬', role: '' }])
+    const operation = store.get(editorAtoms.operation)
+    submit.mockImplementationOnce((onSubmit) => {
+      onSubmit(operationForParsing.parse(toMaaOperation(operation)))
+      return true
+    })
+
+    act(() => result.current.requestSync())
+    act(() => void vi.advanceTimersByTime(100))
+
+    expect(store.get(editorAtoms.operation)).toBe(operation)
+    expect(store.get(historyAtom).index).toBe(0)
   })
 
   it('reports a rejected submission as failed without changing the operation', () => {

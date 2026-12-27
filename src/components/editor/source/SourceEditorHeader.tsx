@@ -5,6 +5,7 @@ import { FC, useState } from 'react'
 import { writeTextToClipboard } from 'utils/clipboard'
 import { useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
+import { formatError } from '../../../utils/error'
 import { AppToaster } from '../../Toaster'
 import { FileImporter } from './FileImporter'
 import { ShortCodeImporter } from './ShortCodeImporter'
@@ -40,8 +41,16 @@ export const SourceEditorToolbar: FC<SourceEditorToolbarProps> = ({ text, onChan
     onChange(text)
   }
 
-  const handleCopy = () => {
-    writeTextToClipboard(text)
+  const handleCopy = async () => {
+    try {
+      await writeTextToClipboard(text)
+    } catch (e) {
+      AppToaster.show({
+        message: t.components.editor.source.SourceEditorHeader.json_copy_failed({ error: formatError(e) }),
+        intent: 'danger',
+      })
+      return
+    }
 
     AppToaster.show({
       message: t.components.editor.source.SourceEditorHeader.json_copied,
@@ -112,11 +121,7 @@ export const SourceEditorToolbar: FC<SourceEditorToolbarProps> = ({ text, onChan
           </Menu>
         }
       >
-        <Button
-          icon="export"
-          text={t.components.editor.source.SourceEditorHeader.export}
-          rightIcon="caret-down"
-        />
+        <Button icon="export" text={t.components.editor.source.SourceEditorHeader.export} rightIcon="caret-down" />
       </PopoverNext>
     </>
   )

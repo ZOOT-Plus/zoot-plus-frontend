@@ -2,7 +2,6 @@ import { Card } from '@blueprintjs/core'
 
 import { useLinks } from 'hooks/useLinks'
 import { ComponentType } from 'react'
-import { ReactGA } from 'utils/react-ga'
 
 import { CardTitle } from 'components/CardTitle'
 import { withGlobalErrorBoundary } from 'components/GlobalErrorBoundary'
@@ -99,7 +98,7 @@ export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
 const Ad = () => {
   const t = useTranslation()
   const sendEvent = () => {
-    ReactGA.event('click_ad', { ad_type: 'mirrorchyan' })
+    window.gtag('event', 'click_ad', { ad_type: 'mirrorchyan' })
   }
   return (
     <a

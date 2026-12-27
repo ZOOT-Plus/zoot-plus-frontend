@@ -1,4 +1,4 @@
-import { debounce } from 'lodash-es'
+import { debounce, isEqual } from 'lodash-es'
 import { RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ZodError } from 'zod'
 
@@ -6,7 +6,7 @@ import { i18n } from '../../../i18n/i18n'
 import { CopilotType } from '../../../models/operation'
 import { formatError } from '../../../utils/error'
 import { editorAtoms, useEdit } from './editor-state'
-import { toEditorOperation } from './reconciliation'
+import { toEditorOperation, toMaaOperation } from './reconciliation'
 import { getFormationIssues, operationForParsing, operationForValidation, ParsedOperation } from './schema'
 
 export interface SourceEditorSubmitter {
@@ -82,12 +82,12 @@ export function useSourceEditorSync(workspaceRef: RefObject<SourceEditorSubmitte
           return false
         }
         const success = workspaceRef.current.submit((parsed) => {
-          const newOperation = toEditorOperation(parsed)
           edit((get, set, skip) => {
-            const operation = get(editorAtoms.operation)
-            if (JSON.stringify(operation) === JSON.stringify(newOperation)) {
-              return skip
-            }
+            // 先按源码解析规则比较，避免仅打开再关闭就因导入迁移或重新分配 ID 而替换草稿。
+            const current = toMaaOperation(get(editorAtoms.operation))
+            if (isEqual(operationForParsing.safeParse(current).data, parsed)) return skip
+            const newOperation = toEditorOperation(parsed)
+            if (isEqual(current, toMaaOperation(newOperation))) return skip
             set(editorAtoms.operation, newOperation)
             return {
               action: 'edit-json',

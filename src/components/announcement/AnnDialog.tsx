@@ -1,13 +1,15 @@
 import { Button, Dialog, DialogBody, DialogFooter, DialogProps, NonIdealState } from '@blueprintjs/core'
 
-import { FC } from 'react'
+import { FC, lazy } from 'react'
 import { type Components } from 'react-markdown'
 
 import { announcementBaseURL } from '../../apis/announcement'
 import { useTranslation } from '../../i18n/i18n'
 import { AnnouncementSection, AnnouncementSectionMeta } from '../../models/announcement'
 import { formatDateTime, formatRelativeTime } from '../../utils/times'
-import { Markdown } from '../Markdown'
+import { withSuspensable } from '../Suspensable'
+
+const Markdown = withSuspensable(lazy(() => import('../Markdown').then((m) => ({ default: m.Markdown }))))
 
 interface AnnDialogProps extends DialogProps {
   sections?: AnnouncementSection[]

@@ -5,6 +5,17 @@ import { dehydrateOperation, hydrateOperation, toEditorOperation, toMaaOperation
 import { operationForParsing } from '../schema'
 
 describe('operation reconciliation', () => {
+  it('omits skill zero for group members without losing explicit usage or changing the draft', () => {
+    const opers = [
+      { name: 'A', skill: 0, skill_usage: 2, skill_times: 3 },
+      { name: 'B', skill: 2, skill_usage: 0 },
+    ]
+    const operation = toEditorOperation(operationForParsing.parse({ groups: [{ name: 'Team', opers }] }))
+
+    expect(toMaaOperation(operation).groups[0].opers).toEqual([{ name: 'A', skill_usage: 2, skill_times: 3 }, opers[1]])
+    expect(operation.groups[0].opers[0].skill).toBe(0)
+  })
+
   it('defaults only the empty camera axis to zero on export without changing the draft', () => {
     const operation = toEditorOperation(
       operationForParsing.parse({

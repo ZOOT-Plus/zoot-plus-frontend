@@ -32,7 +32,7 @@ export const SkillAboutTrigger = ({ operator, onSkillChange }: SkillAboutProps) 
     watch,
     formState: { errors },
   } = useForm<Operator>({
-    defaultValues: operator,
+    values: operator,
   })
 
   const skillUsage = watch('skillUsage')

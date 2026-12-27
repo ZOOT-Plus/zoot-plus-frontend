@@ -4,7 +4,6 @@ import { updatePassword, updateUserInfo } from 'apis/auth'
 import { useAtom } from 'jotai'
 import { FC, useEffect, useState } from 'react'
 import { FieldErrors, useForm } from 'react-hook-form'
-import { useLatest } from 'react-use'
 
 import { AppToaster } from 'components/Toaster'
 
@@ -73,8 +72,6 @@ const InfoPanel = ({ onClose }) => {
 
   const [auth, setAuth] = useAtom(authAtom)
 
-  const latestAuth = useLatest(auth)
-
   const {
     control,
     handleSubmit,
@@ -96,10 +93,7 @@ const InfoPanel = ({ onClose }) => {
     try {
       await updateUserInfo({ username })
 
-      setAuth({
-        ...latestAuth.current,
-        username,
-      })
+      setAuth((current) => (current.userId === auth.userId ? { ...current, username } : current))
 
       AppToaster.show({
         intent: 'success',

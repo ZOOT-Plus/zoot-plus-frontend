@@ -1,6 +1,6 @@
 import { PrimitiveAtom, SetStateAction, atom, getDefaultStore, useAtom } from 'jotai'
-import { atomFamily, atomWithStorage, splitAtom } from 'jotai/utils'
-import { noop } from 'lodash-es'
+import { atomWithStorage, splitAtom } from 'jotai/utils'
+import { memoize, noop } from 'lodash-es'
 import { useMemo } from 'react'
 import { DistributedOmit, Simplify } from 'type-fest'
 
@@ -169,6 +169,7 @@ const editorAtom = atom(
 interface EditorConfig {
   showLinkerButtons: boolean
   toggleSelectorPanel: boolean
+  legacyUI: boolean
   historyLimit: number
   showErrorsByDefault: boolean
   sourceEditorSyncTimeout: number
@@ -187,6 +188,7 @@ export const HISTORY_LIMIT_MIN = 5
 const defaultConfig: EditorConfig = {
   showLinkerButtons: false,
   toggleSelectorPanel: true,
+  legacyUI: false,
   historyLimit: 20,
   showErrorsByDefault: false,
   sourceEditorSyncTimeout: 1000,
@@ -242,8 +244,8 @@ function visibleIssuesAtom<T>(sourceAtom: PrimitiveAtom<T>) {
   return atom((get) => (get(editorErrorsVisibleAtom) ? get(sourceAtom) : undefined))
 }
 
-// this atom will cause some memory leak but generally not a big deal
-const skillLevelOverridesAtom = atomFamily((id: string) => atom<Record<number, number>>({}))
+// 同一作业内按干员 ID 保留各技能的等级，重置作业时清空。
+const skillLevelOverridesAtom = memoize((_id: string) => atom<Record<number, number>>({}))
 
 export const editorAtoms = {
   editor: editorAtom,
@@ -293,8 +295,7 @@ export const editorAtoms = {
     set(editorGlobalWarningsAtom, [])
     set(editorEntityWarningsAtom, {})
 
-    skillLevelOverridesAtom.setShouldRemove(() => true)
-    skillLevelOverridesAtom.setShouldRemove(null)
+    skillLevelOverridesAtom.cache.clear?.()
     const setSkillLevel = (operator: EditorOperator) => {
       if (operator.skill && operator.requirements?.skillLevel) {
         set(skillLevelOverridesAtom(operator.id), {

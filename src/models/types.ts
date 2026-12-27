@@ -18,7 +18,7 @@ interface ActionType {
   description: () => string
   group: () => string
 }
-export const ACTION_TYPES: ActionType[] = [
+const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: 'new-object',
@@ -177,7 +177,11 @@ export const ACTION_TYPES: ActionType[] = [
   },
 ]
 
-export const ACTION_TYPES_BY_GROUP = groupBy(ACTION_TYPES, 'group')
+export const ACTION_TYPES_BY_GROUP = groupBy(ACTION_TYPES, (item) => item.group.toString())
+export const ACTION_TYPE_ITEMS = Object.values(ACTION_TYPES_BY_GROUP).flatMap((items) => [
+  { type: 'header' as const, header: items[0].group },
+  ...items,
+])
 
 export const validTypesFollowingBulletTime = [
   CopilotDocV1.Type.Deploy,

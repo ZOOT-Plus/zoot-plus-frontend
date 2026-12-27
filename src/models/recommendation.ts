@@ -1,78 +1,11 @@
 import { groupBy, partition } from 'lodash-es'
+import type { RecommendationsRequest, TrainingBranch } from 'zoot-plus-client'
 
-export type RecommendationScope = 'RECENT' | 'PERMANENT' | 'HISTORY'
+export type RecommendationParams = ReturnType<typeof recommendationParams>
 
-export interface RecommendationParams {
-  days: number
-  scope: RecommendationScope
-  coverage: number
-  minOperationCount: number
-  stageId?: string
-  category?: string
-  activity?: string
-  includeClosed: boolean
-  includeAlternatives: boolean
-  includeUncertain: boolean
-}
-
-export interface TrainingTarget {
-  elite?: number | null
-  level?: number | null
-  skill: number
-  skillLevel?: number | null
-  module?: number | null
-  /** Reserved for future source data; no level recommendations are currently calculated. */
-  moduleLevel?: number | null
-}
-
-export interface TrainingBranch {
-  target: TrainingTarget
-  usageShare: number
-  coverage: number
-  levelDataRatio: number
-  skillDataRatio: number
-  moduleDataRatio: number
-}
-
-export interface RecommendationSource {
-  id: number
-  title: string
-  stageId: string
-  firstPublishedAt: string
-  likes: number
-  dislikes: number
-  views: number
-  quality: number
-  alternative: boolean
-}
-
-export interface OperatorRecommendation {
-  operator: { id: string; name: string; role: string; rarity: number }
-  score: number
-  stageCount: number
-  familyCount: number
-  recentStageCount: number
-  recentFamilyCount: number
-  status: 'CURRENT' | 'LIMITED' | 'HISTORICAL' | 'INSUFFICIENT'
-  branches: TrainingBranch[]
-  sources: RecommendationSource[]
-}
-
-export interface RecommendationResult {
-  generatedAt: string
-  algorithmVersion: number
-  operationCount: number
-  familyCount: number
-  invalidCount: number
-  categories: string[]
-  activities: string[]
-  stages: { id: string; name: string; category?: string | null; activity?: string | null }[]
-  recommendations: OperatorRecommendation[]
-}
-
-const recentDays = [90, 180, 365]
-export const dayOptions = { RECENT: recentDays, HISTORY: [...recentDays, 0], PERMANENT: [180] }
-export const defaultDays = { RECENT: 180, HISTORY: 0, PERMANENT: 180 }
+const recentDays = [90, 180, 365] as const
+export const dayOptions = { RECENT: recentDays, HISTORY: [...recentDays, 0], PERMANENT: [180] } as const
+export const defaultDays = { RECENT: 180, HISTORY: 0, PERMANENT: 180 } as const
 export const coverageOptions = [
   { value: 0.6, label: 'basic' },
   { value: 0.8, label: 'practical' },
@@ -81,7 +14,7 @@ export const coverageOptions = [
 export const defaultCoverage = 0.8
 export const defaultMinOperationCount = 1
 
-export function recommendationParams(search: URLSearchParams): RecommendationParams {
+export function recommendationParams(search: URLSearchParams) {
   const rawScope = search.get('scope')
   const scope = rawScope === 'PERMANENT' || rawScope === 'HISTORY' ? rawScope : 'RECENT'
   const days = Number(search.get('days') ?? defaultDays[scope])
@@ -89,8 +22,8 @@ export function recommendationParams(search: URLSearchParams): RecommendationPar
   const minOperationCount = Number(search.get('minOperationCount'))
   return {
     scope,
-    days: dayOptions[scope].includes(days) ? days : defaultDays[scope],
-    coverage: coverageOptions.some((option) => option.value === coverage) ? coverage : defaultCoverage,
+    days: dayOptions[scope].find((option) => option === days) ?? defaultDays[scope],
+    coverage: coverageOptions.find((option) => option.value === coverage)?.value ?? defaultCoverage,
     // Keep the narrower catalogs of previously shared links.
     minOperationCount:
       minOperationCount === 5 || minOperationCount === 10 ? minOperationCount : defaultMinOperationCount,
@@ -100,7 +33,7 @@ export function recommendationParams(search: URLSearchParams): RecommendationPar
     includeClosed: scope !== 'PERMANENT' && search.get('closed') === '1',
     includeAlternatives: search.get('alternatives') !== '0',
     includeUncertain: search.get('uncertain') === '1',
-  }
+  } satisfies RecommendationsRequest
 }
 
 export const roles = ['Pioneer', 'Warrior', 'Tank', 'Sniper', 'Caster', 'Medic', 'Support', 'Special'] as const

@@ -116,8 +116,11 @@ export function createConfiguration(options?: ApiOptions) {
       {
         async pre({ init }) {
           if (options.sendToken !== 'never') {
+            const store = getDefaultStore()
+            const auth = store.get(authAtom)
             try {
               const token = await TokenManager.updateAndGetToken()
+              if (store.get(authAtom).token !== token) throw new UnauthorizedError()
 
               init.headers = new Headers(init.headers)
               init.headers.set('Authorization', `Bearer ${token}`)
@@ -126,8 +129,11 @@ export function createConfiguration(options?: ApiOptions) {
                 throw e
               }
               if (e instanceof InvalidTokenError || e instanceof TokenExpiredError) {
-                const store = getDefaultStore()
-                store.set(authAtom, {})
+                const current = store.get(authAtom)
+                if (current.token) {
+                  if (current !== auth) return
+                  store.set(authAtom, {})
+                }
                 AppToaster.show({
                   intent: 'warning',
                   message: e.message,

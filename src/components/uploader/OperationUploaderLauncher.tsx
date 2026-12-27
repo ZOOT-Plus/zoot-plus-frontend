@@ -1,10 +1,14 @@
 import { Button, Drawer } from '@blueprintjs/core'
 
-import { FC, useState } from 'react'
+import { FC, lazy, useState } from 'react'
 
-import { OperationUploader } from 'components/uploader/OperationUploader'
+import { withSuspensable } from 'components/Suspensable'
 
 import { useTranslation } from '../../i18n/i18n'
+
+const OperationUploader = withSuspensable(
+  lazy(() => import('./OperationUploader').then((m) => ({ default: m.OperationUploader }))),
+)
 
 export const OperationUploaderLauncher: FC = () => {
   const t = useTranslation()

@@ -43,7 +43,7 @@ export const NumericInput2 = ({
 
   if (minorStepSize && minorStepSize < 0.001) {
     // not yet fixed in current version: https://github.com/palantir/blueprint/issues/4497
-    process.env.NODE_ENV === 'development' && console.warn('minorStepSize cannot be smaller than 0.001')
+    if (import.meta.env.DEV) console.warn('minorStepSize cannot be smaller than 0.001')
 
     minorStepSize = 0.001
   }

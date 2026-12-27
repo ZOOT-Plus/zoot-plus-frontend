@@ -95,7 +95,7 @@ export function toMaaOperation(
     delete (item as Partial<FieldArrayWithId>).id
   })
 
-  return snakeCaseKeysUnicode(operation, { deep: true })
+  return snakeCaseKeysUnicode(operation)
 }
 
 /**

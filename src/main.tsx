@@ -1,13 +1,13 @@
 import '@blueprintjs/core/lib/css/blueprint.css'
 import './styles/blueprint-icons.css'
 import '@blueprintjs/select/lib/css/blueprint-select.css'
+import { Icons, type IconName, type IconPaths } from '@blueprintjs/icons'
 import * as Sentry from '@sentry/react'
-import { BrowserTracing } from '@sentry/tracing'
 
 import 'normalize.css'
 import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
-import { ReactGA } from 'utils/react-ga'
+import { initAnalytics } from 'utils/analytics'
 import { Route, Routes } from 'react-router-dom'
 
 import { withSuspensable } from 'components/Suspensable'
@@ -24,7 +24,7 @@ import './styles/index.css'
 
 Sentry.init({
   dsn: 'https://0a2bb44996194bb7aff8d0e32dcacb55@o1299554.ingest.sentry.io/6545242',
-  integrations: [new BrowserTracing(), new Sentry.Replay()],
+  integrations: [Sentry.browserTracingIntegration(), Sentry.replayIntegration()],
   tracesSampleRate: 0.05,
 
   replaysSessionSampleRate: 0.001,
@@ -39,7 +39,7 @@ Sentry.init({
   },
 })
 
-ReactGA.initialize('G-K3MCHSLB5K')
+initAnalytics('G-K3MCHSLB5K')
 
 // add platform class to root element
 if (navigator.userAgent.includes('Win')) {
@@ -63,15 +63,14 @@ clearOutdatedSwrCache()
   }
 })()
 
-// v6 起 Blueprint 图标改为按需异步加载（dynamic import）。这里不再在启动期 loadAll，
-// 改用默认 split-by-size loader：不在 boot 阶段预取整组 path 数据，而是首个 16px 图标
-// 渲染时才拉 16px chunk、首个 20px 图标渲染时才拉 20px chunk。不用大图标的页面可省掉
-// ~305KB 的 20px path 数据。首帧若早于对应 chunk 到达，由 blueprint-icons.css 的 woff2
-// 字体兜底渲染字形，加载完成后 Icon 组件自动切到内联 SVG——不阻塞首帧。
-// 注意：Rolldown 对带运行时变量的 dynamic import(`paths/${name}.js`) 不做按图标 tree-shaking，
-// 会把整组同尺寸图标合并进一个 chunk，故无法只下载用到的图标——要达到该效果需手维护静态
-// 图标注册表，但本仓库多处图标名是数据驱动（icon={icon}/{type.icon}），静态注册脆弱，
-// 取舍后选择当前的「按尺寸懒加载」方案。
+// 只在首帧前填充源码中出现的图标；未命中和开发模式仍走 Blueprint 默认加载器和字体兜底。
+declare const __BLUEPRINT_ICONS__: [IconName, IconPaths, IconPaths][]
+const iconsReady = Promise.all(
+  __BLUEPRINT_ICONS__.flatMap(([name, small, large]) => [
+    Icons.load(name, 16, { loader: async () => small }),
+    Icons.load(name, 20, { loader: async () => large }),
+  ]),
+)
 
 const RecommendationsPageLazy = withSuspensable(
   lazy(() => import('./pages/recommendations').then((m) => ({ default: m.RecommendationsPage }))),
@@ -81,7 +80,7 @@ const EditorPageLazy = withSuspensable(lazy(() => import('./pages/editor').then(
 const AboutPageLazy = withSuspensable(lazy(() => import('./pages/about').then((m) => ({ default: m.AboutPage }))))
 const ProfilePageLazy = withSuspensable(lazy(() => import('./pages/profile').then((m) => ({ default: m.ProfilePage }))))
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const app = (
   <React.StrictMode>
     <App>
       <AppLayout>
@@ -99,5 +98,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </Routes>
       </AppLayout>
     </App>
-  </React.StrictMode>,
+  </React.StrictMode>
 )
+
+void iconsReady.then(() => ReactDOM.createRoot(document.getElementById('root')!).render(app))

@@ -2,7 +2,6 @@ import { Icon, IconSize, PopoverInteractionKind, Tooltip } from '@blueprintjs/co
 
 import clsx from 'clsx'
 import { FC } from 'react'
-import Rating from 'react-rating'
 
 import { Operation } from 'models/operation'
 import { ratingLevelToString } from 'models/rating'
@@ -45,6 +44,7 @@ export const OperationRating: FC<{
   layout?: 'horizontal' | 'vertical'
   className?: string
 }> = ({ operation, layout = 'vertical', className }) => {
+  const size = layout === 'horizontal' ? IconSize.STANDARD : IconSize.LARGE
   return (
     <div
       className={clsx(
@@ -55,31 +55,29 @@ export const OperationRating: FC<{
       )}
     >
       {!operation.notEnoughRating && (
-        <Rating
-          initialRating={operation.ratingRatio * 5}
-          fullSymbol={
-            <Icon
-              size={layout === 'horizontal' ? IconSize.STANDARD : IconSize.LARGE}
-              icon="star"
-              className="text-yellow-500"
-            />
-          }
-          placeholderSymbol={
-            <Icon
-              size={layout === 'horizontal' ? IconSize.STANDARD : IconSize.LARGE}
-              icon="star"
-              className="text-yellow-500"
-            />
-          }
-          emptySymbol={
-            <Icon
-              size={layout === 'horizontal' ? IconSize.STANDARD : IconSize.LARGE}
-              icon="star-empty"
-              className="text-zinc-600 dark:text-slate-100"
-            />
-          }
-          readonly
-        />
+        <span className="inline-flex" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((index) => {
+            const fill = operation.ratingRatio * 5 - index
+            const star = <Icon size={size} icon="star" className="text-yellow-500" />
+            return (
+              <span key={index} className="relative inline-flex">
+                {fill >= 1 ? (
+                  star
+                ) : (
+                  <Icon size={size} icon="star-empty" className="text-zinc-600 dark:text-slate-100" />
+                )}
+                {fill > 0 && fill < 1 && (
+                  <span
+                    className="absolute inset-y-0 left-0 inline-flex overflow-hidden"
+                    style={{ width: fill * size }}
+                  >
+                    {star}
+                  </span>
+                )}
+              </span>
+            )
+          })}
+        </span>
       )}
       <div
         className={clsx(

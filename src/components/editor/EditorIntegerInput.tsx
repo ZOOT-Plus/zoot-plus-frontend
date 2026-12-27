@@ -54,7 +54,7 @@ export const EditorIntegerInput = <T extends FieldValues>({
       onValueChange={(value) => onChange(value)}
       onBlur={onBlur}
       value={isNil(value) || Number.isNaN(value) ? '' : value}
-      rightElement={<FieldResetButton disabled={!hasValue} onReset={() => onChange('')} />}
+      rightElement={<FieldResetButton disabled={!hasValue} onReset={() => onChange(undefined)} />}
       {...NumericInputProps}
     />
   )
