@@ -1,6 +1,14 @@
 import clsx from 'clsx'
 import { LoaderCircle } from 'lucide-react'
-import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import {
+  forwardRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type FocusEvent,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 
 import { Icon, type IconValue, type Intent } from './Icon'
 import s from './Button.module.css'
@@ -24,7 +32,7 @@ interface Appearance {
 
 export type ButtonProps = ComponentPropsWithoutRef<'button'> & Appearance
 
-function buttonParts<T extends Appearance>({
+function useButtonParts<T extends Appearance & HTMLAttributes<HTMLElement>>({
   icon,
   rightIcon,
   text,
@@ -39,17 +47,39 @@ function buttonParts<T extends Appearance>({
   loading,
   disabled,
   className,
+  onKeyDown,
+  onKeyUp,
+  onBlur,
   ...props
 }: T) {
+  const [pressedKey, setPressedKey] = useState<string>()
+  const unavailable = disabled || loading
   return {
     ...props,
+    // Both buttons activate on release, not on each repeated Enter keydown.
+    onKeyDown(event: KeyboardEvent<HTMLElement>) {
+      onKeyDown?.(event)
+      if (unavailable || event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return
+      event.preventDefault()
+      setPressedKey(event.key)
+    },
+    onKeyUp(event: KeyboardEvent<HTMLElement>) {
+      onKeyUp?.(event)
+      if (event.key !== pressedKey) return
+      setPressedKey(undefined)
+      if (!unavailable && !event.defaultPrevented) event.currentTarget.click()
+    },
+    onBlur(event: FocusEvent<HTMLElement>) {
+      setPressedKey(undefined)
+      onBlur?.(event)
+    },
     className: clsx(s.button, className),
     'data-button': '',
     'data-size': small ? 'sm' : large ? 'lg' : undefined,
     'data-variant': minimal ? 'minimal' : outlined ? 'outline' : undefined,
     'data-fill': fill || undefined,
     'data-intent': intent || 'none',
-    'data-active': active || undefined,
+    'data-active': (!unavailable && (active || !!pressedKey)) || undefined,
     'aria-busy': loading || undefined,
     children: (
       <>
@@ -68,17 +98,19 @@ function buttonParts<T extends Appearance>({
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>((props, ref) => (
-  <button type="button" ref={ref} disabled={props.disabled || props.loading} {...buttonParts(props)} />
+  <button type="button" ref={ref} disabled={props.disabled || props.loading} {...useButtonParts(props)} />
 ))
 Button.displayName = 'Button'
 
 export const AnchorButton = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<'a'> & Appearance>((props, ref) => {
   const disabled = props.disabled || props.loading
-  const { children, ...parts } = buttonParts(props)
+  const { children, role = 'button', tabIndex = 0, ...parts } = useButtonParts(props)
   return (
     <a
       ref={ref}
       {...parts}
+      role={role}
+      tabIndex={disabled ? -1 : tabIndex}
       aria-disabled={disabled || undefined}
       href={disabled ? undefined : props.href}
       onClick={disabled ? undefined : props.onClick}
