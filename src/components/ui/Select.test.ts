@@ -35,6 +35,48 @@ it('mounts each option once and commits a fixed choice once, excluding the heade
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 })
 
+it.each([
+  { activeItem: 'Token', key: 'ArrowUp', expected: 'Token' },
+  { activeItem: undefined, key: 'ArrowUp', expected: 'Token' },
+  { activeItem: undefined, key: 'ArrowDown', expected: 'Token' },
+])(
+  'keeps focus on the fixed trigger and commits $expected on release ($activeItem, $key)',
+  async ({ activeItem, key, expected }) => {
+    const onItemSelect = vi.fn()
+    render(
+      h(Select<string>, { ...choices, activeItem, filterable: false, onItemSelect }, h(Button, { text: 'Choose' })),
+    )
+    const trigger = screen.getByRole('combobox')
+    trigger.focus()
+    enter(trigger)
+    await screen.findByRole('listbox')
+    expect(document.activeElement).toBe(trigger)
+    fireEvent.keyDown(trigger, { key })
+    expect(document.getElementById(trigger.getAttribute('aria-activedescendant')!)?.textContent).toBe(expected)
+    fireEvent.keyDown(trigger, { key: 'Enter' })
+    expect(onItemSelect).not.toHaveBeenCalled()
+    fireEvent.keyUp(trigger, { key: 'Enter' })
+    expect(onItemSelect).toHaveBeenCalledOnce()
+    expect(onItemSelect.mock.calls[0][0]).toBe(expected)
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+  },
+)
+
+it('opens on the first arrow and toggles a fixed list with Space without committing', async () => {
+  const onItemSelect = vi.fn()
+  render(h(Select<string>, { ...choices, filterable: false, onItemSelect }, h(Button, { text: 'Choose' })))
+  const trigger = screen.getByRole('combobox')
+  trigger.focus()
+  fireEvent.keyDown(trigger, { key: 'ArrowUp' })
+  await screen.findByRole('listbox')
+  expect(document.getElementById(trigger.getAttribute('aria-activedescendant')!)?.textContent).toBe('Medic')
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+  fireEvent.keyDown(trigger, { key: ' ' })
+  fireEvent.keyUp(trigger, { key: ' ' })
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+  expect(onItemSelect).not.toHaveBeenCalled()
+})
+
 function enter(input: HTMLElement, isComposing = false) {
   fireEvent.keyDown(input, { key: 'Enter', isComposing })
   fireEvent.keyUp(input, { key: 'Enter' })
