@@ -15,7 +15,7 @@ import { useActionDragEnd, useAddAction } from '../../core/models/action'
 import { AtomRenderer } from '../AtomRenderer'
 import { OperatorSelect } from '../operator/OperatorSelect'
 import { ActionItem } from './ActionItem'
-import { CreateActionMenu, CreateActionMenuRef } from './CreateActionMenu'
+import { CreateActionMenu } from './CreateActionMenu'
 
 interface ActionEditorProps {
   className?: string
@@ -41,7 +41,6 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
   )
   const { toggleSelectorPanel } = useAtomValue(editorAtoms.config)
   const setSelectorMode = useSetAtom(editorAtoms.selectorPanelMode)
-  const createActionMenuRef = useRef<CreateActionMenuRef>(null)
 
   const handleDragEnd = useActionDragEnd()
   const addAction = useAddAction()
@@ -53,12 +52,41 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
 
   return (
     <div
-      className={clsx('px-4 grow min-h-0 pb-96', className)}
+      className={clsx('px-4 grow min-h-0 pb-4', className)}
       onMouseDownCapture={() => toggleSelectorPanel && setSelectorMode('map')}
     >
-      <h3 className="text-lg font-bold">
-        {t.components.editor2.ActionEditor.action_sequence} ({actionAtoms.length})
-      </h3>
+      <header className="sticky top-14 z-10 flex flex-wrap items-center gap-2 bg-zinc-50 py-2 md:top-0 dark:bg-[#2f343c] [.high-contrast-theme_&]:!bg-[#18181c]">
+        <h3 className="text-lg font-bold">
+          {t.components.editor2.ActionEditor.action_sequence} ({actionAtoms.length})
+        </h3>
+        <div className="ml-auto flex flex-wrap justify-end gap-1 [&_.bp6-button]:!px-2 max-lg:[&_.bp6-icon]:hidden">
+          {[CopilotDocV1.Type.Deploy, CopilotDocV1.Type.Skill, CopilotDocV1.Type.Retreat].map((type) => {
+            const info = findActionType(type)
+            return (
+              <OperatorSelect
+                key={type}
+                showCandidates
+                onSelect={(name, { role }) => addAction(type, { name, role })}
+                focusAfterKeyboardSelect={type === CopilotDocV1.Type.Deploy ? focusDeployment : undefined}
+              >
+                <Button
+                  ref={type === CopilotDocV1.Type.Deploy ? deployButton : undefined}
+                  outlined
+                  aria-label={info.title()}
+                  icon={info.icon}
+                >
+                  {info.shortTitle()}
+                </Button>
+              </OperatorSelect>
+            )
+          })}
+          <CreateActionMenu>
+            <Button outlined icon="plus" intent="primary">
+              {t.components.editor2.ActionEditor.add_action}
+            </Button>
+          </CreateActionMenu>
+        </div>
+      </header>
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext items={actionIds}>
           <ul className="flex flex-col" ref={listRef}>
@@ -84,52 +112,6 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
           </ul>
         </SortableContext>
       </DndContext>
-      <div className="mt-6 flex flex-wrap gap-2">
-        {[CopilotDocV1.Type.Deploy, CopilotDocV1.Type.Skill, CopilotDocV1.Type.Retreat].map((type) => {
-          const info = findActionType(type)
-          return (
-            <OperatorSelect
-              key={type}
-              showCandidates
-              className="grow [&>.bp6-popover-target]:w-full"
-              onSelect={(name, { role }) => addAction(type, { name, role })}
-              focusAfterKeyboardSelect={type === CopilotDocV1.Type.Deploy ? focusDeployment : undefined}
-            >
-              <Button
-                ref={type === CopilotDocV1.Type.Deploy ? deployButton : undefined}
-                outlined
-                fill
-                className="h-11"
-                aria-label={info.title()}
-                icon={info.icon}
-              >
-                {info.shortTitle()}
-              </Button>
-            </OperatorSelect>
-          )
-        })}
-        <Button
-          outlined
-          icon="plus"
-          intent="primary"
-          className="grow h-11"
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect()
-            createActionMenuRef.current?.open(e.detail ? e.clientX : rect.left, e.detail ? e.clientY : rect.bottom)
-          }}
-        >
-          {t.components.editor2.ActionEditor.add_action}
-        </Button>
-      </div>
-      <CreateActionMenu
-        ref={createActionMenuRef}
-        renderTarget={({ ref, locatorRef, onClick }) => (
-          <div className="fixed top-0 right-0 bottom-0 left-0 pointer-events-none" ref={ref}>
-            {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-            <span className="absolute" ref={locatorRef} onClick={onClick} />
-          </div>
-        )}
-      />
     </div>
   )
 }

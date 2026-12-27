@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { getDefaultStore } from 'jotai'
 import { createElement } from 'react'
 import { afterEach, expect, it } from 'vitest'
@@ -10,6 +10,20 @@ import { editorAtoms } from '../../core/editor-state'
 import { ActionEditor } from './ActionEditor'
 
 afterEach(cleanup)
+
+it('keeps the four add buttons in the sequence header and appends from the full menu', async () => {
+  const store = getDefaultStore()
+  store.set(editorAtoms.reset)
+  store.set(editorAtoms.actions, [{ id: 'first', type: CopilotDocV1.Type.Skill, name: '能天使' }])
+  render(createElement(ActionEditor))
+  const labels = i18n.components.editor2.ActionEditor
+  const header = within(screen.getByRole('heading', { name: labels.action_sequence + ' (1)' }).closest('header')!)
+  expect(header.getAllByRole('button')).toHaveLength(4)
+  fireEvent.click(header.getByRole('button', { name: labels.add_action }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: findActionType(CopilotDocV1.Type.Deploy).title() }))
+  expect(store.get(editorAtoms.actions)).toMatchObject([{ id: 'first' }, { type: 'Deploy' }])
+  expect(header.getByText(labels.action_sequence + ' (2)')).toBeTruthy()
+})
 
 it('deploys a candidate from initials, then accepts coordinates and direction without changing focus', async () => {
   const store = getDefaultStore()
