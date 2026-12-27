@@ -1,5 +1,5 @@
-import { Callout, Tooltip } from '@blueprintjs/core'
-
+import { Callout } from 'components/ui/Display'
+import { Tooltip } from 'components/ui/Popover'
 import camelcaseKeys from 'camelcase-keys'
 import { FC, useMemo, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
@@ -10,6 +10,7 @@ import { useAfterRender } from '../../../utils/useAfterRender'
 import { DrawerLayout } from '../../drawer/DrawerLayout'
 import { toEditableOperation, toMaaOperation } from '../converter'
 import { SourceEditorHeader } from './SourceEditorHeader'
+import s from './SourceEditor.module.css'
 
 export interface SourceEditorProps {
   form: UseFormReturn<CopilotDocV1.Operation>
@@ -76,16 +77,12 @@ export const SourceEditor: FC<SourceEditorProps> = ({
         />
       }
     >
-      <div className="px-8 py-4 flex-grow flex flex-col bg-zinc-50 dark:bg-slate-900 dark:text-white">
-        <Callout
-          className=" [&_h4]:text-sm"
-          intent="primary"
-          title={t.components.editor.source.SourceEditor.json_update_notice}
-        />
-        <div className="mt-2 flex flex-wrap gap-2 [&_h4]:text-sm">
-          {/* wrap in an extra div to work around a flex bug, where the children's sizes are uneven when using flex-1.
+      <div className={s.editor}>
+        <Callout intent="primary" title={t.components.editor.source.SourceEditor.json_update_notice} />
+        <div className={s.validation}>
+          {/* wrap in an extra div to work around a flex bug, where the children's sizes are uneven when using flex: 1.
               refer to: https://github.com/philipwalton/flexbugs#flexbug-7 */}
-          <div className="flex-1">
+          <div className={s.result}>
             <Callout
               title={t.components.editor.source.SourceEditor.json_validation({
                 status: jsonError
@@ -96,7 +93,7 @@ export const SourceEditor: FC<SourceEditorProps> = ({
             />
           </div>
           <Tooltip
-            className="flex-1"
+            className={s.result}
             content={t.components.editor.source.SourceEditor.see_errors_in_form}
             placement="bottom"
             disabled={!hasValidationErrors}
@@ -112,7 +109,7 @@ export const SourceEditor: FC<SourceEditorProps> = ({
           </Tooltip>
         </div>
         <textarea
-          className="mt-4 p-1 flex-grow bg-white text-xm font-mono resize-none focus:outline focus:outline-2 focus:outline-blue-300 dark:bg-slate-900 dark:text-white"
+          className={s.code}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onBlur={(e) => handleChange(e.target.value)}

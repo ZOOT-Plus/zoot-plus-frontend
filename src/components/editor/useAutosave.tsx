@@ -1,10 +1,15 @@
-import { Alert, Button, ButtonProps, Callout, H4, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
-
+import { Alert } from 'components/ui/Dialog'
+import { Button, ButtonProps } from 'components/ui/Button'
+import { Callout, H4 } from 'components/ui/Display'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
+import { Clock, History as HistoryIcon, RotateCw } from 'lucide-react'
 import { first, isEqual } from 'lodash-es'
 import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useTranslation } from '../../i18n/i18n'
 import { formatRelativeTime } from '../../utils/times'
+import s from './EditorControls.module.css'
 
 export interface AutosaveOptions<T> {
   key: string
@@ -134,7 +139,7 @@ export const AutosaveSheet = <T,>({
 
   return (
     <>
-      <PopoverNext
+      <Popover
         content={
           <>
             <Callout intent="primary">
@@ -143,15 +148,15 @@ export const AutosaveSheet = <T,>({
                 limit,
               })}
             </Callout>
-            <Menu className="mt-2 p-0">
+            <Menu className={s.archive}>
               {archive.map((record) => (
                 <MenuItem
                   multiline
-                  icon="time"
+                  icon={Clock}
                   text={
                     <>
                       {itemTitle(record)}
-                      <div className="text-xs opacity-75">{formatTime(record.t)}</div>
+                      <div className={s.savedAt}>{formatTime(record.t)}</div>
                     </>
                   }
                   key={record.t}
@@ -166,7 +171,7 @@ export const AutosaveSheet = <T,>({
         }
       >
         <Button
-          icon="history"
+          icon={HistoryIcon}
           text={
             archive.length
               ? t.components.editor.useAutosave.autosaved_at({
@@ -176,13 +181,13 @@ export const AutosaveSheet = <T,>({
           }
           {...buttonProps}
         />
-      </PopoverNext>
+      </Popover>
 
       <Alert
         isOpen={restoreDialogOpen}
         cancelButtonText={t.components.editor.useAutosave.cancel}
         confirmButtonText={t.components.editor.useAutosave.confirm}
-        icon="rotate-document"
+        icon={RotateCw}
         intent="danger"
         canOutsideClickCancel
         onCancel={() => setRestoreDialogOpen(false)}

@@ -1,3 +1,48 @@
 .launcher {
   text-decoration: none;
 }
+
+.typeField {
+  margin-bottom: 0.5rem;
+}
+
+.videoField {
+  margin-bottom: 0;
+}
+
+.fieldContent {
+  flex-grow: 1;
+}
+
+.typeNotice {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.typeLabel {
+  margin-right: 0.25rem;
+}
+
+.reset {
+  margin-left: 1rem;
+}
+
+.error {
+  margin-top: 0.5rem;
+}
+
+.errors {
+  list-style: decimal inside;
+}
+
+.archive {
+  margin-top: 0.5rem;
+  padding: 0;
+}
+
+.savedAt {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  opacity: 0.75;
+}

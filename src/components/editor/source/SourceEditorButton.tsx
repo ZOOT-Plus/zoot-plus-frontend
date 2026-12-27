@@ -1,5 +1,6 @@
-import { Button, Drawer } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Drawer } from 'components/ui/Dialog'
+import { SquarePen } from 'lucide-react'
 import { FC, useState } from 'react'
 
 import { useTranslation } from '../../../i18n/i18n'
@@ -17,7 +18,7 @@ export const SourceEditorButton: FC<SourceEditorButtonProps> = ({ className, tri
     <>
       <Button
         className={className}
-        icon="manually-entered-data"
+        icon={SquarePen}
         text={t.components.editor.source.SourceEditorButton.edit_json}
         onClick={() => {
           // trigger validation on open

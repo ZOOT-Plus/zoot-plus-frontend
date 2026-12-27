@@ -1,5 +1,7 @@
-import { Button, Checkbox, Tooltip } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Checkbox } from 'components/ui/Forms'
+import { Tooltip } from 'components/ui/Popover'
+import { Upload } from 'lucide-react'
 import { isEqual } from 'lodash-es'
 import { CopilotSetStatus } from 'zoot-plus-client'
 import { ComponentType, useMemo, useState } from 'react'
@@ -22,6 +24,7 @@ import { useTranslation } from '../i18n/i18n'
 import { toCopilotOperation } from '../models/converter'
 import { CopilotType, MinimumRequired, Operation } from '../models/operation'
 import { NetworkError, formatError } from '../utils/error'
+import s from './create.module.css'
 
 const defaultOperation: CopilotDocV1.Operation = {
   minimumRequired: MinimumRequired.V4_0_0,
@@ -200,17 +203,17 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
             <>
               <AutosaveSheet
                 minimal
-                className="!text-xs opacity-75"
+                className={s.autosave}
                 archive={archive}
                 options={autosaveOptions}
                 itemTitle={(record) => record.v.doc?.title || t.pages.create.untitled}
                 onRestore={(value) => reset(value, { keepDefaultValues: true })}
               />
-              <SourceEditorButton className="ml-4" form={form} triggerValidation={triggerValidation} />
+              <SourceEditorButton className={s.toolbarAction} form={form} triggerValidation={triggerValidation} />
               <Button
                 intent="primary"
-                className="ml-4"
-                icon="upload"
+                className={s.toolbarAction}
+                icon={Upload}
                 text={submitAction}
                 loading={uploading}
                 onClick={() => {
@@ -219,8 +222,8 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                   onSubmit()
                 }}
               />
-              <div className="flex-[100%_0_0]" />
-              <div className="ml-auto mt-2">
+              <div className={s.toolbarBreak} />
+              <div className={s.visibility}>
                 <Tooltip
                   placement="bottom"
                   content={
@@ -232,13 +235,13 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                   }
                 >
                   <Checkbox
-                    className="text-sm"
+                    className={s.publicCheckbox}
                     checked={operationStatus === CopilotSetStatus.Public}
                     onChange={(e) =>
                       setOperationStatus(e.currentTarget.checked ? CopilotSetStatus.Public : CopilotSetStatus.Private)
                     }
                   >
-                    <span className="-ml-1 opacity-75">{t.pages.create.public}</span>
+                    <span className={s.publicLabel}>{t.pages.create.public}</span>
                   </Checkbox>
                 </Tooltip>
               </div>

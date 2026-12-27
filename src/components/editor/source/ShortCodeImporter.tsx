@@ -1,5 +1,8 @@
-import { Button, Dialog, InputGroup, MenuItem } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Dialog } from 'components/ui/Dialog'
+import { InputGroup } from 'components/ui/Forms'
+import { MenuItem } from 'components/ui/Menu'
+import { FileInput as FileInputIcon, Undo2 } from 'lucide-react'
 import { getOperation } from 'apis/operation'
 import { FC, useState } from 'react'
 import { useController, useForm } from 'react-hook-form'
@@ -9,6 +12,7 @@ import { parseShortCode, useNewShortCodeProtocol } from '../../../models/shortCo
 import { formatError } from '../../../utils/error'
 import { snakeCaseKeysUnicode } from '../../../utils/object'
 import { FormField2 } from '../../FormField'
+import s from './SourceEditor.module.css'
 
 interface ShortCodeForm {
   code: string
@@ -74,22 +78,22 @@ export const ShortCodeImporter: FC<{
   return (
     <>
       <MenuItem
-        icon="backlink"
+        icon={Undo2}
         text={t.components.editor.source.ShortCodeImporter.import_shortcode}
         shouldDismissPopover={false}
         onClick={() => setDialogOpen(true)}
       />
       <Dialog
-        className="w-full max-w-xl"
+        className={s.importDialog}
         isOpen={dialogOpen}
         title={t.components.editor.source.ShortCodeImporter.import_shortcode_title}
-        icon="backlink"
+        icon={Undo2}
         onClose={() => {
           setPending(false)
           setDialogOpen(false)
         }}
       >
-        <form className="flex flex-col px-4 pt-4 pb-6" onSubmit={onSubmit}>
+        <form className={s.importForm} onSubmit={onSubmit}>
           <FormField2
             field="code"
             label={t.components.editor.source.ShortCodeImporter.shortcode_label}
@@ -104,7 +108,14 @@ export const ShortCodeImporter: FC<{
             />
           </FormField2>
 
-          <Button disabled={!isValid && !isDirty} intent="primary" loading={pending} type="submit" icon="import" large>
+          <Button
+            disabled={!isValid && !isDirty}
+            intent="primary"
+            loading={pending}
+            type="submit"
+            icon={FileInputIcon}
+            large
+          >
             {t.components.editor.source.ShortCodeImporter.import_button}
           </Button>
         </form>
