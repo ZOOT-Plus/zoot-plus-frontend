@@ -70,6 +70,7 @@ export const EditorActionAdd = ({
 
   const {
     control,
+    getValues,
     reset,
     setError,
     handleSubmit,
@@ -100,9 +101,11 @@ export const EditorActionAdd = ({
   useEffect(() => {
     if (editingAction?.type) {
       setValue('type', editingAction.type)
+      // 延时控件始终挂载，只在换动作时回填，避免切换类型覆盖草稿。
+      setValue('preDelay', editingAction.preDelay)
+      setValue('rearDelay', editingAction.postDelay ?? editingAction.rearDelay)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingAction?._id, setValue])
+  }, [editingAction, setValue])
 
   useEffect(() => {
     if (editingAction) {
@@ -110,7 +113,7 @@ export const EditorActionAdd = ({
       // 原因：因为切换type的时候会触发页面绘制，导致form和对应的item组件丢失绑定，
       // 当重置时没办法正常清空item组件内部的值。
       // 放入setTimeout中，延迟赋值，就可以避免丢失绑定的问题
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         // 修复先点击"部署"动作的编辑按钮，再连续点击"二倍速"动作的编辑按钮，"部署"的数据丢失
         // 原因：通过reset方式赋值给form，相当于将action变量跟form绑定，
         // 当再通过reset(undefined)后，会将action的值置为null，
@@ -133,9 +136,6 @@ export const EditorActionAdd = ({
         if ('cooling' in editingAction) {
           setValue('cooling', editingAction.cooling)
         }
-        // V2 优先读取 postDelay，V1 表单只编辑 rearDelay。切换动作时也要清空缺失的延时。
-        setValue('preDelay', editingAction.preDelay)
-        setValue('rearDelay', editingAction.postDelay ?? editingAction.rearDelay)
         if ('name' in editingAction) {
           setValue('name', editingAction.name)
         }
@@ -185,16 +185,17 @@ export const EditorActionAdd = ({
         // 不会重置表单，原动作无 role 或值为空串时也要覆盖为 undefined，避免带到下一个动作上
         setValue('role', 'role' in editingAction ? editingAction.role || undefined : undefined)
       }, 0)
-    } else {
-      reset(resettingValues)
+      return () => clearTimeout(timer)
     }
+    return reset(resettingValues)
   }, [editingAction, reset, resettingValues, setValue])
 
   useEffect(() => {
     if (type === 'MoveCamera' || type === 'Swipe') {
-      reset(resettingValues)
+      const [preDelay, rearDelay] = getValues(['preDelay', 'rearDelay'])
+      reset({ ...resettingValues, preDelay, rearDelay })
     }
-  }, [type, reset, resettingValues])
+  }, [type, reset, resettingValues, getValues])
 
   useEffect(() => {
     setValue(
