@@ -588,7 +588,8 @@ describe('recommendation evidence', () => {
     expect(screen.queryByText(/Module level/)).toBeNull()
     expect(screen.getByText(/100 automatic operations and 10 independent strategies/)).toBeTruthy()
     expect(screen.getByText('1 operator')).toBeTruthy()
-    expect(screen.getByText(/1 other operation lacked/)).toBeTruthy()
+    expect(screen.getByText('Calculated at 2026-07-10 12:00:00')).toBeTruthy()
+    expect(screen.queryByText(/other operation lacked/)).toBeNull()
   })
 
   it('opens a source in the operation drawer and returns to the same filtered operator details', async () => {

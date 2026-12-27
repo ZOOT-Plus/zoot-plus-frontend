@@ -4694,13 +4694,6 @@
         "en": "Based on {{operations}} and {{families}}"
       },
       "updated": { "cn": "统计时间：{{time}}", "en": "Calculated at {{time}}" },
-      "invalid": {
-        "cn": "另有 {{count}} 份作业缺少可识别的有效数据，未参与计算。",
-        "en": {
-          "1": "1 other operation lacked recognizable valid data and was excluded.",
-          "other": "{{count}} other operations lacked recognizable valid data and were excluded."
-        }
-      },
       "status": {
         "CURRENT": { "cn": "近期适用", "en": "Current use" },
         "LIMITED": { "cn": "适用范围有限", "en": "Limited use" },

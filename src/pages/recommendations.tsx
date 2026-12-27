@@ -274,7 +274,6 @@ export function RecommendationsPage() {
               )}
               <footer className={styles.footer}>
                 <p>{t.updated({ time: data.generatedAt.replace('T', ' ').slice(0, 19) })}</p>
-                {data.invalidCount > 0 && <p>{t.invalid({ count: data.invalidCount })}</p>}
               </footer>
             </>
           )}
