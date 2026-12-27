@@ -2,7 +2,7 @@ import { Classes, H6, Icon, IconName, MenuItem, MenuItemProps } from '@blueprint
 import { SelectProps } from '@blueprintjs/select'
 
 import clsx from 'clsx'
-import { ReactNode } from 'react'
+import { ReactElement, ReactNode } from 'react'
 import { FCC } from 'types'
 
 import { Select } from '../Select'
@@ -15,7 +15,7 @@ export type DetailedSelectHeader = {
 
 export interface DetailedSelectChoice {
   type: 'choice'
-  icon?: IconName
+  icon?: IconName | ReactElement
   title: ReactNode | (() => ReactNode)
   value: string | number
   description?: ReactNode | (() => ReactNode)

@@ -1,3 +1,4 @@
+import { Icon as ActionIcon } from 'components/ui/Icon'
 import { Button, Callout, Card, Checkbox, FormGroup, Icon, NonIdealState, TextArea, Tooltip } from '@blueprintjs/core'
 import { DndContext, DragOverlay, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -281,7 +282,7 @@ export const LegacyActionEditor: FC = () => {
               >
                 <Button
                   large
-                  icon={findActionType(draft.type).icon}
+                  icon={<ActionIcon icon={findActionType(draft.type).icon} />}
                   text={findActionType(draft.type).title()}
                   rightIcon="double-caret-vertical"
                 />

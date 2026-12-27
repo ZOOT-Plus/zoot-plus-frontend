@@ -1,5 +1,8 @@
-import { Button, Classes, IconSize, MenuItem, Spinner } from '@blueprintjs/core'
-
+import s from './Operations.module.css'
+import { Button } from 'components/ui/Button'
+import { MenuItem } from 'components/ui/Menu'
+import { Spinner } from 'components/ui/Display'
+import { ChevronDown, User as UserIcon, UserCheck, UserRound } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import { MaaUserInfo } from 'zoot-plus-client'
@@ -10,7 +13,7 @@ import { useTranslation } from '../i18n/i18n'
 import { authAtom } from '../store/auth'
 import { formatError } from '../utils/error'
 import { useDebouncedQuery } from '../utils/useDebouncedQuery'
-import { Select } from './Select'
+import { Select } from './ResettableSelect'
 
 interface UserFilterProps {
   className?: string
@@ -57,7 +60,7 @@ export const UserFilter: FC<UserFilterProps> = ({
   return (
     <>
       <Select<MaaUserInfo>
-        className={clsx('items-stretch', className)}
+        className={clsx(s.picker, className)}
         items={users}
         itemListPredicate={() => (error ? [] : users)} // 有 error 时用 noResults 显示错误信息
         query={query}
@@ -67,7 +70,7 @@ export const UserFilter: FC<UserFilterProps> = ({
         itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
           <MenuItem
             roleStructure="listoption"
-            className={clsx(modifiers.active && Classes.ACTIVE)}
+            active={modifiers.active}
             key={item.id}
             text={item.userName}
             onClick={handleClick}
@@ -94,21 +97,21 @@ export const UserFilter: FC<UserFilterProps> = ({
         }
         inputProps={{
           placeholder: t.components.UserFilter.username_placeholder,
-          leftElement: isValidating ? <Spinner className="m-[7px] mr-[9px]" size={IconSize.STANDARD} /> : undefined,
+          leftElement: isValidating ? <Spinner className={s.progress} size={16} /> : undefined,
         }}
         popoverProps={{
           minimal: true,
         }}
       >
-        <Button minimal className="!pl-3 !pr-2" icon="person" rightIcon="chevron-down">
+        <Button minimal className={s.pickerButton} icon={UserIcon} rightIcon={ChevronDown}>
           {user && !isMyself(user) ? user.userName : t.components.UserFilter.author}
         </Button>
       </Select>
       {!!auth.token && (
         <Button
           minimal
-          icon="following"
-          className="!px-3"
+          icon={UserCheck}
+          className={s.filterButton}
           title={t.components.UserFilter.only_following}
           active={onlyFollowing}
           intent={onlyFollowing ? 'primary' : 'none'}
@@ -127,8 +130,8 @@ export const UserFilter: FC<UserFilterProps> = ({
       {!!auth.token && (
         <Button
           minimal
-          icon="user"
-          className="!px-3"
+          icon={UserRound}
+          className={s.filterButton}
           title={t.components.UserFilter.view_my_jobs}
           active={isMyself(user)}
           intent={isMyself(user) ? 'primary' : 'none'}

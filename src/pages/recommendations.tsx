@@ -1,4 +1,3 @@
-import '../styles/theme.css'
 import {
   ChevronDown,
   ListFilter,

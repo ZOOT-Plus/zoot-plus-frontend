@@ -445,7 +445,6 @@ function SearchPicker<T>({
           {!!tags.selectedItems.length && (
             <Button
               minimal
-              small
               icon={X}
               aria-label={clearLabel}
               onMouseDown={(event) => event.preventDefault()}
@@ -464,7 +463,7 @@ function SearchPicker<T>({
       <Combobox.Portal>
         <Combobox.Positioner
           anchor={tags ? anchor : undefined}
-          sideOffset={4}
+          sideOffset={popoverProps?.minimal ? 0 : 4}
           align="start"
           className={styles.positioner}
         >

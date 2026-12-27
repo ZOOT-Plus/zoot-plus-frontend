@@ -1,7 +1,10 @@
-import { Button, ButtonGroup, Card, Divider, H6, InputGroup, Tab, Tabs } from '@blueprintjs/core'
-
+import s from './Operations.module.css'
+import { Button, ButtonGroup } from 'components/ui/Button'
+import { Card, Divider, H6 } from 'components/ui/Display'
+import { InputGroup } from 'components/ui/Forms'
+import { Tab, TabList, Tabs } from 'components/ui/Tabs'
+import { Clock, Eye, Flame, LayoutGrid, List, ListChecks, ListFilter, Search } from 'lucide-react'
 import { UseOperationsParams } from 'apis/operation'
-import clsx from 'clsx'
 import { useAtom } from 'jotai'
 import { debounce } from 'lodash-es'
 import { MaaUserInfo } from 'zoot-plus-client'
@@ -38,47 +41,41 @@ export const Operations: ComponentType = withSuspensable(() => {
 
   return (
     <>
-      <Card className="flex flex-col mb-4">
-        <CardTitle className="mb-6 flex" icon="properties">
+      <Card className={s.filters}>
+        <CardTitle className={s.heading} icon={ListFilter}>
           <Tabs
-            className="pl-2 [&>div]:space-x-2 [&>div]:space-x-reverse"
+            className={s.tabs}
             id="operation-tabs"
             large
-            selectedTabId={tab}
-            onChange={(newTab) => setTab(newTab as 'operation' | 'operationSet')}
+            value={tab}
+            onValueChange={(newTab) => setTab(newTab as 'operation' | 'operationSet')}
           >
-            <Tab
-              className={clsx('text-inherit', tab !== 'operation' && 'opacity-75')}
-              id="operation"
-              title={t.components.Operations.operations}
-            />
-            <Divider className="self-center h-[1em]" />
-            <Tab
-              className={clsx('text-inherit', tab !== 'operationSet' && 'opacity-75')}
-              id="operationSet"
-              title={t.components.Operations.operation_sets}
-            />
+            <TabList>
+              <Tab value="operation">{t.components.Operations.operations}</Tab>
+              <Divider className={s.separator} />
+              <Tab value="operationSet">{t.components.Operations.operation_sets}</Tab>
+            </TabList>
           </Tabs>
           <Button
             minimal
-            icon="multi-select"
+            icon={ListChecks}
             title={t.components.Operations.enable_multi_select}
-            className="ml-auto mr-2"
+            className={s.multiSelect}
             active={multiselect}
             onClick={() => setMultiselect((v) => !v)}
           />
           <ButtonGroup>
-            <Button icon="grid-view" active={neoLayout} onClick={() => setNeoLayout(true)} />
-            <Button icon="list" active={!neoLayout} onClick={() => setNeoLayout(false)} />
+            <Button icon={LayoutGrid} active={neoLayout} onClick={() => setNeoLayout(true)} />
+            <Button icon={List} active={!neoLayout} onClick={() => setNeoLayout(false)} />
           </ButtonGroup>
         </CardTitle>
         {tab === 'operation' && (
           <>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={s.searchRow}>
               <InputGroup
-                className="max-w-md [&>input]:!rounded-md"
+                className={s.search}
                 placeholder={t.components.Operations.search_placeholder}
-                leftIcon="search"
+                leftIcon={Search}
                 large
                 type="search"
                 enterKeyHint="search"
@@ -91,7 +88,7 @@ export const Operations: ComponentType = withSuspensable(() => {
                 }
                 onBlur={() => debouncedSetQueryParams.flush()}
               />
-              <div className="flex flex-wrap gap-1">
+              <div className={s.facets}>
                 <LevelSelect
                   value={queryParams.levelKeyword ?? ''}
                   onChange={(level) =>
@@ -120,7 +117,7 @@ export const Operations: ComponentType = withSuspensable(() => {
                     }))
                   }}
                 />
-                <ButtonGroup className="flex-wrap">
+                <ButtonGroup className={s.options}>
                   {(
                     [
                       { type: undefined, text: t.components.Operations.type_all },
@@ -140,27 +137,27 @@ export const Operations: ComponentType = withSuspensable(() => {
                 </ButtonGroup>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-4 mt-2">
-              <OperatorFilter className="" filter={operatorFilter} onChange={setOperatorFilter} />
-              <div className="flex flex-wrap items-center ml-auto">
-                <H6 className="mb-0 mr-1 opacity-75">{t.components.Operations.sort_by}</H6>
-                <ButtonGroup minimal className="flex-wrap">
+            <div className={s.sortRow}>
+              <OperatorFilter filter={operatorFilter} onChange={setOperatorFilter} />
+              <div className={s.sort}>
+                <H6 className={s.sortLabel}>{t.components.Operations.sort_by}</H6>
+                <ButtonGroup minimal className={s.options}>
                   {(
                     [
                       {
-                        icon: 'flame',
+                        icon: Flame,
                         text: t.components.Operations.popularity,
                         orderBy: 'hot',
                         active: queryParams.orderBy === 'hot',
                       },
                       {
-                        icon: 'time',
+                        icon: Clock,
                         text: t.components.Operations.newest,
                         orderBy: 'id',
                         active: queryParams.orderBy === 'id',
                       },
                       {
-                        icon: 'eye-open',
+                        icon: Eye,
                         text: t.components.Operations.views,
                         orderBy: 'views',
                         active: queryParams.orderBy === 'views',
@@ -169,10 +166,8 @@ export const Operations: ComponentType = withSuspensable(() => {
                   ).map(({ icon, text, orderBy, active }) => (
                     <Button
                       key={orderBy}
-                      className={clsx(
-                        '!px-2 !py-1 !border-none [&>.bp6-icon]:!mr-1',
-                        !active && 'opacity-75 !font-normal',
-                      )}
+                      className={s.sortOption}
+                      data-current={active || undefined}
                       icon={icon}
                       intent={active ? 'primary' : 'none'}
                       onClick={() => {
@@ -189,11 +184,11 @@ export const Operations: ComponentType = withSuspensable(() => {
         )}
 
         {tab === 'operationSet' && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={s.searchRow}>
             <InputGroup
-              className="max-w-md [&>input]:!rounded-md"
+              className={s.search}
               placeholder={t.components.Operations.search_placeholder}
-              leftIcon="search"
+              leftIcon={Search}
               large
               type="search"
               enterKeyHint="search"
@@ -227,12 +222,12 @@ export const Operations: ComponentType = withSuspensable(() => {
             />
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2 mt-2">
+        <div className={s.matcherRow}>
           <OperatorMatcher onChange={setOperatorMatcher} />
         </div>
       </Card>
 
-      <div className="tabular-nums">
+      <div className={s.results}>
         {tab === 'operation' && (
           <OperationList
             {...queryParams}

@@ -1,5 +1,7 @@
-import { Alert, Button, Card, H4, NonIdealState, Tag } from '@blueprintjs/core'
-
+import { Alert } from 'components/ui/Dialog'
+import { Button } from 'components/ui/Button'
+import { Card, H4, NonIdealState, Tag } from 'components/ui/Display'
+import { Ellipsis, MessageSquare, Pin, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
 import { useOperation } from 'apis/operation'
 import clsx from 'clsx'
 import { useAtom, useAtomValue } from 'jotai'
@@ -28,6 +30,7 @@ import { OutlinedIcon } from '../../OutlinedIcon'
 import { withSuspensable } from '../../Suspensable'
 import { UserName } from '../../UserName'
 import { CommentForm } from './CommentForm'
+import s from './Comments.module.css'
 
 interface CommentAreaProps {
   operationId: Operation['id']
@@ -80,16 +83,15 @@ export const CommentArea = withSuspensable(function ViewerComments({ operationId
   return (
     <CommentAreaContext.Provider value={contextValue}>
       <div>
-        <H4 className="mb-4" id="comment">
+        <H4 className={s.heading} id="comment">
           {t.components.viewer.OperationViewer.comments_count({ count: total })}
         </H4>
-        <CommentForm primary className="mb-6" maxLength={maxLength} />
+        <CommentForm primary className={s.newComment} maxLength={maxLength} />
         {comments?.map((comment) => (
-          <MainComment key={comment.commentId} className="mt-3" comment={comment}>
+          <MainComment key={comment.commentId} className={s.thread} comment={comment}>
             {comment.subCommentsInfos.map((sub) => (
               <SubComment
                 key={sub.commentId}
-                className="mt-2"
                 comment={sub}
                 fromComment={
                   sub.fromCommentId === comment.commentId
@@ -104,24 +106,22 @@ export const CommentArea = withSuspensable(function ViewerComments({ operationId
         ))}
         {isReachingEnd && !comments?.length && (
           <NonIdealState
-            icon="comment"
+            icon={MessageSquare}
             title={t.components.viewer.comment.no_comments}
             description={t.components.viewer.comment.encourage_author}
           />
         )}
 
         {isReachingEnd && !!comments?.length && (
-          <div className="mt-8 w-full tracking-wider text-center select-none text-slate-500">
-            {t.components.viewer.comment.reached_bottom}
-          </div>
+          <div className={s.end}>{t.components.viewer.comment.reached_bottom}</div>
         )}
 
         {!isReachingEnd && (
           <Button
             loading={isValidating}
             text={t.components.viewer.comment.load_more}
-            icon="more"
-            className="mt-2"
+            icon={Ellipsis}
+            className={s.loadMore}
             large
             fill
             onClick={() => setSize((size) => size + 1)}
@@ -142,7 +142,7 @@ const MainComment = ({
   children?: ReactNode
 }) => {
   return (
-    <Card className={clsx(className, comment.topping && 'shadow-[0_0_0_1px_#2d72d2]')}>
+    <Card className={clsx(className, comment.topping && s.pinned)}>
       <div>
         <CommentHeader comment={comment} />
         <CommentContent comment={comment} />
@@ -153,28 +153,20 @@ const MainComment = ({
   )
 }
 
-const SubComment = ({
-  className,
-  comment,
-  fromComment,
-}: {
-  className?: string
-  comment: SubCommentInfo
-  fromComment?: SubCommentInfo
-}) => {
+const SubComment = ({ comment, fromComment }: { comment: SubCommentInfo; fromComment?: SubCommentInfo }) => {
   const t = useTranslation()
 
   return (
-    <div className={clsx(className, 'pl-8')}>
+    <div className={s.reply}>
       <CommentHeader comment={comment} />
       {comment.deleted ? (
-        <div className="italic text-gray-500">{t.components.viewer.comment.deleted}</div>
+        <div className={s.deleted}>{t.components.viewer.comment.deleted}</div>
       ) : (
         <div>
-          <div className="flex items-center text-base">
+          <div className={s.replyContent}>
             {fromComment && (
               <>
-                <Tag minimal className="mr-px">
+                <Tag minimal className={s.replyTarget}>
                   {t.components.viewer.comment.reply}
                   <UserName userId={fromComment.uploaderId}>@{fromComment.uploader}</UserName>
                 </Tag>
@@ -197,21 +189,15 @@ const CommentHeader = ({ className, comment }: { className?: string; comment: Co
   const [{ userId }] = useAtom(authAtom)
 
   return (
-    <div
-      className={clsx(
-        className,
-        'mb-2 flex items-center text-xs',
-        'leading-[20px]', // 在无 <Tag> 时保持高度一致
-      )}
-    >
-      <div className={clsx('mr-2', userId === uploaderId && 'font-bold')}>
+    <div className={clsx(className, s.header)}>
+      <div className={clsx(s.author, userId === uploaderId && s.self)}>
         <UserName userId={uploaderId}>{uploader}</UserName>
       </div>
-      <div className="text-slate-500" title={formatDateTime(uploadTime)}>
+      <div className={s.timestamp} title={formatDateTime(uploadTime)}>
         {formatRelativeTime(uploadTime)}
       </div>
       {topping && (
-        <Tag minimal className="ml-2" intent="primary" icon="pin">
+        <Tag minimal className={s.pinnedTag} intent="primary" icon={Pin}>
           {t.components.viewer.comment.pinned}
         </Tag>
       )}
@@ -220,7 +206,7 @@ const CommentHeader = ({ className, comment }: { className?: string; comment: Co
 }
 
 const CommentContent = ({ className, comment: { message } }: { className?: string; comment: CommentInfo }) => {
-  return <Markdown className={clsx(className)}>{message}</Markdown>
+  return <Markdown className={className}>{message}</Markdown>
 }
 
 const CommentActions = ({ className, comment }: { className?: string; comment: CommentInfo }) => {
@@ -250,12 +236,12 @@ const CommentActions = ({ className, comment }: { className?: string; comment: C
 
   return (
     <div>
-      <div className={clsx(className, 'mt-2 -ml-1.5 flex items-center space-x-2 [&_*]:!text-slate-400')}>
+      <div className={clsx(className, s.actions)}>
         <CommentRatingButtons comment={comment} />
         <Button
           minimal
           small
-          className="!font-normal !text-[13px]"
+          className={s.actionText}
           active={replyTo === comment}
           onClick={() => setReplyTo(replyTo === comment ? undefined : comment)}
         >
@@ -263,7 +249,7 @@ const CommentActions = ({ className, comment }: { className?: string; comment: C
         </Button>
         {operationOwned && isMainComment(comment) && <CommentTopButton comment={comment} />}
         {(operationOwned || userId === comment.uploaderId) && (
-          <Button minimal small className="!font-normal !text-[13px]" onClick={() => setDeleteDialogOpen(true)}>
+          <Button minimal small className={s.actionText} onClick={() => setDeleteDialogOpen(true)}>
             {t.components.viewer.comment.delete}
           </Button>
         )}
@@ -272,7 +258,7 @@ const CommentActions = ({ className, comment }: { className?: string; comment: C
           isOpen={deleteDialogOpen}
           cancelButtonText={t.components.viewer.comment.cancel}
           confirmButtonText={t.components.viewer.comment.delete}
-          icon="trash"
+          icon={Trash2}
           intent="danger"
           canOutsideClickCancel
           loading={pending}
@@ -286,7 +272,7 @@ const CommentActions = ({ className, comment }: { className?: string; comment: C
           </p>
         </Alert>
       </div>
-      {replyTo === comment && <CommentForm inputAutoFocus className="mt-4" maxLength={maxLength} />}
+      {replyTo === comment && <CommentForm inputAutoFocus className={s.replyForm} maxLength={maxLength} />}
     </div>
   )
 }
@@ -319,8 +305,8 @@ const CommentRatingButtons = ({ comment }: { comment: CommentInfo }) => {
       <Button
         minimal
         small
-        className="[&_.bp6-button-text]:-ml-0.5 "
-        icon={<OutlinedIcon icon="thumbs-up" size={14} />}
+        className={s.like}
+        icon={<OutlinedIcon icon={ThumbsUp} size={14} />}
         onClick={() => rate(CommentRating.Like)}
       >
         {like || ''}
@@ -328,7 +314,7 @@ const CommentRatingButtons = ({ comment }: { comment: CommentInfo }) => {
       <Button
         minimal
         small
-        icon={<OutlinedIcon icon="thumbs-down" size={14} />}
+        icon={<OutlinedIcon icon={ThumbsDown} size={14} />}
         onClick={() => rate(CommentRating.Dislike)}
       />
     </>
@@ -359,7 +345,7 @@ const CommentTopButton = ({ comment }: { comment: MainCommentInfo }) => {
   }
 
   return (
-    <Button minimal small className="!font-normal !text-[13px]" onClick={top}>
+    <Button minimal small className={s.actionText} onClick={top}>
       {topping ? t.components.viewer.comment.unpin : t.components.viewer.comment.pin}
     </Button>
   )

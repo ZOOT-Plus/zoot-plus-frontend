@@ -1,17 +1,23 @@
+import { Button } from 'components/ui/Button'
+import { Callout, NonIdealState } from 'components/ui/Display'
+import { Checkbox, InputGroup, TextArea } from 'components/ui/Forms'
+import { Dialog, DialogProps } from 'components/ui/Dialog'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
 import {
-  Button,
-  Callout,
-  Checkbox,
-  Dialog,
-  DialogProps,
-  Icon,
-  InputGroup,
-  Menu,
-  MenuItem,
-  NonIdealState,
-  TextArea,
-  PopoverNext,
-} from '@blueprintjs/core'
+  ArrowDown01,
+  ArrowDownAZ,
+  ArrowUpDown,
+  CircleAlert,
+  Clock,
+  Folder,
+  GripVertical,
+  Helicopter,
+  Info,
+  RotateCcw,
+  Save,
+} from 'lucide-react'
 import { DndContext, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
@@ -37,6 +43,7 @@ import { formatError } from 'utils/error'
 import { useLevels } from '../../apis/level'
 import { useTranslation } from '../../i18n/i18n'
 import { findLevelByStageName } from '../../models/level'
+import s from './OperationSet.module.css'
 
 export function OperationSetEditorLauncher() {
   const t = useTranslation()
@@ -44,7 +51,7 @@ export function OperationSetEditorLauncher() {
 
   return (
     <>
-      <Button large fill icon="folder-close" onClick={() => setIsOpen(true)}>
+      <Button large fill icon={Folder} onClick={() => setIsOpen(true)}>
         {t.components.operationSet.OperationSetEditor.create_job_set}
       </Button>
       <OperationSetEditorDialog isOpen={isOpen} onClose={() => setIsOpen(false)} />
@@ -115,8 +122,8 @@ export function OperationSetEditorDialog({ isOpen, onClose, operationSet, ...pro
           ? t.components.operationSet.OperationSetEditor.edit_job_set
           : t.components.operationSet.OperationSetEditor.create_job_set
       }
-      icon="folder-close"
-      className="w-auto"
+      icon={Folder}
+      className={s.editorDialog}
       isOpen={isOpen}
       onClose={onClose}
       {...props}
@@ -186,21 +193,15 @@ function OperationSetForm({ operationSet, onSubmit }: FormProps) {
   })
 
   return (
-    <form
-      className={clsx(
-        'p-4 w-[500px] max-w-[100vw] max-h-[calc(100vh-20rem)] min-h-[18rem] flex flex-col overflow-auto lg:overflow-hidden',
-        isEdit && 'lg:w-[1000px]',
-      )}
-      onSubmit={localOnSubmit}
-    >
-      <div className="gap-4 flex flex-wrap-reverse lg:flex-nowrap lg:overflow-hidden">
+    <form className={clsx(s.form, isEdit && s.editing)} onSubmit={localOnSubmit}>
+      <div className={s.panes}>
         {isEdit && (
-          <div className="grow basis-full lg:overflow-y-auto border-t lg:border-t-0 lg:border-r border-slate-200">
+          <div className={s.operations}>
             {operationSet.copilotIds.length > 0 ? (
               <OperationSelector key={operationSet.id} operationSet={operationSet} selectorRef={operationSelectorRef} />
             ) : (
               <NonIdealState
-                icon="helicopter"
+                icon={Helicopter}
                 description={
                   <>
                     {t.components.operationSet.OperationSetEditor.no_jobs_yet}
@@ -213,7 +214,7 @@ function OperationSetForm({ operationSet, onSubmit }: FormProps) {
           </div>
         )}
 
-        <div className="grow basis-full lg:overflow-y-auto">
+        <div className={s.fields}>
           <FormField
             label={t.components.operationSet.OperationSetEditor.title}
             field="name"
@@ -255,10 +256,10 @@ function OperationSetForm({ operationSet, onSubmit }: FormProps) {
         </div>
       </div>
 
-      <div className="flex items-end">
+      <div className={s.formFooter}>
         {isEdit && (
-          <div className="text-xs text-gray-500">
-            <Icon icon="info-sign" /> {t.components.operationSet.OperationSetEditor.click_save}
+          <div className={s.saveHint}>
+            <Icon icon={Info} /> {t.components.operationSet.OperationSetEditor.click_save}
           </div>
         )}
 
@@ -267,8 +268,8 @@ function OperationSetForm({ operationSet, onSubmit }: FormProps) {
           intent="primary"
           loading={isSubmitting}
           type="submit"
-          icon="floppy-disk"
-          className="ml-auto"
+          icon={Save}
+          className={s.save}
         >
           {isEdit
             ? t.components.operationSet.OperationSetEditor.save
@@ -277,7 +278,7 @@ function OperationSetForm({ operationSet, onSubmit }: FormProps) {
       </div>
 
       {globalError && (
-        <Callout intent="danger" icon="error" title={t.components.operationSet.OperationSetEditor.error}>
+        <Callout intent="danger" icon={CircleAlert} title={t.components.operationSet.OperationSetEditor.error}>
           {globalError}
         </Callout>
       )}
@@ -399,17 +400,14 @@ function OperationSelector({ operationSet, selectorRef }: OperationSelectorProps
 
   return (
     <div>
-      <div className="mb-2 flex">
-        <PopoverNext
-          animation="minimal"
-          arrow={false}
-          captureDismiss
+      <div className={s.sortBar}>
+        <Popover
           placement="bottom-start"
           content={
             <Menu>
               <MenuItem
                 disabled={levelLoading || detailsLoading || !!error}
-                icon="sort-alphabetical"
+                icon={ArrowDownAZ}
                 text={
                   t.components.operationSet.OperationSetEditor.sort_by_level +
                   (levelLoading
@@ -422,37 +420,42 @@ function OperationSelector({ operationSet, selectorRef }: OperationSelectorProps
               />
               <MenuItem
                 disabled={detailsLoading || !!error}
-                icon="sort-alphabetical"
+                icon={ArrowDownAZ}
                 text={t.components.operationSet.OperationSetEditor.sort_by_title}
                 onClick={() => sort('title')}
               />
               <MenuItem
-                icon="sort-numerical"
+                icon={ArrowDown01}
                 text={t.components.operationSet.OperationSetEditor.sort_by_id}
                 onClick={() => sort('id')}
               />
             </Menu>
           }
         >
-          <Button small minimal icon="sort" text={t.components.operationSet.OperationSetEditor.quick_sort + '...'} />
-        </PopoverNext>
+          <Button
+            small
+            minimal
+            icon={ArrowUpDown}
+            text={t.components.operationSet.OperationSetEditor.quick_sort + '...'}
+          />
+        </Popover>
         <Button
           small
           minimal
-          icon="reset"
+          icon={RotateCcw}
           text={t.components.operationSet.OperationSetEditor.reverse_list}
           onClick={() => sort('reverse')}
         />
       </div>
 
       {error && (
-        <Callout intent="danger" icon="error" title={t.components.operationSet.OperationSetEditor.error}>
+        <Callout intent="danger" icon={CircleAlert} title={t.components.operationSet.OperationSetEditor.error}>
           {formatError(error)}
         </Callout>
       )}
 
       {detailsLoading && (
-        <Callout intent="primary" icon="time" className="mb-2">
+        <Callout intent="primary" icon={Clock} className={s.loading}>
           {t.components.operationSet.OperationSetEditor.loading}
         </Callout>
       )}
@@ -462,17 +465,12 @@ function OperationSelector({ operationSet, selectorRef }: OperationSelectorProps
           {orderedIds.map((id) => (
             <Sortable key={id} id={id}>
               {({ listeners, attributes }) => (
-                <div key={id} className="flex items-center hover:bg-slate-200 dark:hover:bg-slate-800">
-                  <Icon
-                    className="cursor-grab active:cursor-grabbing p-1 -my-1 -ml-2 -mr-1 rounded-[1px]"
-                    icon="drag-handle-vertical"
-                    {...listeners}
-                    {...attributes}
-                  />
+                <div key={id} className={s.operation}>
+                  <Icon className={s.dragHandle} icon={GripVertical} {...listeners} {...attributes} />
                   <Checkbox
                     className={clsx(
-                      'flex items-center m-0 p-2 !pl-10 flex-1',
-                      checkboxOverrides[id] !== undefined && checkboxOverrides[id] !== alreadyAdded(id) && 'font-bold',
+                      s.operationChoice,
+                      checkboxOverrides[id] !== undefined && checkboxOverrides[id] !== alreadyAdded(id) && s.changed,
                     )}
                     checked={checkboxOverrides[id] ?? alreadyAdded(id)}
                     onChange={(e) => {
@@ -483,8 +481,8 @@ function OperationSelector({ operationSet, selectorRef }: OperationSelectorProps
                       }))
                     }}
                   >
-                    <div className="tabular-nums text-slate-500">{id}:&nbsp;</div>
-                    <div className="truncate text-ellipsis">
+                    <div className={s.operationId}>{id}:&nbsp;</div>
+                    <div className={s.operationTitle}>
                       {operationsById.get(id)?.parsedContent.doc.title ??
                         (detailsLoading
                           ? t.components.operationSet.OperationSetEditor.loading

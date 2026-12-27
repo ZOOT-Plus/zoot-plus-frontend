@@ -1,5 +1,6 @@
-import { Icon } from '@blueprintjs/core'
-
+import s from './HelperText.module.css'
+import { Icon } from 'components/ui/Icon'
+import { Info } from 'lucide-react'
 import clsx from 'clsx'
 import { Fragment } from 'react'
 import { FCC } from 'types'
@@ -12,7 +13,7 @@ export const HelperText: FCC<{
       const children_ = children as Iterable<React.ReactNode>
       return Array.from(children_).map((item, index) => (
         <Fragment key={index}>
-          {!!index && <span className="mx-0.5">·</span>}
+          {!!index && <span className={s.separator}>·</span>}
           {item}
         </Fragment>
       ))
@@ -22,8 +23,8 @@ export const HelperText: FCC<{
   }
 
   return (
-    <div className={clsx('flex text-gray-600 dark:text-zinc-400 text-xs items-center', className)}>
-      <Icon icon="info-sign" size={12} className="mr-1.5" />
+    <div className={clsx(s.help, className)}>
+      <Icon icon={Info} size={12} className={s.icon} />
       <div>{child()}</div>
     </div>
   )

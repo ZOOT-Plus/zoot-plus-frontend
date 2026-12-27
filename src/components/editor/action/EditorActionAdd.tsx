@@ -1,3 +1,4 @@
+import { FilePenLine, Pencil, Plus, Timer } from 'lucide-react'
 import { Button, Callout, Card, Checkbox, TextArea } from '@blueprintjs/core'
 import { DevTool } from '@hookform/devtools'
 
@@ -223,7 +224,7 @@ export const EditorActionAdd = ({
     <form onSubmit={onSubmit}>
       <Card className="mb-2 pb-8 pt-4 overflow-auto">
         <div className="flex items-center mb-4">
-          <CardTitle className="mb-0" icon={isNew ? 'add' : 'edit'}>
+          <CardTitle className="mb-0" icon={isNew ? Plus : Pencil}>
             <span>
               {isNew ? t.components.editor.action.EditorActionAdd.add : t.components.editor.action.EditorActionAdd.edit}
               {t.components.editor.action.EditorActionAdd.action}
@@ -448,7 +449,7 @@ export const EditorActionAdd = ({
 
         <EditorActionModule
           title={t.components.editor.action.EditorActionAdd.execution_conditions}
-          icon="stopwatch"
+          icon={Timer}
           className="font-bold"
         >
           <div className="flex flex-wrap">
@@ -468,7 +469,7 @@ export const EditorActionAdd = ({
 
         <EditorActionModule
           title={t.components.editor.action.EditorActionAdd.log}
-          icon="annotation"
+          icon={FilePenLine}
           className="font-bold"
         >
           <div className="flex flex-col w-full">

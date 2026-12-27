@@ -1,4 +1,5 @@
-import { Icon, IconName } from '@blueprintjs/core'
+import type { IconValue } from 'components/ui/Icon'
+import { Icon } from '@blueprintjs/core'
 
 import clsx from 'clsx'
 import { ReactNode, useState } from 'react'
@@ -7,7 +8,7 @@ import { FCC } from 'types'
 import { FactItem } from 'components/FactItem'
 
 export const EditorActionModule: FCC<{
-  icon?: IconName
+  icon?: IconValue
   title?: ReactNode
   dense?: boolean
   relaxed?: boolean

@@ -1,5 +1,4 @@
-import { Tooltip, TooltipProps } from '@blueprintjs/core'
-
+import { Tooltip, TooltipProps } from 'components/ui/Popover'
 import { FC, useEffect, useState } from 'react'
 
 import { formatDateTime, formatRelativeTime } from '../utils/times'

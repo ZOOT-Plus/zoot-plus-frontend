@@ -1,0 +1,8 @@
+.content:global(.markdown-body) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  &,
+  & img {
+    background-color: transparent;
+  }
+}

@@ -1,3 +1,4 @@
+import { Icon as ActionIcon } from 'components/ui/Icon'
 import { Button, Icon, Menu, MenuItem, PopoverNext, Tooltip } from '@blueprintjs/core'
 
 import clsx from 'clsx'
@@ -74,7 +75,7 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
                 .map(([conditionType, { title, icon, description }]) => (
                   <MenuItem
                     key={conditionType}
-                    icon={icon}
+                    icon={<ActionIcon icon={icon} />}
                     text={title()}
                     labelElement={
                       <Tooltip content={description()}>

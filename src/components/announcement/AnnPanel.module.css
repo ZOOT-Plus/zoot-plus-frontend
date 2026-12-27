@@ -1,0 +1,15 @@
+.summary {
+  display: flex;
+}
+.headlines {
+  flex-grow: 1;
+  list-style: disc;
+  padding-left: 1rem;
+}
+.error {
+  flex-grow: 1;
+  color: var(--ui-danger);
+}
+.more {
+  align-self: flex-end;
+}

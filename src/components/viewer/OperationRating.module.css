@@ -1,0 +1,54 @@
+.rating {
+  display: flex;
+  flex-direction: column;
+}
+
+.rating[data-layout='horizontal'] {
+  flex-direction: row-reverse;
+}
+
+.rating[data-layout='horizontal'] .stars + .description {
+  margin-right: 0.375rem;
+}
+
+.stars,
+.star,
+.partial {
+  display: inline-flex;
+}
+
+.star {
+  position: relative;
+}
+
+.filled {
+  color: #eab308;
+}
+
+.empty {
+  color: #52525b;
+}
+
+.partial {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+}
+
+.description {
+  color: #71717a;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+:global(html:is([data-theme='dark'], [data-theme='high-contrast'])) .rating {
+  .empty,
+  .description {
+    color: #f1f5f9;
+  }
+}
+
+.hint {
+  display: inline-block;
+  margin-top: 0;
+}

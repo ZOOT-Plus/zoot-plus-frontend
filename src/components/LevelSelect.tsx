@@ -1,6 +1,8 @@
-import { Button, Classes, MenuDivider, MenuItem } from '@blueprintjs/core'
-import { getCreateNewItem } from '@blueprintjs/select'
-
+import s from './Operations.module.css'
+import { Button } from 'components/ui/Button'
+import { MenuDivider, MenuItem } from 'components/ui/Menu'
+import { getCreateNewItem } from 'components/ui/Select'
+import { ChevronDown, Highlighter, ScanLine } from 'lucide-react'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
 import { FC, useEffect, useMemo, useState } from 'react'
@@ -10,7 +12,7 @@ import { useTranslation } from '../i18n/i18n'
 import { createCustomLevel, isCustomLevel, isHardMode } from '../models/level'
 import { Level } from '../models/operation'
 import { useDebouncedQuery } from '../utils/useDebouncedQuery'
-import { Select } from './Select'
+import { Select } from './ResettableSelect'
 
 interface LevelSelectProps {
   className?: string
@@ -114,7 +116,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({ className, value, onChange }
       query={query}
       onQueryChange={(query) => updateQuery(query, false)}
       onReset={() => onChange('')}
-      className={clsx('items-stretch', className)}
+      className={clsx(s.picker, className)}
       itemsEqual={(a, b) => a.stageId === b.stageId}
       itemDisabled={(item) => item.stageId === 'header'} // 避免 header 被选中为 active
       itemRenderer={(item, { handleClick, handleFocus, modifiers }) =>
@@ -124,7 +126,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({ className, value, onChange }
           <MenuItem
             roleStructure="listoption"
             key={item.stageId}
-            className={clsx(modifiers.active && Classes.ACTIVE)}
+            active={modifiers.active}
             text={`${item.catThree} ${item.name}`}
             onClick={handleClick}
             onFocus={handleFocus}
@@ -147,9 +149,9 @@ export const LevelSelect: FC<LevelSelectProps> = ({ className, value, onChange }
         <MenuItem
           key="create-new-item"
           roleStructure="listoption"
-          className={clsx(active && Classes.ACTIVE)}
+          active={active}
           text={t.components.LevelSelect.search_level({ query })}
-          icon="text-highlight"
+          icon={Highlighter}
           onClick={handleClick}
           selected={selectedLevel && isCustomLevel(selectedLevel)}
         />
@@ -162,7 +164,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({ className, value, onChange }
       }}
     >
       {
-        <Button minimal className="!pl-3 !pr-2" icon="area-of-interest" rightIcon="chevron-down">
+        <Button minimal className={s.pickerButton} icon={ScanLine} rightIcon={ChevronDown}>
           {selectedLevel ? selectedLevel.catThree : t.components.LevelSelect.level}
         </Button>
       }

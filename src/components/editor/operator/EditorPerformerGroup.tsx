@@ -1,3 +1,4 @@
+import { Plus, Info } from 'lucide-react'
 import { Button, Callout, InputGroup } from '@blueprintjs/core'
 
 import { useEffect } from 'react'
@@ -51,7 +52,7 @@ export const EditorPerformerGroup = ({ group, submit, onCancel, categorySelector
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <div className="flex items-center mb-4">
-        <CardTitle className="mb-0" icon="add">
+        <CardTitle className="mb-0" icon={Plus}>
           {categorySelector}
         </CardTitle>
 
@@ -66,7 +67,7 @@ export const EditorPerformerGroup = ({ group, submit, onCancel, categorySelector
       <Callout className="mb-4">
         <FactItem
           dense
-          icon="info-sign"
+          icon={Info}
           title={t.components.editor.operator.EditorPerformerGroup.what_is_group}
           className="font-bold"
         />

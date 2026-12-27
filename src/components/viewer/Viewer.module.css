@@ -1,0 +1,299 @@
+.title {
+  margin-left: 0.5rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.body {
+  height: 100%;
+  overflow: auto;
+  padding: 1rem;
+}
+
+.videoTag,
+.statusTag {
+  margin-left: 0.5rem;
+  font-weight: 400;
+
+  :global(html[data-theme='high-contrast']) & {
+    background: #333;
+    border-color: #444;
+    color: var(--ui-muted);
+  }
+}
+
+.statusTag {
+  opacity: 0.75;
+}
+
+.summary,
+.setSummary {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.summary {
+  flex-direction: column-reverse;
+}
+
+.setSummary,
+.column,
+.setDescription,
+.operationList,
+.actionList {
+  display: flex;
+  flex-direction: column;
+}
+
+.metadata,
+.setMetadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  column-gap: 1rem;
+}
+
+.metadata {
+  row-gap: 1rem;
+}
+
+.factValue {
+  font-weight: 700;
+  color: #1f2937;
+  :global(html:is([data-theme='dark'], [data-theme='high-contrast'])) & {
+    color: #f1f5f9;
+  }
+}
+
+@media (min-width: 768px) {
+  .toolbar {
+    gap: 1rem;
+  }
+
+  .body {
+    padding: 2rem;
+  }
+
+  .summary,
+  .setSummary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+
+  .summary {
+    grid-template-rows: minmax(0, 1fr);
+    row-gap: 2rem;
+  }
+
+  .metadata {
+    flex-direction: column;
+  }
+
+  .setMetadata {
+    grid-area: 1 / 1;
+  }
+
+  .withDescription {
+    grid-column-start: 3;
+  }
+
+  .setDescription {
+    grid-area: 1 / 1 / auto / span 2;
+  }
+}
+
+.ratingFact {
+  align-items: flex-start;
+}
+
+.rating {
+  margin-right: 0.5rem;
+}
+
+.voting {
+  display: flex;
+  align-items: center;
+  margin-left: 0.5rem;
+}
+
+/* 每个评分按钮都包在独立的提示触发器中，按钮组边框仍需重叠 1px。 */
+.like {
+  margin-right: -1px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.dislike {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background: #e5e7eb;
+  margin: 1rem 0 1.5rem;
+}
+
+.previewError {
+  height: 24rem;
+  background: repeating-linear-gradient(-45deg, #f3f3f3, #f3f3f3 0.5rem, transparent 0.5rem, transparent 1rem);
+  border-radius: 0.25rem;
+}
+
+.section {
+  margin-bottom: 1.5rem;
+}
+
+.commentsHeading,
+.incompleteNotice,
+.listHeading,
+.operationList {
+  margin-bottom: 1rem;
+}
+
+.operatorsTitle {
+  display: inline-flex;
+}
+
+.operatorsToggle,
+.actionsToggle,
+.videoTitle {
+  display: inline-flex;
+  align-items: center;
+}
+
+.operatorsToggle,
+.actionsToggle {
+  cursor: pointer;
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+.chevron {
+  margin-left: 0.25rem;
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.expanded {
+  transform: rotate(180deg);
+}
+
+.limitNotice,
+.setOperators,
+.operatorList {
+  margin-top: 0.5rem;
+}
+
+.loadError,
+.loading {
+  padding-block: 1rem;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #64748b;
+}
+
+.setOperators {
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.operators,
+.groupMembers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.empty {
+  margin-block: 0.5rem;
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem;
+}
+
+.groupTitle {
+  margin-bottom: var(--ui-gap);
+  :global(html[data-theme='light']) & {
+    color: #1f2937;
+  }
+}
+
+.groupMembers {
+  padding-inline: 0.5rem;
+}
+
+.emptyGroup {
+  color: #71717a;
+}
+
+.listHeading {
+  :global(html[data-theme='light']) & {
+    color: #475569;
+  }
+}
+
+.operationList {
+  max-width: 1536px;
+}
+
+.actionsHeader {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.actionsToggle,
+.videoTitle,
+.gridMode {
+  margin-bottom: 0;
+}
+
+.video,
+.hint,
+.actionList {
+  margin-top: 0.5rem;
+}
+
+.hint a {
+  display: inline;
+}
+
+.actionList {
+  padding-bottom: 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

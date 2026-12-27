@@ -1,3 +1,4 @@
+import { User as UserIcon, Users } from 'lucide-react'
 import { Callout, Icon, NonIdealState } from '@blueprintjs/core'
 import {
   Active,
@@ -600,7 +601,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
               <Droppable id={nonGroupedContainerId}>
                 <FactItem
                   title={t.components.editor.operator.EditorPerformer.operators}
-                  icon="person"
+                  icon={UserIcon}
                   className="font-bold"
                 />
 
@@ -640,7 +641,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
               <FactItem
                 title={t.components.editor.operator.EditorPerformer.operator_groups}
-                icon="people"
+                icon={Users}
                 className="font-bold mt-8"
               />
 

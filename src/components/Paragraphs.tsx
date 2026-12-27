@@ -1,3 +1,4 @@
+import s from './Paragraphs.module.css'
 import Linkify from 'linkify-react'
 import { FC, memo, useEffect, useRef, useState } from 'react'
 
@@ -28,7 +29,7 @@ export const Paragraphs: FC<{
 
   const child = (
     <div
-      className="text-gray-700 dark:[&_p]:text-gray-300 dark:[&_div]:text-gray-300 dark:[&_span]:text-gray-300 leading-normal"
+      className={s.paragraphs}
       style={{
         maxHeight: limitHeight,
         overflow: 'hidden',
@@ -54,7 +55,6 @@ export const Paragraphs: FC<{
           target: '_blank',
           rel: 'noopener noreferrer',
         },
-        className: 'break-all',
         format: {
           url: (value) => (value.length > 50 ? value.slice(0, 50) + '…' : value),
         },

@@ -1,5 +1,8 @@
-import { Card } from '@blueprintjs/core'
-
+import s from './index.module.css'
+import links from '../links.module.css'
+import clsx from 'clsx'
+import { Card } from 'components/ui/Display'
+import { Plus } from 'lucide-react'
 import { useLinks } from 'hooks/useLinks'
 import { ComponentType } from 'react'
 
@@ -20,73 +23,59 @@ export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
   const t = useTranslation()
   const { SOCIAL_LINKS, FRIENDLY_LINKS } = useLinks()
   return (
-    <div className="flex flex-col md:flex-row px-4 pb-16 mt-4 md:px-8 md:mt-8 max-w-[96rem] mx-auto">
+    <div className={s.page}>
       {isMD && <Ad />}
-      <div className="md:w-2/3 order-2 md:order-1 mr-0 md:mr-8 mt-4 md:mt-0">
+      <div className={s.results}>
         <Operations />
       </div>
       {!isMD && (
-        <div className="md:w-1/3 order-1 md:order-2">
-          <div className="top-20">
-            <Card className="flex flex-col mb-4 space-y-2">
-              <CardTitle icon="add" className="mb-4">
-                {t.pages.index.create_new_task}
-              </CardTitle>
+        <div className={s.sidebar}>
+          <Card className={s.launchers}>
+            <CardTitle icon={Plus} className={s.section}>
+              {t.pages.index.create_new_task}
+            </CardTitle>
 
-              <OperationEditorLauncher />
-              <OperationUploaderLauncher />
-              <OperationSetEditorLauncher />
-            </Card>
+            <OperationEditorLauncher />
+            <OperationUploaderLauncher />
+            <OperationSetEditorLauncher />
+          </Card>
 
-            <AnnPanel className="mb-4" />
+          <AnnPanel className={s.section} />
 
-            <div className="flex flex-wrap leading-relaxed mb-4 section-social-links">
-              {SOCIAL_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center text-zinc-600 dark:text-slate-100 no-underline"
-                >
+          <div className={clsx(links.group, s.section)}>
+            {SOCIAL_LINKS.map((link) => (
+              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.icon}
+                <span>{link.label}</span>
+              </a>
+            )).reduce((prev, curr) => (
+              <>
+                {prev}
+                <div className={links.separator}>·</div>
+                {curr}
+              </>
+            ))}
+          </div>
+
+          <div className={s.section}>
+            <div className={links.title}>{t.links.friendly_links}</div>
+            <div className={clsx(links.group, s.friends)}>
+              {FRIENDLY_LINKS.map((link) => (
+                <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
                   {link.icon}
                   <span>{link.label}</span>
                 </a>
               )).reduce((prev, curr) => (
                 <>
                   {prev}
-                  <div className="mx-2 opacity-50">·</div>
+                  <div className={links.separator}>·</div>
                   {curr}
                 </>
               ))}
             </div>
-
-            <div className="mb-4">
-              <div className="text-sm font-medium text-zinc-600 dark:text-slate-100 mb-2">{t.links.friendly_links}</div>
-              <div className="flex flex-wrap leading-relaxed mb-2 section-social-links">
-                {FRIENDLY_LINKS.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center text-zinc-600 dark:text-slate-100 no-underline"
-                  >
-                    {link.icon}
-                    <span>{link.label}</span>
-                  </a>
-                )).reduce((prev, curr) => (
-                  <>
-                    {prev}
-                    <div className="mx-2 opacity-50">·</div>
-                    {curr}
-                  </>
-                ))}
-              </div>
-            </div>
-
-            <Ad />
           </div>
+
+          <Ad />
         </div>
       )}
 
@@ -102,16 +91,14 @@ const Ad = () => {
   }
   return (
     <a
-      className="block relative dark:brightness-[85%]"
+      className={s.ad}
       href="https://mirrorchyan.com/zh/projects?source=prts_plus_1"
       target="_blank"
       rel="noopener noreferrer"
       onClick={sendEvent}
     >
       <img src="/ad_mirrorchyan.webp" alt="Mirror酱" />
-      <div className="absolute bottom-2 right-2 border border-current rounded text-[10px] text-zinc-500 px-1">
-        {t.pages.index.advertisement}
-      </div>
+      <div className={s.adLabel}>{t.pages.index.advertisement}</div>
     </a>
   )
 }

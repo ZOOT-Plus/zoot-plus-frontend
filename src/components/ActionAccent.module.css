@@ -1,0 +1,60 @@
+.Deploy {
+  --action-accent: #0369a1;
+  --action-highlight: #38bdf8;
+}
+
+.Retreat {
+  --action-accent: #b45309;
+  --action-highlight: #fbbf24;
+}
+
+.Skill {
+  --action-accent: #4d7c0f;
+  --action-highlight: #a3e635;
+}
+
+.SkillUsage {
+  --action-accent: #047857;
+  --action-highlight: #34d399;
+}
+
+.SpeedUp {
+  --action-accent: #be185d;
+  --action-highlight: #f472b6;
+}
+
+.BulletTime,
+.MoveCamera {
+  --action-accent: #1d4ed8;
+  --action-highlight: #60a5fa;
+}
+
+.Click {
+  --action-accent: #0f766e;
+  --action-highlight: #2dd4bf;
+}
+
+.Swipe {
+  --action-accent: #4338ca;
+  --action-highlight: #818cf8;
+}
+
+.SetUnitLocation {
+  --action-accent: #be123c;
+  --action-highlight: #fb7185;
+}
+
+.SkillDaemon {
+  --action-accent: #6d28d9;
+  --action-highlight: #a78bfa;
+}
+
+.Output {
+  --action-accent: #a21caf;
+  --action-highlight: #e879f9;
+}
+
+.Unknown {
+  --action-accent: #3f3f46;
+  --action-highlight: #a1a1aa;
+}

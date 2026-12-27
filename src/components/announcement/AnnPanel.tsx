@@ -1,6 +1,7 @@
-import { Card, Icon } from '@blueprintjs/core'
-
-import clsx from 'clsx'
+import s from './AnnPanel.module.css'
+import { Card } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Ellipsis, Info } from 'lucide-react'
 import { FC, ReactNode, useEffect, useMemo, useState } from 'react'
 
 import { useAnnouncement } from '../../apis/announcement'
@@ -43,25 +44,25 @@ export const AnnPanel: FC<AnnPanelProps> = ({ className, trigger }) => {
   }
 
   trigger ??= ({ handleClick }) => (
-    <Card interactive className={clsx(className)} onClick={handleClick}>
-      <CardTitle icon="info-sign">{t.components.announcement.AnnPanel.title}</CardTitle>
+    <Card interactive className={className} onClick={handleClick}>
+      <CardTitle icon={Info}>{t.components.announcement.AnnPanel.title}</CardTitle>
 
-      <div className="flex">
+      <div className={s.summary}>
         {announcement && (
-          <ul className="grow list-disc pl-4">
+          <ul className={s.headlines}>
             {announcement?.sections.slice(0, 3).map(({ title }) => (
               <li key={title}>{title}</li>
             ))}
           </ul>
         )}
         {!announcement && error && (
-          <div className="grow text-red-500">
+          <div className={s.error}>
             {t.components.announcement.AnnPanel.load_failed({
               error: formatError(error),
             })}
           </div>
         )}
-        <Icon className="self-end" icon="more" size={14} />
+        <Icon className={s.more} icon={Ellipsis} size={14} />
       </div>
     </Card>
   )

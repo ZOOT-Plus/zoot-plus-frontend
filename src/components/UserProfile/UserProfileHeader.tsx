@@ -1,4 +1,5 @@
-﻿import { Button, Card, Classes, Tag } from '@blueprintjs/core'
+import { UserRound } from 'lucide-react'
+import { Button, Card, Classes, Tag } from '@blueprintjs/core'
 
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
@@ -32,7 +33,7 @@ export const UserProfileHeader: FC<UserProfileHeaderProps> = ({ user, onFollowCh
   return (
     <Card className="flex flex-col mb-4 space-y-3">
       <div className="flex items-center justify-between">
-        <CardTitle icon="user" large>
+        <CardTitle icon={UserRound} large>
           {user.userName}
         </CardTitle>
 

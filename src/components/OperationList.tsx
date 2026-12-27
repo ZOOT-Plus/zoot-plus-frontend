@@ -1,5 +1,8 @@
-import { Button, Callout, NonIdealState, Tooltip } from '@blueprintjs/core'
-
+import s from './OperationList.module.css'
+import { Button } from 'components/ui/Button'
+import { Callout, NonIdealState } from 'components/ui/Display'
+import { Tooltip } from 'components/ui/Popover'
+import { Check, Ellipsis, FolderPlus, Slash, Trash2, X } from 'lucide-react'
 import { UseOperationsParams, useOperations } from 'apis/operation'
 import { useAtomValue } from 'jotai'
 import { ComponentType, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
@@ -129,12 +132,7 @@ export function OperationListView({
   }
 
   const items: ReactNode = neoLayout ? (
-    <ul
-      className="grid gap-4 items-stretch"
-      style={{
-        gridTemplateColumns: 'repeat(auto-fill, minmax(20rem, 1fr)',
-      }}
-    >
+    <ul className={s.grid}>
       {visibleOperations.map(({ operation }) => (
         <NeoOperationCard
           operation={operation}
@@ -156,21 +154,21 @@ export function OperationListView({
   return (
     <>
       {multiselect && (
-        <Callout className="mb-4 p-0 select-none">
+        <Callout className={s.selection}>
           <details>
-            <summary className="px-2 py-4 cursor-pointer hover:bg-zinc-500 hover:bg-opacity-5">
+            <summary className={s.summary}>
               {t.components.OperationList.selected_jobs({
                 count: selectedOperations.length,
               })}
             </summary>
-            <div className="p-2 flex flex-wrap gap-1">
+            <div className={s.selected}>
               {selectedOperations.map((operation) => (
                 <Button
                   key={operation.id}
                   small
                   minimal
                   outlined
-                  rightIcon="cross"
+                  rightIcon={X}
                   onClick={() => updateSelection([], [operation])}
                 >
                   {operation.parsedContent.doc.title}
@@ -178,11 +176,11 @@ export function OperationListView({
               ))}
             </div>
           </details>
-          <div className="absolute top-2 right-2 flex">
+          <div className={s.actions}>
             <Tooltip content={t.components.OperationList.only_loaded_items} placement="top">
               <Button
                 minimal
-                icon="tick"
+                icon={Check}
                 onClick={() =>
                   updateSelection(
                     visibleOperations.map(({ operation }) => operation),
@@ -193,15 +191,15 @@ export function OperationListView({
                 {t.components.OperationList.select_all}
               </Button>
             </Tooltip>
-            <Button minimal intent="danger" icon="trash" onClick={() => setSelectedOperations([])}>
+            <Button minimal intent="danger" icon={Trash2} onClick={() => setSelectedOperations([])}>
               {t.components.OperationList.clear}
             </Button>
             <AddToOperationSetButton
               minimal
               outlined
               intent="primary"
-              icon="add-to-folder"
-              className="ml-2"
+              icon={FolderPlus}
+              className={s.add}
               disabled={selectedOperations.length === 0}
               operationIds={selectedOperations.map((op) => op.id)}
             >
@@ -215,24 +213,22 @@ export function OperationListView({
 
       {isReachingEnd && visibleOperations.length === 0 && (
         <NonIdealState
-          icon="slash"
+          icon={Slash}
           title={t.components.OperationList.no_jobs_found}
           description={t.components.OperationList.sad_face}
         />
       )}
 
       {isReachingEnd && visibleOperations.length !== 0 && (
-        <div className="mt-8 w-full tracking-wider text-center select-none text-slate-500">
-          {t.components.OperationList.reached_bottom}
-        </div>
+        <div className={s.end}>{t.components.OperationList.reached_bottom}</div>
       )}
 
       {!isReachingEnd && (
         <Button
           loading={isValidating}
           text={t.components.OperationList.load_more}
-          icon="more"
-          className="mt-2"
+          icon={Ellipsis}
+          className={s.more}
           large
           fill
           onClick={() => {

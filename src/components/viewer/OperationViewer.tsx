@@ -1,23 +1,29 @@
+import { AnchorButton, Button, ButtonGroup } from 'components/ui/Button'
+import { Card, H3, H4, H6, NonIdealState, Tag } from 'components/ui/Display'
+import { Collapse } from 'components/ui/Dialog'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
+import { Popover, Tooltip } from 'components/ui/Popover'
+import { Switch } from 'components/ui/Forms'
 import {
-  AnchorButton,
-  Button,
-  ButtonGroup,
-  Card,
-  Collapse,
-  Elevation,
-  H3,
-  H4,
-  H6,
-  Icon,
-  Menu,
-  MenuDivider,
-  MenuItem,
-  NonIdealState,
-  PopoverNext,
-  Switch,
-  Tag,
-  Tooltip,
-} from '@blueprintjs/core'
+  ChevronDown,
+  CircleAlert,
+  Clipboard,
+  Clock,
+  Download,
+  Eye,
+  FileText,
+  MessageSquare,
+  Network,
+  Pencil,
+  Slash,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  UserRound,
+  Video,
+  Wrench,
+} from 'lucide-react'
 import { ErrorBoundary } from '@sentry/react'
 
 import { banComments, deleteOperation, rateOperation, useOperation, useRefreshOperations } from 'apis/operation'
@@ -51,10 +57,12 @@ import { gridModeAtom } from '../../store/pref'
 import { formatError } from '../../utils/error'
 import { ActionCard } from '../ActionCard'
 import { ActionTimelineItem } from '../ActionTimelineItem'
+import timeline from '../ActionTimelineItem.module.css'
 import { Confirm } from '../Confirm'
 import { ReLinkRenderer } from '../ReLink'
 import { UserName } from '../UserName'
 import { CommentArea } from './comment/CommentArea'
+import s from './Viewer.module.css'
 
 const ManageMenu: FC<{
   operation: Operation
@@ -102,19 +110,17 @@ const ManageMenu: FC<{
     <>
       <Menu>
         <ReLinkRenderer
-          className="hover:text-inherit hover:no-underline"
           to={`/create/${operation.id}`}
           target="_blank"
-          render={({ className, ...props }) => (
-            <MenuItem icon="edit" text={t.components.viewer.OperationViewer.modify_task} {...props} />
+          render={(props) => (
+            <MenuItem icon={Pencil} text={t.components.viewer.OperationViewer.modify_task} {...props} />
           )}
         />
         <ReLinkRenderer
-          className="hover:text-inherit hover:no-underline"
           to={`/editor/${operation.id}`}
           target="_blank"
-          render={({ className, ...props }) => (
-            <MenuItem icon="edit" text={t.components.viewer.OperationViewer.modify_task_v2} {...props} />
+          render={(props) => (
+            <MenuItem icon={Pencil} text={t.components.viewer.OperationViewer.modify_task_v2} {...props} />
           )}
         />
         {operation.commentStatus === BanCommentsStatusEnum.Enabled && (
@@ -122,7 +128,7 @@ const ManageMenu: FC<{
             intent="danger"
             trigger={({ handleClick }) => (
               <MenuItem
-                icon="comment"
+                icon={MessageSquare}
                 text={t.components.viewer.OperationViewer.close_comments}
                 shouldDismissPopover={false}
                 onClick={handleClick}
@@ -139,7 +145,7 @@ const ManageMenu: FC<{
           <Confirm
             trigger={({ handleClick }) => (
               <MenuItem
-                icon="comment"
+                icon={MessageSquare}
                 text={t.components.viewer.OperationViewer.open_comments}
                 shouldDismissPopover={false}
                 onClick={handleClick}
@@ -159,7 +165,7 @@ const ManageMenu: FC<{
           onConfirm={handleDelete}
           trigger={({ handleClick }) => (
             <MenuItem
-              icon="delete"
+              icon={Trash2}
               intent="danger"
               text={t.components.viewer.OperationViewer.delete_task}
               shouldDismissPopover={false}
@@ -181,30 +187,10 @@ const GridTimeline: FC<{
   groups?: CopilotDocV1.Group[]
 }> = ({ actions, groups }) => {
   return (
-    <div className="mt-4 pb-8">
-      <div
-        className={clsx(
-          // 响应式网格布局, 根据屏幕宽度自动切换列数(1列 -> 2列 -> 3列 -> 4列)
-          'grid gap-x-6 gap-y-7 sm:gap-y-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
-
-          // 移动端单列模式: 将连接箭头旋转90度朝下, 并移动到卡片底部中心
-          'max-md:[&_.timeline-arrow]:!rotate-90 max-md:[&_.timeline-arrow]:!-bottom-5 max-md:[&_.timeline-arrow]:!left-1/2 max-md:[&_.timeline-arrow]:!-translate-x-1/2 max-md:[&_.timeline-arrow]:!top-auto max-md:[&_.timeline-arrow]:!right-auto max-md:[&_.timeline-arrow]:!translate-y-0',
-
-          // md断点: 双列模式, 隐藏每行末尾(偶数项)的右侧箭头
-          'md:[&>div:nth-child(2n)_.timeline-arrow]:!hidden',
-
-          // lg断点: 三列模式, 先恢复上一个断点隐藏的箭头, 再隐藏每行末尾(3的倍数项)的右侧箭头
-          'lg:[&>div:nth-child(2n)_.timeline-arrow]:!flex lg:[&>div:nth-child(3n)_.timeline-arrow]:!hidden',
-
-          // xl断点: 四列模式, 先恢复上一个断点隐藏的箭头, 再隐藏每行末尾(4的倍数项)的右侧箭头
-          'xl:[&>div:nth-child(3n)_.timeline-arrow]:!flex xl:[&>div:nth-child(4n)_.timeline-arrow]:!hidden',
-
-          // 无论在什么断点下, 永远隐藏最后一个卡片的箭头
-          '[&>div:last-child_.timeline-arrow]:!hidden',
-        )}
-      >
+    <div className={timeline.timeline}>
+      <div className={timeline.grid}>
         {actions.map((action, idx) => (
-          <div key={idx} className="relative w-full z-10 transition-transform">
+          <div key={idx} className={timeline.cell}>
             <ActionTimelineItem
               index={idx}
               action={action}
@@ -291,14 +277,14 @@ export const OperationViewer: ComponentType<{
       <DrawerLayout
         title={
           <>
-            <Icon icon="document" />
-            <span className="ml-2">{t.components.viewer.OperationViewer.task}</span>
+            <Icon icon={FileText} />
+            <span className={s.title}>{t.components.viewer.OperationViewer.task}</span>
 
-            <div className="flex-1" />
+            <div className={s.spacer} />
 
-            <div className="flex flex-wrap items-center gap-2 md:gap-4">
+            <div className={s.toolbar}>
               {operation.uploaderId === auth.userId && (
-                <PopoverNext
+                <Popover
                   content={
                     <ManageMenu
                       operation={operation}
@@ -307,18 +293,18 @@ export const OperationViewer: ComponentType<{
                     />
                   }
                 >
-                  <Button icon="wrench" text={t.components.viewer.OperationViewer.manage} rightIcon="caret-down" />
-                </PopoverNext>
+                  <Button icon={Wrench} text={t.components.viewer.OperationViewer.manage} rightIcon={ChevronDown} />
+                </Popover>
               )}
 
               <Button
-                icon="download"
+                icon={Download}
                 text={t.components.viewer.OperationViewer.download_json}
                 onClick={() => handleDownloadJSON(operation.parsedContent)}
               />
 
               <Button
-                icon="clipboard"
+                icon={Clipboard}
                 text={t.components.viewer.OperationViewer.copy_secret_code}
                 intent="primary"
                 onClick={() => copyShortCode({ id: operation.id, type: 'operation' })}
@@ -330,7 +316,7 @@ export const OperationViewer: ComponentType<{
         <ErrorBoundary
           fallback={
             <NonIdealState
-              icon="issue"
+              icon={CircleAlert}
               title={t.components.viewer.OperationViewer.render_error}
               description={t.components.viewer.OperationViewer.render_problem}
             />
@@ -357,32 +343,32 @@ function OperationViewerInner({
 }) {
   const t = useTranslation()
   return (
-    <div className="h-full overflow-auto p-4 md:p-8">
+    <div className={s.body}>
       <H3>
         {operation.parsedContent.doc.title}
         {operation.type === CopilotType.VIDEO && (
-          <Tag minimal intent="success" className="ml-2 font-normal">
+          <Tag minimal intent="success" className={s.videoTag}>
             {t.components.viewer.OperationViewer.type_video}
           </Tag>
         )}
         {operation.type === CopilotType.PRTS && (
-          <Tag minimal className="ml-2 font-normal opacity-75">
+          <Tag minimal className={s.statusTag}>
             {t.components.viewer.OperationViewer.type_prts}
           </Tag>
         )}
         {operation.status === CopilotSetStatus.Private && (
-          <Tag minimal className="ml-2 font-normal opacity-75">
+          <Tag minimal className={s.statusTag}>
             {t.components.viewer.OperationViewer.private}
           </Tag>
         )}
       </H3>
 
-      <div className="flex flex-col-reverse md:grid grid-rows-1 grid-cols-3 gap-2 md:gap-8">
-        <div className="flex flex-col">
+      <div className={s.summary}>
+        <div className={s.column}>
           <Paragraphs content={operation.parsedContent.doc.details} linkify />
         </div>
 
-        <div className="flex flex-col">
+        <div className={s.column}>
           <FactItem title={t.components.viewer.OperationViewer.stage}>
             <EDifficultyLevel
               level={
@@ -393,22 +379,23 @@ function OperationViewerInner({
             />
           </FactItem>
 
-          <FactItem relaxed className="items-start" title={t.components.viewer.OperationViewer.task_rating}>
-            <OperationRating operation={operation} className="mr-2" />
+          <FactItem relaxed className={s.ratingFact} title={t.components.viewer.OperationViewer.task_rating}>
+            <OperationRating operation={operation} className={s.rating} />
 
-            <ButtonGroup className="flex items-center ml-2">
+            <ButtonGroup className={s.voting}>
               <Tooltip content="o(*≧▽≦)ツ" placement="bottom">
                 <Button
-                  icon="thumbs-up"
+                  icon={ThumbsUp}
+                  className={s.like}
                   intent={operation.ratingType === OpRatingType.Like ? 'success' : 'none'}
-                  className="mr-2"
                   active={operation.ratingType === OpRatingType.Like}
                   onClick={() => handleRating(OpRatingType.Like)}
                 />
               </Tooltip>
               <Tooltip content=" ヽ(。>д<)ｐ" placement="bottom">
                 <Button
-                  icon="thumbs-down"
+                  icon={ThumbsDown}
+                  className={s.dislike}
                   intent={operation.ratingType === OpRatingType.Dislike ? 'danger' : 'none'}
                   active={operation.ratingType === OpRatingType.Dislike}
                   onClick={() => handleRating(OpRatingType.Dislike)}
@@ -418,50 +405,50 @@ function OperationViewerInner({
           </FactItem>
         </div>
 
-        <div className="flex flex-wrap md:flex-col items-start select-none tabular-nums gap-4">
-          <FactItem dense title={t.components.viewer.OperationViewer.views} icon="eye-open">
-            <span className="text-gray-800 dark:text-slate-100 font-bold">{operation.views}</span>
+        <div className={s.metadata}>
+          <FactItem dense title={t.components.viewer.OperationViewer.views} icon={Eye}>
+            <span className={s.factValue}>{operation.views}</span>
           </FactItem>
 
-          <FactItem dense title={t.components.viewer.OperationViewer.published_at} icon="time">
-            <span className="text-gray-800 dark:text-slate-100 font-bold">
+          <FactItem dense title={t.components.viewer.OperationViewer.published_at} icon={Clock}>
+            <span className={s.factValue}>
               <RelativeTime moment={operation.uploadTime} />
             </span>
           </FactItem>
 
-          <FactItem dense title={t.components.viewer.OperationViewer.author} icon="user">
-            <UserName className="text-gray-800 dark:text-slate-100 font-bold" userId={operation.uploaderId}>
+          <FactItem dense title={t.components.viewer.OperationViewer.author} icon={UserRound}>
+            <UserName className={s.factValue} userId={operation.uploaderId}>
               {operation.uploader}
             </UserName>
           </FactItem>
         </div>
       </div>
 
-      <div className="h-[1px] w-full bg-gray-200 mt-4 mb-6" />
+      <div className={s.divider} />
 
       <ErrorBoundary
         fallback={
           <NonIdealState
-            icon="issue"
+            icon={CircleAlert}
             title={t.components.viewer.OperationViewer.render_error}
             description={t.components.viewer.OperationViewer.render_preview_problem}
-            className="h-96 bg-stripe rounded"
+            className={s.previewError}
           />
         }
       >
         <OperationViewerInnerDetails operation={operation} />
       </ErrorBoundary>
 
-      <div className="h-[1px] w-full bg-gray-200 mt-4 mb-6" />
+      <div className={s.divider} />
 
-      <div className="mb-6">
+      <div className={s.section}>
         {operation.commentStatus === BanCommentsStatusEnum.Disabled ? (
           <>
-            <H4 className="mb-4" id="comment">
+            <H4 className={s.commentsHeading} id="comment">
               {t.components.viewer.OperationViewer.comments}
             </H4>
             <NonIdealState
-              icon="tree"
+              icon={Network}
               title={t.components.viewer.OperationViewer.comments_closed}
               description={t.components.viewer.OperationViewer.comments_closed_note}
             />
@@ -484,28 +471,28 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
 
   return (
     <div>
-      <H4 className="inline-flex">
+      <H4 className={s.operatorsTitle}>
         <button
           type="button"
-          className="inline-flex items-center cursor-pointer border-0 bg-transparent p-0 hover:opacity-80"
+          className={s.operatorsToggle}
           aria-expanded={showOperators}
           aria-controls={operatorsContentId}
           onClick={() => setShowOperators((v) => !v)}
         >
           {t.components.viewer.OperationViewer.operators_and_groups}
-          <Icon icon="chevron-down" className={clsx('ml-1 transition-transform', showOperators && 'rotate-180')} />
+          <Icon icon={ChevronDown} className={clsx(s.chevron, showOperators && s.expanded)} />
         </button>
       </H4>
       <OperatorsAndGroupsHelpNote />
       <div id={operatorsContentId}>
         <Collapse isOpen={showOperators}>
-          <div className="mt-2 flex flex-wrap gap-6">
+          <div className={clsx(s.operators, s.operatorList)}>
             {!operation.parsedContent.opers?.length && !operation.parsedContent.groups?.length && (
               <NonIdealState
-                className="my-2"
+                className={s.empty}
                 title={t.components.viewer.OperationViewer.no_operators}
                 description={t.components.viewer.OperationViewer.no_operators_added}
-                icon="slash"
+                icon={Slash}
                 layout="horizontal"
               />
             )}
@@ -513,17 +500,17 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
               <OperatorCard key={operator.name} operator={operator} />
             ))}
           </div>
-          <div className="flex flex-wrap gap-4 mt-4">
+          <div className={s.groups}>
             {operation.parsedContent.groups?.map((group) => (
-              <Card elevation={Elevation.ONE} className="!p-2 flex flex-col items-center" key={group.name}>
-                <H6 className="mb-3 text-gray-800">{group.name}</H6>
-                <div className="flex flex-wrap px-2 gap-6">
+              <Card elevation={1} className={s.group} key={group.name}>
+                <H6 className={s.groupTitle}>{group.name}</H6>
+                <div className={s.groupMembers}>
                   {group.opers?.filter(Boolean).map((operator) => (
                     <OperatorCard key={operator.name} operator={operator} />
                   ))}
 
                   {group.opers?.filter(Boolean).length === 0 && (
-                    <span className="text-zinc-500">{t.components.viewer.OperationViewer.no_operator}</span>
+                    <span className={s.emptyGroup}>{t.components.viewer.OperationViewer.no_operator}</span>
                   )}
                 </div>
               </Card>
@@ -532,24 +519,21 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
         </Collapse>
       </div>
 
-      <div className="mt-6 flex items-center gap-4">
+      <div className={s.actionsHeader}>
         {isVideo ? (
-          <H4 className="inline-flex items-center mb-0">{t.components.viewer.OperationViewer.video_guide}</H4>
+          <H4 className={s.videoTitle}>{t.components.viewer.OperationViewer.video_guide}</H4>
         ) : (
           <>
-            <H4
-              className="inline-flex items-center cursor-pointer hover:opacity-80 mb-0"
-              onClick={() => setShowActions((v) => !v)}
-            >
+            <H4 className={s.actionsToggle} onClick={() => setShowActions((v) => !v)}>
               {t.components.viewer.OperationViewer.action_sequence}
-              <Icon icon="chevron-down" className={clsx('ml-1 transition-transform', showActions && 'rotate-180')} />
+              <Icon icon={ChevronDown} className={clsx(s.chevron, showActions && s.expanded)} />
             </H4>
             {showActions && (
               <Switch
                 checked={gridMode}
                 onChange={(e) => setGridMode(e.currentTarget.checked)}
                 label={t.components.viewer.OperationViewer.grid_mode}
-                className="mb-0"
+                className={s.gridMode}
                 innerLabel={t.components.viewer.OperationViewer.grid_off}
                 innerLabelChecked={t.components.viewer.OperationViewer.grid_on}
               />
@@ -558,12 +542,12 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
         )}
       </div>
       {isVideo ? (
-        <div className="mt-2">
+        <div className={s.video}>
           {operation.videoUrl ? (
             <AnchorButton
               large
               intent="primary"
-              icon="video"
+              icon={Video}
               href={operation.videoUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -571,9 +555,9 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
             />
           ) : (
             <NonIdealState
-              className="my-2"
+              className={s.empty}
               title={t.components.viewer.OperationViewer.no_video}
-              icon="slash"
+              icon={Slash}
               layout="horizontal"
             />
           )}
@@ -582,13 +566,13 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
         <Collapse isOpen={showActions}>
           {operation.parsedContent.actions?.length ? (
             <>
-              <HelperText className="mt-2 [&_a]:inline">
+              <HelperText className={s.hint}>
                 <span dangerouslySetInnerHTML={{ __html: t.components.viewer.OperationViewer.coordinate_hint }} />
               </HelperText>
               {gridMode ? (
                 <GridTimeline actions={operation.parsedContent.actions} groups={operation.parsedContent.groups} />
               ) : (
-                <div className="mt-2 flex flex-col pb-8">
+                <div className={s.actionList}>
                   {operation.parsedContent.actions.map((action, i) => (
                     <ActionCard action={action} key={i} />
                   ))}
@@ -597,10 +581,10 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
             </>
           ) : (
             <NonIdealState
-              className="my-2"
+              className={s.empty}
               title={t.components.viewer.OperationViewer.no_actions}
               description={t.components.viewer.OperationViewer.no_actions_defined}
-              icon="slash"
+              icon={Slash}
               layout="horizontal"
             />
           )}

@@ -1,0 +1,55 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  padding: 0 1rem 4rem;
+  margin: 1rem auto 0;
+  max-width: 96rem;
+}
+.results {
+  margin-top: 1rem;
+}
+@media (min-width: 768px) {
+  .page {
+    flex-direction: row;
+    padding-inline: 2rem;
+    margin-top: 2rem;
+  }
+  .results {
+    width: 66.666667%;
+    margin: 0 2rem 0 0;
+  }
+  .sidebar {
+    width: 33.333333%;
+  }
+}
+.launchers {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+  & > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem;
+  }
+}
+.section {
+  margin-bottom: 1rem;
+}
+.friends {
+  margin-bottom: 0.5rem;
+}
+.ad {
+  display: block;
+  position: relative;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    filter: brightness(85%);
+  }
+}
+.adLabel {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding-inline: 0.25rem;
+  font-size: 10px;
+  color: var(--ui-muted);
+}

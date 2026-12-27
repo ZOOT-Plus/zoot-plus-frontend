@@ -1,5 +1,24 @@
-import { IconName } from '@blueprintjs/core'
-
+import { createElement } from 'react'
+import { Icon } from 'components/ui/Icon'
+import {
+  type LucideIcon,
+  Antenna,
+  ArrowLeftRight,
+  Camera,
+  CircleHelp,
+  Clock,
+  DollarSign,
+  FastForward,
+  Locate,
+  MousePointerClick,
+  MoveHorizontal,
+  Pilcrow,
+  Rewind,
+  Target,
+  UserRoundMinus,
+  UserRoundPlus,
+  Users,
+} from 'lucide-react'
 import { groupBy } from 'lodash-es'
 
 import { i18nDefer } from '../i18n/i18n'
@@ -7,7 +26,7 @@ import { CopilotDocV1 } from './copilot.schema'
 
 interface ActionType {
   type: 'choice'
-  icon: IconName
+  icon: LucideIcon
   accent: string
   accentText: string
   accentBg: string
@@ -21,7 +40,7 @@ interface ActionType {
 const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
-    icon: 'new-object',
+    icon: UserRoundPlus,
     accent: 'border-sky-700',
     accentText: 'text-sky-700 dark:text-sky-400',
     accentBg: 'bg-sky-700',
@@ -34,7 +53,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'graph-remove',
+    icon: UserRoundMinus,
     accent: 'border-amber-700',
     accentText: 'text-amber-700 dark:text-amber-400',
     accentBg: 'bg-amber-700',
@@ -47,7 +66,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'target',
+    icon: Target,
     accent: 'border-lime-700',
     accentText: 'text-lime-700 dark:text-lime-400',
     accentBg: 'bg-lime-700',
@@ -60,7 +79,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'swap-horizontal',
+    icon: ArrowLeftRight,
     accent: 'border-emerald-700',
     accentText: 'text-emerald-700 dark:text-emerald-400',
     accentBg: 'bg-emerald-700',
@@ -73,7 +92,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'fast-forward',
+    icon: FastForward,
     accent: 'border-pink-700',
     accentText: 'text-pink-700 dark:text-pink-400',
     accentBg: 'bg-pink-700',
@@ -86,7 +105,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'fast-backward',
+    icon: Rewind,
     accent: 'border-blue-700',
     accentText: 'text-blue-700 dark:text-blue-400',
     accentBg: 'bg-blue-700',
@@ -99,7 +118,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'camera',
+    icon: Camera,
     accent: 'border-blue-700',
     accentText: 'text-blue-700 dark:text-blue-400',
     accentBg: 'bg-blue-700',
@@ -112,7 +131,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'select',
+    icon: MousePointerClick,
     accent: 'border-teal-700',
     accentText: 'text-teal-700 dark:text-teal-400',
     accentBg: 'bg-teal-700',
@@ -125,7 +144,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'arrows-horizontal',
+    icon: MoveHorizontal,
     accent: 'border-indigo-700',
     accentText: 'text-indigo-700 dark:text-indigo-400',
     accentBg: 'bg-indigo-700',
@@ -138,7 +157,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'locate',
+    icon: Locate,
     accent: 'border-rose-700',
     accentText: 'text-rose-700 dark:text-rose-400',
     accentBg: 'bg-rose-700',
@@ -151,7 +170,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'antenna',
+    icon: Antenna,
     accent: 'border-violet-700',
     accentText: 'text-violet-700 dark:text-violet-400',
     accentBg: 'bg-violet-700',
@@ -164,7 +183,7 @@ const ACTION_TYPES: ActionType[] = [
   },
   {
     type: 'choice',
-    icon: 'paragraph',
+    icon: Pilcrow,
     accent: 'border-fuchsia-700',
     accentText: 'text-fuchsia-700 dark:text-fuchsia-400',
     accentBg: 'bg-fuchsia-700',
@@ -180,7 +199,7 @@ const ACTION_TYPES: ActionType[] = [
 export const ACTION_TYPES_BY_GROUP = groupBy(ACTION_TYPES, (item) => item.group.toString())
 export const ACTION_TYPE_ITEMS = Object.values(ACTION_TYPES_BY_GROUP).flatMap((items) => [
   { type: 'header' as const, header: items[0].group },
-  ...items,
+  ...items.map((item) => ({ ...item, icon: createElement(Icon, { icon: item.icon }) })),
 ])
 
 export const validTypesFollowingBulletTime = [
@@ -191,7 +210,7 @@ export const validTypesFollowingBulletTime = [
 
 const notFoundActionType: Omit<ActionType, 'value'> & { value: 'Unknown' } = {
   type: 'choice',
-  icon: 'help',
+  icon: CircleHelp,
   accent: 'border-zinc-700',
   accentText: 'text-zinc-700 dark:text-zinc-400',
   accentBg: 'bg-zinc-700',
@@ -218,38 +237,38 @@ export type ActionConditionType =
 
 export const ACTION_CONDITIONS: Record<
   ActionConditionType,
-  { title: () => string; icon: IconName; description: () => string }
+  { title: () => string; icon: LucideIcon; description: () => string }
 > = {
   // 注意这里 intermediatePreDelay/intermediatePostDelay 和动作里 preDelay/rearDelay 的含义是反过来的！！！
   // 主要是便于设计 UI 和易于让用户理解
   intermediatePreDelay: {
     title: i18nDefer.models.types.action_condition.intermediate_pre_delay.title,
-    icon: 'time',
+    icon: Clock,
     description: i18nDefer.models.types.action_condition.intermediate_pre_delay.description,
   },
   intermediatePostDelay: {
     title: i18nDefer.models.types.action_condition.intermediate_post_delay.title,
-    icon: 'time',
+    icon: Clock,
     description: i18nDefer.models.types.action_condition.intermediate_post_delay.description,
   },
   costs: {
     title: i18nDefer.models.types.action_condition.costs.title,
-    icon: 'dollar',
+    icon: DollarSign,
     description: i18nDefer.models.types.action_condition.costs.description,
   },
   costChanges: {
     title: i18nDefer.models.types.action_condition.cost_changes.title,
-    icon: 'dollar',
+    icon: DollarSign,
     description: i18nDefer.models.types.action_condition.cost_changes.description,
   },
   kills: {
     title: i18nDefer.models.types.action_condition.kills.title,
-    icon: 'locate',
+    icon: Locate,
     description: i18nDefer.models.types.action_condition.kills.description,
   },
   cooling: {
     title: i18nDefer.models.types.action_condition.cooling.title,
-    icon: 'people',
+    icon: Users,
     description: i18nDefer.models.types.action_condition.cooling.description,
   },
 }

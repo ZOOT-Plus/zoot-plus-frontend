@@ -1,5 +1,6 @@
-import { Button, Drawer } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Drawer } from 'components/ui/Dialog'
+import { CloudUpload } from 'lucide-react'
 import { FC, lazy, useState } from 'react'
 
 import { withSuspensable } from 'components/Suspensable'
@@ -20,7 +21,7 @@ export const OperationUploaderLauncher: FC = () => {
         <OperationUploader />
       </Drawer>
 
-      <Button large fill icon="cloud-upload" onClick={() => setUploaderActive(true)}>
+      <Button large fill icon={CloudUpload} onClick={() => setUploaderActive(true)}>
         {t.components.uploader.OperationUploaderLauncher.upload_local_jobs}
       </Button>
     </>

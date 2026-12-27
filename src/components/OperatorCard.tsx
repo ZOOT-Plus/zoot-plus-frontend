@@ -1,6 +1,6 @@
-import { Icon } from '@blueprintjs/core'
-
-import clsx from 'clsx'
+import s from './OperatorCard.module.css'
+import { Icon } from 'components/ui/Icon'
+import { Check, Square } from 'lucide-react'
 import { FC } from 'react'
 
 import { useTranslation } from 'i18n/i18n'
@@ -43,29 +43,29 @@ export const OperatorCard: FC<{
   const skillCount = Math.max(info ? getSkillCount(info) : 3, highestSelectedSkill, operator.skill ?? 1)
 
   return (
-    <div className="relative flex items-start">
-      <div className="relative w-20">
-        <div className="relative rounded-lg overflow-hidden shadow-md">
+    <div className={s.card}>
+      <div className={s.identity}>
+        <div className={s.portrait}>
           <OperatorAvatar
             id={info?.id}
             rarity={info?.rarity}
-            className="w-20 h-20"
+            className={s.avatar}
             fallback={displayName}
             sourceSize={96}
           />
           {selectedModules.length > 0 && (
-            <div className="absolute -bottom-1 right-1 flex items-center gap-0.5 font-serif font-bold text-lg text-white [text-shadow:0_0_3px_#a855f7,0_0_5px_#a855f7]">
+            <div className={s.modules}>
               {selectedModules.map((selectedModule) => (
                 <span
                   key={selectedModule}
-                  className="inline-flex items-center"
+                  className={s.module}
                   title={t.components.viewer.OperationViewer.module_title({
                     count: selectedModule,
                     name: getModuleName(selectedModule),
                   })}
                 >
                   {selectedModule === CopilotDocV1.Module.Original ? (
-                    <Icon icon="small-square" />
+                    <Icon icon={Square} filled />
                   ) : (
                     getModuleName(selectedModule)
                   )}
@@ -74,31 +74,21 @@ export const OperatorCard: FC<{
             </div>
           )}
         </div>
-        <h4 className="mt-1 -mx-2 leading-4 font-semibold tracking-tighter text-center">{displayName}</h4>
+        <h4 className={s.name}>{displayName}</h4>
         {info && info.prof !== 'TOKEN' && (
-          <img
-            className="absolute top-0 right-0 w-5 h-5 p-px bg-gray-600 rounded-tr-md"
-            src={'/assets/prof-icons/' + info.prof + '.png'}
-            alt={info.prof}
-          />
+          <img className={s.profession} src={'/assets/prof-icons/' + info.prof + '.png'} alt={info.prof} />
         )}
       </div>
       {level !== undefined && elite !== undefined && (
-        <div className="absolute -top-2 -left-4 flex items-center flex-col-reverse">
-          <div className="-mt-5 px-3 py-4 rounded-full bg-[radial-gradient(rgba(0,0,0,0.6)_10%,rgba(0,0,0,0.08)_35%,rgba(0,0,0,0)_50%)] pointer-events-none">
-            <img
-              className="w-7 h-6 object-contain pointer-events-auto"
-              src={getEliteIconUrl(elite)}
-              alt={t.models.operator.elite({ level: elite })}
-            />
+        <div className={s.training}>
+          <div className={s.eliteFrame}>
+            <img className={s.elite} src={getEliteIconUrl(elite)} alt={t.models.operator.elite({ level: elite })} />
           </div>
-          <div className="w-8 h-8 leading-7 rounded-full border-2 border-yellow-300 bg-black/50 text-lg text-white font-semibold text-center shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-            {level}
-          </div>
+          <div className={s.level}>{level}</div>
         </div>
       )}
 
-      <ul className="flex flex-col gap-1 ml-1">
+      <ul className={s.skills}>
         {Array.from({ length: skillCount }, (_, index) => {
           const skillNumber = index + 1
           const selectedSkill = selectedSkills.find((selected) => selected.skill === skillNumber)
@@ -106,25 +96,20 @@ export const OperatorCard: FC<{
           return (
             <li
               key={index}
-              className={clsx(
-                'relative',
-                selected
-                  ? 'bg-purple-100 dark:bg-purple-900 dark:text-purple-200 text-purple-800'
-                  : 'bg-gray-300 dark:bg-gray-600 opacity-15 dark:opacity-25',
-              )}
+              data-selected={selected || undefined}
               title={t.models.operator.skill_number({ count: skillNumber })}
             >
-              <div className="w-6 h-6 flex items-center justify-center font-bold text-xl border-2 border-current">
+              <div className={s.skill}>
                 {selected &&
                   (selectedSkill.skillLevel === undefined ? (
-                    <Icon icon="tick" />
+                    <Icon icon={Check} />
                   ) : selectedSkill.skillLevel <= 7 ? (
                     selectedSkill.skillLevel
                   ) : (
                     <MasteryIcon
-                      className="w-4 h-4"
+                      className={s.mastery}
                       mastery={selectedSkill.skillLevel - 7}
-                      subClassName="fill-gray-300 dark:fill-gray-500"
+                      subClassName={s.inactive}
                     />
                   ))}
               </div>

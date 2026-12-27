@@ -1,3 +1,4 @@
+import s from './Markdown.module.css'
 import clsx from 'clsx'
 import { uniq } from 'lodash-es'
 import ReactMarkdown, { Options } from 'react-markdown'
@@ -10,7 +11,7 @@ interface MarkdownProps extends Options {
 
 export function Markdown({ className, remarkPlugins, components, children, ...props }: MarkdownProps) {
   return (
-    <div className={clsx(className, 'markdown-body !text-sm !bg-transparent [&_img]:!bg-transparent')}>
+    <div className={clsx(className, 'markdown-body', s.content)}>
       <ReactMarkdown
         remarkPlugins={uniq([remarkGfm, remarkBreaks, ...(remarkPlugins ?? [])])}
         components={{

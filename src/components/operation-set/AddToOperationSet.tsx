@@ -1,5 +1,9 @@
-import { Button, ButtonProps, Callout, Checkbox, Dialog, NonIdealState, Tag } from '@blueprintjs/core'
-
+import { Button, ButtonProps } from 'components/ui/Button'
+import { Callout, NonIdealState, Tag } from 'components/ui/Display'
+import { Checkbox } from 'components/ui/Forms'
+import { Dialog } from 'components/ui/Dialog'
+import { ToastProps } from 'components/Toaster'
+import { CircleAlert, Ellipsis, FolderPlus, Helicopter } from 'lucide-react'
 import { addToOperationSet, removeFromOperationSet, useOperationSets } from 'apis/operation-set'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
@@ -7,13 +11,14 @@ import { compact, isEqual } from 'lodash-es'
 import { FC, memo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
-import { AppToaster, type ToastProps } from 'components/Toaster'
+import { AppToaster } from 'components/Toaster'
 import { OperationSetEditorDialog } from 'components/operation-set/OperationSetEditor'
 import { formatError } from 'utils/error'
 import { useNetworkState } from 'utils/useNetworkState'
 
 import { useTranslation } from '../../i18n/i18n'
 import { authAtom } from '../../store/auth'
+import s from './OperationSet.module.css'
 
 interface AddToOperationSetButtonProps extends ButtonProps {
   operationIds: number[]
@@ -31,7 +36,7 @@ export const AddToOperationSetButton: FC<AddToOperationSetButtonProps> = memo(
           title={t.components.operationSet.AddToOperationSet.add_to_job_set_title({
             count: operationIds.length,
           })}
-          icon="add-to-folder"
+          icon={FolderPlus}
           isOpen={isOpen}
           onClose={() => setIsOpen(false)}
         >
@@ -126,7 +131,7 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
           search.set('opset', processedIds[0].toString())
           action = {
             text: t.components.operationSet.AddToOperationSet.click_to_view,
-            className: '!px-1',
+            className: s.viewAction,
             onClick: () => navigate({ search: search.toString() }),
           }
         }
@@ -147,16 +152,16 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
 
   return (
     <>
-      <div className="py-2 px-px">
+      <div className={s.picker}>
         {error && (
-          <Callout intent="danger" icon="error" title={t.components.operationSet.AddToOperationSet.error}>
+          <Callout intent="danger" icon={CircleAlert} title={t.components.operationSet.AddToOperationSet.error}>
             {formatError(error)}
           </Callout>
         )}
 
         {operationSetList?.length === 0 && (
           <NonIdealState
-            icon="helicopter"
+            icon={Helicopter}
             description={
               operationSets?.length === 0
                 ? t.components.operationSet.AddToOperationSet.no_job_sets_yet
@@ -165,13 +170,13 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
           />
         )}
 
-        <div className="min-h-36 max-h-[calc(100vh-20rem)] overflow-y-auto">
+        <div className={s.setList}>
           {operationSetList?.map(({ id, name, copilotIds, status }) => (
             <div key={id}>
               <Checkbox
                 className={clsx(
-                  'flex items-center m-0 p-2 !pl-10 hover:bg-slate-200 dark:hover:bg-slate-800 [&>.bp6-control-indicator]:mt-0',
-                  checkboxOverrides[id] !== undefined && checkboxOverrides[id] !== defaultChecked(id) && 'font-bold',
+                  s.setChoice,
+                  checkboxOverrides[id] !== undefined && checkboxOverrides[id] !== defaultChecked(id) && s.changed,
                 )}
                 checked={checkboxOverrides[id] ?? defaultChecked(id)}
                 onChange={(e) => {
@@ -180,12 +185,12 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
                 }}
               >
                 {status === 'PRIVATE' && (
-                  <Tag minimal className="mr-1">
+                  <Tag minimal className={s.privateTag}>
                     {t.components.operationSet.AddToOperationSet.private}
                   </Tag>
                 )}
                 {name}
-                <span className="ml-auto opacity-50">{copilotIds.length}</span>
+                <span className={s.setSize}>{copilotIds.length}</span>
               </Checkbox>
             </div>
           ))}
@@ -196,17 +201,17 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
               small
               loading={isValidating}
               text={t.components.operationSet.AddToOperationSet.load_more}
-              icon="more"
-              className="mt-2 ml-1.5"
+              icon={Ellipsis}
+              className={s.loadMore}
               onClick={() => setSize((size) => size + 1)}
             />
           )}
         </div>
       </div>
 
-      <div className="h-px bg-slate-200" />
+      <div className={s.divider} />
 
-      <div className="flex p-4 gap-3">
+      <div className={s.pickerFooter}>
         {!!singleOperationId && (
           <Checkbox
             label={t.components.operationSet.AddToOperationSet.show_only_added}
@@ -214,7 +219,7 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
             onChange={(e) => setOnlyShowAdded((e.target as HTMLInputElement).checked)}
           />
         )}
-        <Button className="ml-auto" onClick={() => setEditorOpen(true)}>
+        <Button className={s.createSet} onClick={() => setEditorOpen(true)}>
           {t.components.operationSet.AddToOperationSet.create_job_set}
         </Button>
         <Button disabled={!operationSets?.length} loading={loading} intent="primary" onClick={onSubmit}>

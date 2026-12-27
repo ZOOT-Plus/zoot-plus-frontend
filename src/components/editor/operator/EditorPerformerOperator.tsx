@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { Button } from '@blueprintjs/core'
 
 import { useCallback, useEffect } from 'react'
@@ -97,7 +98,7 @@ export const EditorPerformerOperator = ({
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <div className="flex items-center mb-4">
-        <CardTitle className="mb-0" icon="add">
+        <CardTitle className="mb-0" icon={Plus}>
           {categorySelector}
         </CardTitle>
 

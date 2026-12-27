@@ -1,3 +1,4 @@
+import { Icon as ActionIcon } from 'components/ui/Icon'
 import { Button } from '@blueprintjs/core'
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
@@ -73,7 +74,7 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
                   ref={type === CopilotDocV1.Type.Deploy ? deployButton : undefined}
                   outlined
                   aria-label={info.title()}
-                  icon={info.icon}
+                  icon={<ActionIcon icon={info.icon} />}
                 >
                   {info.shortTitle()}
                 </Button>

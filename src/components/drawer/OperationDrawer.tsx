@@ -1,5 +1,4 @@
-import { Drawer, DrawerSize } from '@blueprintjs/core'
-
+import { Drawer } from 'components/ui/Dialog'
 import { SyntheticEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -48,12 +47,12 @@ export function OperationDrawer() {
 
   if (operationSetId) {
     return (
-      <Drawer size={DrawerSize.LARGE} isOpen={!!operationSetId} onClose={handleOuterBackdropClick}>
+      <Drawer size={'90%'} isOpen={!!operationSetId} onClose={handleOuterBackdropClick}>
         {operationSetId && <OperationSetViewer operationSetId={operationSetId} onCloseDrawer={closeOperationSet} />}
 
         <Drawer
           usePortal={false} // 嵌套 Drawer 时需要关闭 Portal
-          size={DrawerSize.LARGE}
+          size={'90%'}
           isOpen={!!operationId}
           onClose={closeOperation}
         >
@@ -64,7 +63,7 @@ export function OperationDrawer() {
   }
 
   return (
-    <Drawer size={DrawerSize.LARGE} isOpen={!!operationId} onClose={closeOperation}>
+    <Drawer size={'90%'} isOpen={!!operationId} onClose={closeOperation}>
       {operationId && <OperationViewer operationId={operationId} onCloseDrawer={closeOperation} />}
     </Drawer>
   )

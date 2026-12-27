@@ -1,3 +1,4 @@
+import { Icon as ActionIcon } from 'components/ui/Icon'
 import { Icon, Menu, MenuDivider, MenuItem, PopoverNext, Tooltip } from '@blueprintjs/core'
 import { PrimitiveAtom } from 'jotai'
 import { ReactElement } from 'react'
@@ -27,7 +28,7 @@ export const CreateActionMenu = ({ actionAtom, children }: CreateActionMenuProps
               actionTypes.map(({ title, description, icon, value }) => (
                 <MenuItem
                   key={value}
-                  icon={icon}
+                  icon={<ActionIcon icon={icon} />}
                   text={title()}
                   labelElement={
                     <Tooltip content={description()}>

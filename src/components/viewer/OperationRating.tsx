@@ -1,5 +1,6 @@
-import { Icon, IconSize, PopoverInteractionKind, Tooltip } from '@blueprintjs/core'
-
+import { Icon } from 'components/ui/Icon'
+import { Tooltip } from 'components/ui/Popover'
+import { Star } from 'lucide-react'
 import clsx from 'clsx'
 import { FC } from 'react'
 
@@ -7,6 +8,7 @@ import { Operation } from 'models/operation'
 import { ratingLevelToString } from 'models/rating'
 
 import { useTranslation } from '../../i18n/i18n'
+import s from './OperationRating.module.css'
 
 type PickedOperation = Pick<Operation, 'notEnoughRating' | 'ratingRatio' | 'ratingLevel' | 'like' | 'dislike'>
 
@@ -26,8 +28,7 @@ const GetLevelDescription: FC<{
     )
   ) : (
     <Tooltip
-      className="!inline-block !mt-0"
-      interactionKind={PopoverInteractionKind.HOVER}
+      className={s.hint}
       content={t.components.viewer.OperationRating.liked_percentage({
         percent: likePercent,
         ratio: likeRatio,
@@ -44,33 +45,19 @@ export const OperationRating: FC<{
   layout?: 'horizontal' | 'vertical'
   className?: string
 }> = ({ operation, layout = 'vertical', className }) => {
-  const size = layout === 'horizontal' ? IconSize.STANDARD : IconSize.LARGE
+  const size = layout === 'horizontal' ? 16 : 20
   return (
-    <div
-      className={clsx(
-        'flex',
-        layout === 'horizontal' && 'flex-row-reverse',
-        layout === 'vertical' && 'flex-col',
-        className,
-      )}
-    >
+    <div className={clsx(s.rating, className)} data-layout={layout}>
       {!operation.notEnoughRating && (
-        <span className="inline-flex" aria-hidden="true">
+        <span className={s.stars} aria-hidden="true">
           {[0, 1, 2, 3, 4].map((index) => {
             const fill = operation.ratingRatio * 5 - index
-            const star = <Icon size={size} icon="star" className="text-yellow-500" />
+            const star = <Icon size={size} icon={Star} filled className={s.filled} />
             return (
-              <span key={index} className="relative inline-flex">
-                {fill >= 1 ? (
-                  star
-                ) : (
-                  <Icon size={size} icon="star-empty" className="text-zinc-600 dark:text-slate-100" />
-                )}
+              <span key={index} className={s.star}>
+                {fill >= 1 ? star : <Icon size={size} icon={Star} className={s.empty} />}
                 {fill > 0 && fill < 1 && (
-                  <span
-                    className="absolute inset-y-0 left-0 inline-flex overflow-hidden"
-                    style={{ width: fill * size }}
-                  >
+                  <span className={s.partial} style={{ width: fill * size }}>
                     {star}
                   </span>
                 )}
@@ -79,12 +66,7 @@ export const OperationRating: FC<{
           })}
         </span>
       )}
-      <div
-        className={clsx(
-          'text-sm text-zinc-500 dark:text-slate-100',
-          layout === 'horizontal' && !operation.notEnoughRating && 'mr-1.5',
-        )}
-      >
+      <div className={s.description}>
         <GetLevelDescription layout={layout} operation={operation} />
       </div>
     </div>

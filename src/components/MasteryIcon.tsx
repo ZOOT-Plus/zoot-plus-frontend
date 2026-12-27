@@ -1,3 +1,4 @@
+import s from './MasteryIcon.module.css'
 import { FC } from 'react'
 
 interface MasteryIconProps extends React.SVGProps<SVGSVGElement> {
@@ -8,8 +9,8 @@ interface MasteryIconProps extends React.SVGProps<SVGSVGElement> {
 
 export const MasteryIcon: FC<MasteryIconProps> = ({
   mastery,
-  mainClassName = 'fill-current',
-  subClassName = 'fill-gray-300 dark:fill-gray-600',
+  mainClassName = s.active,
+  subClassName = s.inactive,
   ...props
 }) => {
   return (

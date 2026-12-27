@@ -1,0 +1,30 @@
+.fact {
+  display: flex;
+}
+
+.spaced:not(:last-child) {
+  margin-bottom: 1rem;
+}
+
+.fact:last-child {
+  margin-bottom: 0;
+}
+
+.centered {
+  align-items: center;
+}
+
+.icon,
+.title {
+  margin-right: 0.5rem;
+  color: #71717a;
+
+  :global(html:is([data-theme='dark'], [data-theme='high-contrast'])) & {
+    color: #f1f5f9;
+  }
+}
+
+.title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}

@@ -1,5 +1,7 @@
-import { Button, NonIdealState, Spinner } from '@blueprintjs/core'
-
+import s from './OperationList.module.css'
+import { Button } from 'components/ui/Button'
+import { NonIdealState, Spinner } from 'components/ui/Display'
+import { Ellipsis, RefreshCw, Slash } from 'lucide-react'
 import { UseOperationSetsParams, useOperationSetSearch } from 'apis/operation-set'
 import { useAtomValue } from 'jotai'
 import { ComponentType, ReactNode, useEffect, useRef } from 'react'
@@ -73,12 +75,7 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
     ])
 
     const items: ReactNode = neoLayout ? (
-      <div
-        className="grid gap-4"
-        style={{
-          gridTemplateColumns: 'repeat(auto-fill, minmax(20rem, 1fr)',
-        }}
-      >
+      <div className={s.grid}>
         {visibleOperationSets.map((operationSet) => (
           <NeoOperationSetCard operationSet={operationSet} key={operationSet.id} />
         ))}
@@ -91,21 +88,19 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
       <>
         {loaders}
         {operatorMatcher && operationSets.some((set) => set.copilotIds.length > MAX_MATCH_OPERATIONS) && (
-          <p className="text-sm text-slate-500">
-            {t.components.OperationSetList.match_limit({ limit: MAX_MATCH_OPERATIONS })}
-          </p>
+          <p className={s.matchLimit}>{t.components.OperationSetList.match_limit({ limit: MAX_MATCH_OPERATIONS })}</p>
         )}
         {items}
         {isMatching && (
-          <div className="flex justify-center py-6">
+          <div className={s.loading}>
             <Spinner size={20} />
           </div>
         )}
         {retries.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-4">
+          <div className={s.retry}>
             {t.components.OperationSetList.match_failed}
             <Button
-              icon="refresh"
+              icon={RefreshCw}
               text={t.components.Suspensable.retry}
               onClick={() => retries.forEach((retry) => retry())}
             />
@@ -114,16 +109,14 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
 
         {isReachingEnd && !isMatching && !retries.length && visibleOperationSets.length === 0 && (
           <NonIdealState
-            icon="slash"
+            icon={Slash}
             title={t.components.OperationSetList.no_job_sets_found}
             description={t.components.OperationSetList.sad_face}
           />
         )}
 
         {isReachingEnd && !isMatching && !retries.length && visibleOperationSets.length !== 0 && (
-          <div className="mt-8 w-full tracking-wider text-center select-none text-slate-500">
-            {t.components.OperationSetList.reached_bottom}
-          </div>
+          <div className={s.end}>{t.components.OperationSetList.reached_bottom}</div>
         )}
 
         {!isReachingEnd && (
@@ -131,8 +124,8 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
             disabled={isMatching}
             loading={isValidating || isMatching}
             text={t.components.OperationSetList.load_more}
-            icon="more"
-            className="mt-2"
+            icon={Ellipsis}
+            className={s.more}
             large
             fill
             onClick={() => void setSize((size) => size + 1)?.catch(() => undefined)}

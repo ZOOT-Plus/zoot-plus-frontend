@@ -1,5 +1,9 @@
-import { Button, Checkbox, Dialog, DialogBody, DialogFooter, H6, Tag } from '@blueprintjs/core'
-
+import s from './Operations.module.css'
+import { Button } from 'components/ui/Button'
+import { Checkbox } from 'components/ui/Forms'
+import { Dialog, DialogBody, DialogFooter } from 'components/ui/Dialog'
+import { H6, Tag } from 'components/ui/Display'
+import { Check, Plus, Power, X } from 'lucide-react'
 import clsx from 'clsx'
 import { getDefaultStore, useAtom, useAtomValue } from 'jotai'
 import { compact } from 'lodash-es'
@@ -98,24 +102,24 @@ export const OperatorFilter: FC<OperatorFilterProps> = ({ className, filter, onC
   }
 
   return (
-    <div className={clsx('flex items-center', className)}>
+    <div className={clsx(s.operatorFilter, className)}>
       {includedOperators.length > 0 || excludedOperators.length > 0 ? (
         <>
-          <Button minimal onClick={() => setDialogOpen(true)} className="!p-1">
-            <div className={clsx('flex flex-wrap gap-1', !filter.enabled && 'opacity-30')}>
+          <Button minimal onClick={() => setDialogOpen(true)} className={s.selection}>
+            <div className={clsx(s.facets, !filter.enabled && s.inactive)}>
               {includedOperators.map(({ id, name, name_en, rarity }) => (
-                <Tag minimal key={id} className="py-0 pl-0" intent="primary">
-                  <div className="flex items-center gap-1 text-sm">
-                    <OperatorAvatar className="w-8 h-8" id={id} rarity={rarity} />
+                <Tag minimal key={id} className={s.tag} intent="primary">
+                  <div className={s.included}>
+                    <OperatorAvatar size="large" id={id} rarity={rarity} />
                     &nbsp;{language === 'en' ? name_en : name}
                     &nbsp;
                   </div>
                 </Tag>
               ))}
               {excludedOperators.map(({ id, name, name_en, rarity }) => (
-                <Tag minimal key={id} className="py-0 pl-0" intent="danger">
-                  <div className="flex items-center gap-1 text-sm line-through">
-                    <OperatorAvatar className="w-8 h-8" id={id} rarity={rarity} />
+                <Tag minimal key={id} className={s.tag} intent="danger">
+                  <div className={s.excluded}>
+                    <OperatorAvatar size="large" id={id} rarity={rarity} />
                     &nbsp;{language === 'en' ? name_en : name}
                     &nbsp; {/* 两边加空格让删除线更显眼一些 */}
                   </div>
@@ -125,14 +129,14 @@ export const OperatorFilter: FC<OperatorFilterProps> = ({ className, filter, onC
           </Button>
           <Button
             minimal
-            icon="power"
+            icon={Power}
             title={t.components.OperatorFilter.disable_operator_selection}
             active={!editingFilter.enabled}
             onClick={() => handleEnable(!editingFilter.enabled)}
           />
         </>
       ) : (
-        <Button minimal className="!px-3" icon="plus" onClick={() => setDialogOpen(true)}>
+        <Button minimal className={s.filterButton} icon={Plus} onClick={() => setDialogOpen(true)}>
           {t.components.OperatorFilter.operators}
         </Button>
       )}
@@ -142,27 +146,27 @@ export const OperatorFilter: FC<OperatorFilterProps> = ({ className, filter, onC
         title={t.components.OperatorFilter.select_operators}
       >
         <DialogBody>
-          <H6 className="mb-4">{t.components.OperatorFilter.included_operators}</H6>
+          <H6 className={s.prompt}>{t.components.OperatorFilter.included_operators}</H6>
           <OperatorSelect
             operators={editingFilter.included}
             onChange={(included) => updateEditingFilter(included, undefined)}
           />
-          <H6 className="mt-6 mb-4">{t.components.OperatorFilter.excluded_operators}</H6>
+          <H6 className={s.exclusionPrompt}>{t.components.OperatorFilter.excluded_operators}</H6>
           <OperatorSelect
             operators={editingFilter.excluded}
             onChange={(excluded) => updateEditingFilter(undefined, excluded)}
           />
-          <p className="mt-2 opacity-75">{t.components.OperatorFilter.search_help}</p>
+          <p className={s.help}>{t.components.OperatorFilter.search_help}</p>
         </DialogBody>
         <DialogFooter
           actions={
             <>
-              <Button minimal icon="cross" onClick={() => setDialogOpen(false)}>
+              <Button minimal icon={X} onClick={() => setDialogOpen(false)}>
                 {t.components.OperatorFilter.cancel}
               </Button>
               <Button
                 intent="primary"
-                icon="tick"
+                icon={Check}
                 onClick={() => {
                   submit()
                   setDialogOpen(false)
@@ -174,7 +178,7 @@ export const OperatorFilter: FC<OperatorFilterProps> = ({ className, filter, onC
           }
         >
           <Checkbox
-            className="inline-block mb-0"
+            className={s.remember}
             checked={editingFilter.save}
             onChange={(e) => handleSave(e.currentTarget.checked)}
           >
