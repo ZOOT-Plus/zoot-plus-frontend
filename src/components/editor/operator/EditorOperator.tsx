@@ -101,8 +101,11 @@ export const EditorOperatorName = <T extends FieldValues>({
       itemListPredicate={(query) => (query ? fuse.search(query).map((el) => el.item) : items)}
       fieldState={fieldState}
       onReset={() => onChange('')}
-      itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
+      itemRenderer={(item, { handleClick, handleFocus, id, modifiers, ref }) => (
         <MenuItem
+          id={id}
+          ref={ref}
+          roleStructure="listoption"
           key={'id' in item ? item.id : item.name}
           text={isOperator(item) && language === 'en' && item.name_en ? item.name_en : item.name}
           icon={
@@ -114,7 +117,7 @@ export const EditorOperatorName = <T extends FieldValues>({
           }
           onClick={handleClick}
           onFocus={handleFocus}
-          selected={modifiers.active}
+          active={modifiers.active}
           disabled={modifiers.disabled}
         />
       )}
@@ -125,13 +128,14 @@ export const EditorOperatorName = <T extends FieldValues>({
       createNewItemRenderer={(query, active, handleClick) => (
         <MenuItem
           key="create-new-item"
+          roleStructure="listoption"
           text={t.components.editor.operator.EditorOperator.use_custom_name({
             entityName,
             query,
           })}
           icon="text-highlight"
           onClick={handleClick}
-          selected={active}
+          active={active}
         />
       )}
       noResults={

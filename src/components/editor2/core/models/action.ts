@@ -1,4 +1,5 @@
 import { DragEndEvent } from '@dnd-kit/core'
+import { PrimitiveAtom } from 'jotai'
 import { useAtomCallback } from 'jotai/utils'
 import { useCallback } from 'react'
 
@@ -38,6 +39,20 @@ export function updateCoordinate<T extends (number | undefined | null)[]>(
   )
   next[index] = Number.isNaN(value) ? undefined : value
   return next.every((axis) => axis === undefined) ? undefined : (next as unknown as T)
+}
+
+export function useAddAction(before?: PrimitiveAtom<EditorAction>) {
+  const edit = useEdit()
+  return (type: CopilotDocV1.Type, target?: CopilotDocV1.OperatorIdentity) => {
+    const action = createAction({ type, ...target })
+    if (action.type === CopilotDocV1.Type.Deploy) action.direction = CopilotDocV1.Direction.None
+    edit((get, set) => {
+      set(editorAtoms.actionAtoms, { type: 'insert', value: action, before })
+      set(editorAtoms.activeActionIdAtom, action.id)
+      if (get(editorAtoms.config).toggleSelectorPanel) set(editorAtoms.selectorPanelMode, 'map')
+      return { action: 'add-action', desc: i18n.components.editor2.CreateActionMenu.add_action }
+    })
+  }
 }
 
 export function useActionDragEnd() {

@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { createStore } from 'jotai'
+import { createStore, getDefaultStore } from 'jotai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const toaster = vi.hoisted(() => ({ show: vi.fn() }))
@@ -11,14 +11,47 @@ vi.mock('../../../../Toaster', () => ({
 import { createStoreWrapper } from '../../../../../../tests/jotai'
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
 import { findOperatorById, identityFromInfo } from '../../../../../models/operator'
-import { editorAtoms } from '../../editor-state'
-import { createOperator, useOperatorControl, useOperatorDragEnd } from '../../models/operator'
+import { defaultEditorState, editorAtoms } from '../../editor-state'
+import { createOperator, inheritSkillLevelMemory, useOperatorControl, useOperatorDragEnd } from '../../models/operator'
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
 afterEach(cleanup)
+
+describe('inheritSkillLevelMemory', () => {
+  it('matches operators by identity within the same formation or group', () => {
+    const { operation } = defaultEditorState
+    const oper = (id: string, level?: number) => ({
+      id,
+      name: '能天使',
+      ...(level && { skillLevelMemory: { 1: { 2: level } } }),
+    })
+    const prev = {
+      ...operation,
+      opers: [oper('a', 10)],
+      groups: [
+        { id: 'g1', name: 'A', opers: [oper('b', 9)] },
+        { id: 'g2', name: 'B', opers: [oper('c')] },
+        { id: 'g5', name: 'A', opers: [oper('g', 8)] },
+      ],
+    }
+    const next = {
+      ...operation,
+      opers: [{ id: 'x', name: '芬' }, oper('d')],
+      groups: [
+        { id: 'g3', name: 'B', opers: [oper('e')] },
+        { id: 'g4', name: 'A', opers: [oper('f')] },
+        { id: 'g6', name: 'A', opers: [oper('h')] },
+      ],
+    }
+
+    const result = inheritSkillLevelMemory(next, prev)
+    expect(result.opers).toEqual([{ id: 'x', name: '芬' }, oper('d', 10)])
+    expect(result.groups.map(({ opers }) => opers)).toEqual([[oper('e')], [oper('f', 9)], [oper('h', 8)]])
+  })
+})
 
 describe('createOperator', () => {
   it('preserves supplied requirements and fills in rarity defaults unless disabled', () => {
@@ -44,6 +77,17 @@ describe('createOperator', () => {
       },
     })
     expect(createOperator(initialValues, false).requirements).toEqual({ level: 50 })
+  })
+
+  it('limits the default skill level by the preset elite level', () => {
+    const store = getDefaultStore()
+    const config = store.get(editorAtoms.config)
+    store.set(editorAtoms.config, { ...config, operatorPreset: { byRarity: { 6: { elite: 1, level: 80 } } } })
+    try {
+      expect(createOperator({ name: '能天使' }).requirements).toMatchObject({ elite: 1, level: 80, skillLevel: 7 })
+    } finally {
+      store.set(editorAtoms.config, config)
+    }
   })
 })
 

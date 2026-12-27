@@ -23,17 +23,15 @@ import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import {
   actionDocColors,
   alternativeOperatorSkillUsages,
-  findOperatorById,
   findOperatorDirection,
   findOperatorsByIdentity,
   getLocalizedOperatorName,
   getSkillUsageAltTitle,
-  identityFromInfo,
 } from '../../../../models/operator'
 import { findActionType } from '../../../../models/types'
 import { SortableItemProps } from '../../../dnd'
 import { DetailedSelect } from '../../../editor/DetailedSelect'
-import { NumericInput2 } from '../../../editor/NumericInput2'
+import { NumericInput2, NumericInput2Props } from '../../../editor/NumericInput2'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
 import { EditorAction, EditorActionByType, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
@@ -47,6 +45,7 @@ import { ActionLinker } from './ActionLinker'
 interface ActionItemProps extends Partial<SortableItemProps> {
   className?: string
   actionAtom: PrimitiveAtom<EditorAction>
+  onNextDeploy?: () => void
 }
 
 // extra_swipe 的取值：0 不启用，1/2/3/4 分别为上/下/左/右（与 MAA 协议一致）
@@ -58,8 +57,16 @@ const EXTRA_SWIPE_DIRECTIONS = [
   { value: 4, direction: CopilotDocV1.Direction.Right, icon: 'arrow-right' },
 ] as const
 
+const deploymentKeys: Record<string, CopilotDocV1.Direction> = {
+  w: CopilotDocV1.Direction.Up,
+  a: CopilotDocV1.Direction.Left,
+  s: CopilotDocV1.Direction.Down,
+  d: CopilotDocV1.Direction.Right,
+  x: CopilotDocV1.Direction.None,
+}
+
 export const ActionItem: FC<ActionItemProps> = memo(
-  ({ className, actionAtom, isDragging, isSorting, attributes, listeners }) => {
+  ({ className, actionAtom, onNextDeploy, isDragging, isSorting, attributes, listeners }) => {
     const t = useTranslation()
     const language = useAtomValue(languageAtom)
     const edit = useEdit()
@@ -71,6 +78,48 @@ export const ActionItem: FC<ActionItemProps> = memo(
     const shouldFocusDocInput = useRef(false)
     const typeInfo = findActionType(action.type)
     const doc = action.doc ?? docDraft
+    const nextDeploy =
+      action.type === CopilotDocV1.Type.Deploy &&
+      action.name &&
+      Number.isFinite(action.location?.[0]) &&
+      Number.isFinite(action.location?.[1])
+        ? onNextDeploy
+        : undefined
+
+    const setDirection = (direction: CopilotDocV1.Direction) => {
+      if (action.type !== CopilotDocV1.Type.Deploy || action.direction === direction) return
+      edit(() => {
+        setAction((draft) => {
+          if (draft.type === CopilotDocV1.Type.Deploy) draft.direction = direction
+        })
+        return { action: 'set-action-direction', desc: i18n.actions.editor2.set_action_direction }
+      })
+    }
+
+    const locationInputProps: NumericInput2Props = {
+      title: action.type === CopilotDocV1.Type.Deploy ? t.components.editor2.ActionItem.direction_keys : undefined,
+      selectAllOnFocus: true,
+      intOnly: true,
+      wheelStepSize: 1,
+      buttonPosition: 'none',
+      inputClassName:
+        '!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center',
+      onFocus: () => setActive(true),
+      onKeyDown: (e) => {
+        if (action.type !== CopilotDocV1.Type.Deploy || e.nativeEvent.isComposing || e.ctrlKey || e.altKey || e.metaKey)
+          return
+        if (e.key === 'Enter' && !e.repeat && nextDeploy) {
+          e.preventDefault()
+          nextDeploy()
+          return
+        }
+        const direction = deploymentKeys[e.key.toLowerCase()]
+        if (direction) {
+          e.preventDefault()
+          setDirection(direction)
+        }
+      },
+    }
 
     useEffect(() => {
       if (docInput && shouldFocusDocInput.current) {
@@ -177,14 +226,13 @@ export const ActionItem: FC<ActionItemProps> = memo(
                     <div className="flex items-center text-3xl">
                       <span className="text-gray-300 dark:text-gray-600">{'('}</span>
                       <NumericInput2
-                        intOnly
-                        buttonPosition="none"
-                        inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
+                        {...locationInputProps}
+                        data-coordinate="x"
+                        aria-label={t.components.editor.action.EditorActionOperatorLocation.x_coordinate}
                         style={{
                           width: String(action.location?.[0] ?? 0).length + 'ch',
                         }}
                         value={action.location?.[0] ?? ''}
-                        wheelStepSize={1}
                         onValueChange={(v) => {
                           edit(() => {
                             setAction((draft) => {
@@ -200,14 +248,12 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       />
                       <span className="mt-3 text-gray-300 dark:text-gray-600 text-xl font-serif">,</span>
                       <NumericInput2
-                        intOnly
-                        buttonPosition="none"
-                        inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
+                        {...locationInputProps}
+                        aria-label={t.components.editor.action.EditorActionOperatorLocation.y_coordinate}
                         style={{
                           width: String(action.location?.[1] ?? 0).length + 'ch',
                         }}
                         value={action.location?.[1] ?? ''}
-                        wheelStepSize={1}
                         onValueChange={(v) => {
                           edit(() => {
                             setAction((draft) => {
@@ -451,7 +497,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 </div>
               </>
             ))}
-            {renderForTypes([CopilotDocV1.Type.Deploy], ({ action, setAction }) => (
+            {renderForTypes([CopilotDocV1.Type.Deploy], ({ action }) => (
               <>
                 <div className="grow self-stretch max-w-10 flex items-stretch justify-center">
                   <Divider className="rotate-12" />
@@ -470,17 +516,8 @@ export const ActionItem: FC<ActionItemProps> = memo(
                         )}
                         key={dir}
                         active={action.direction === dir}
-                        onClick={() => {
-                          edit(() => {
-                            setAction((draft) => {
-                              draft.direction = dir
-                            })
-                            return {
-                              action: 'set-action-direction',
-                              desc: i18n.actions.editor2.set_action_direction,
-                            }
-                          })
-                        }}
+                        title={findOperatorDirection(dir).title()}
+                        onClick={() => setDirection(dir)}
                         icon={
                           <Icon
                             size={24}
@@ -500,8 +537,12 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       />
                     ))}
                   </div>
-                  <div className="ml-1 mt-1 text-xs text-gray-500">
-                    {t.components.editor2.label.operation.actions.direction}
+                  <div
+                    className="ml-1 mt-1 text-xs text-gray-500"
+                    title={t.components.editor2.ActionItem.direction_keys}
+                  >
+                    {t.components.editor2.label.operation.actions.direction} · WASD / X
+                    {nextDeploy && <span className="ml-2">{t.components.editor2.ActionItem.next_deploy}</span>}
                   </div>
                 </div>
               </>
@@ -951,17 +992,9 @@ const ActionTarget: FC<{
       className="shrink-0"
       operatorId={operatorId}
       value={name}
-      onSelect={(name, { operatorId }) => {
+      onSelect={(name, { role }) => {
         edit(() => {
-          const info = operatorId ? findOperatorById(operatorId) : undefined
-          const identity = info
-            ? identityFromInfo(info)
-            : {
-                name,
-                // explicitly override the role to undefined
-                role: undefined,
-              }
-          setAction((prev) => ({ ...prev, ...identity }))
+          setAction((prev) => ({ ...prev, name, role }))
           return {
             action: 'set-action-name',
             desc: i18n.actions.editor2.set_action_target,
