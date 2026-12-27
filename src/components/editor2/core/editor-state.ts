@@ -1,6 +1,6 @@
 import { PrimitiveAtom, SetStateAction, atom, getDefaultStore, useAtom } from 'jotai'
 import { atomWithStorage, splitAtom } from 'jotai/utils'
-import { memoize, noop } from 'lodash-es'
+import { noop } from 'lodash-es'
 import { useMemo } from 'react'
 import { DistributedOmit, Simplify } from 'type-fest'
 
@@ -48,7 +48,10 @@ interface EditorMetadata {
 type OperationBasis = CamelCaseKeys<OmitIndexSignatureDeep<ParsedOperation>, true>
 
 type EditorOperationBase = Omit<OperationBasis, 'opers' | 'groups' | 'actions'>
-export type EditorOperator = WithId<OperationBasis['opers'][number]>
+export type EditorOperator = WithId<OperationBasis['opers'][number]> & {
+  /** 各技能在各精英化等级下离开时的等级（技能 -> 精英化等级 -> 技能等级），切换回来时据此还原，不会导出 */
+  skillLevelMemory?: Record<number, Record<number, number>>
+}
 export type EditorGroup = WithId<
   Omit<OperationBasis['groups'][number], 'opers'> & {
     opers: EditorOperator[]
@@ -244,9 +247,6 @@ function visibleIssuesAtom<T>(sourceAtom: PrimitiveAtom<T>) {
   return atom((get) => (get(editorErrorsVisibleAtom) ? get(sourceAtom) : undefined))
 }
 
-// 同一作业内按干员 ID 保留各技能的等级，重置作业时清空。
-const skillLevelOverridesAtom = memoize((_id: string) => atom<Record<number, number>>({}))
-
 export const editorAtoms = {
   editor: editorAtom,
   operation: operationAtom,
@@ -270,9 +270,6 @@ export const editorAtoms = {
   activeActionIdAtom: atom<string | undefined>(undefined),
   sourceEditorIsOpen: atom(false),
   selectorPanelMode: atom<'operator' | 'map'>('operator'),
-  // this atom will cause some memory leak as it does not clean up until the editor is reset,
-  // but generally it's not a big deal
-  skillLevelOverrides: skillLevelOverridesAtom,
 
   // validation
   fatalErrors: editorFatalErrorsAtom,
@@ -294,17 +291,6 @@ export const editorAtoms = {
     set(editorEntityErrorsAtom, {})
     set(editorGlobalWarningsAtom, [])
     set(editorEntityWarningsAtom, {})
-
-    skillLevelOverridesAtom.cache.clear?.()
-    const setSkillLevel = (operator: EditorOperator) => {
-      if (operator.skill && operator.requirements?.skillLevel) {
-        set(skillLevelOverridesAtom(operator.id), {
-          [operator.skill]: operator.requirements.skillLevel,
-        })
-      }
-    }
-    editorState.operation.opers.forEach(setSkillLevel)
-    editorState.operation.groups.forEach((group) => group.opers.forEach(setSkillLevel))
   }),
 }
 

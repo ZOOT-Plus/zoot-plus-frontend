@@ -232,6 +232,12 @@ export function getDefaultRequirements(rarity = 6) {
   return defaultRequirementsByRarity[rarity] ?? defaultRequirementsByRarity[6]
 }
 
+/** 各精英化等级可用的最高技能等级，8-10 为专精 */
+export function getMaxSkillLevel(elite: number) {
+  if (elite >= 2) return 10
+  return elite === 1 ? 7 : 4
+}
+
 export function adjustOperatorLevel({
   // 未知稀有度按6星算
   rarity = 6,

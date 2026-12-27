@@ -6,6 +6,7 @@ import { i18n } from '../../../i18n/i18n'
 import { CopilotType } from '../../../models/operation'
 import { formatError } from '../../../utils/error'
 import { editorAtoms, useEdit } from './editor-state'
+import { inheritSkillLevelMemory } from './models/operator'
 import { toEditorOperation, toMaaOperation } from './reconciliation'
 import { getFormationIssues, operationForParsing, operationForValidation, ParsedOperation } from './schema'
 
@@ -88,7 +89,7 @@ export function useSourceEditorSync(workspaceRef: RefObject<SourceEditorSubmitte
             if (isEqual(operationForParsing.safeParse(current).data, parsed)) return skip
             const newOperation = toEditorOperation(parsed)
             if (isEqual(current, toMaaOperation(newOperation))) return skip
-            set(editorAtoms.operation, newOperation)
+            set(editorAtoms.operation, (prev) => inheritSkillLevelMemory(newOperation, prev))
             return {
               action: 'edit-json',
               desc: i18n.actions.editor2.set_json,

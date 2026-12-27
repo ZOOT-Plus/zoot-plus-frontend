@@ -28,16 +28,16 @@ type WithoutIdDeep<T> = T extends unknown[]
 
 /**
  * Converts the operation to a dehydrated format that is suitable
- * for storage or transmission. Essentially, it strips all `id` fields
- * which only makes sense in the context of the editor.
+ * for storage or transmission. Essentially, it strips all `id` and
+ * `skillLevelMemory` fields which only makes sense in the context of the editor.
  */
 export function dehydrateOperation(source: EditorOperation): DehydratedEditorOperation {
   return {
     ...source,
-    opers: source.opers.map(({ id, ...operator }) => operator),
+    opers: source.opers.map(({ id, skillLevelMemory, ...operator }) => operator),
     groups: source.groups.map(({ id, opers, ...group }) => ({
       ...group,
-      opers: opers.map(({ id, ...operator }) => operator),
+      opers: opers.map(({ id, skillLevelMemory, ...operator }) => operator),
     })),
     actions: source.actions.map(({ id, ...action }) => action),
   }
