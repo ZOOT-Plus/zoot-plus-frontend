@@ -133,15 +133,9 @@ export const EditorActionAdd = ({
         if ('cooling' in editingAction) {
           setValue('cooling', editingAction.cooling)
         }
-        if ('preDelay' in editingAction) {
-          setValue('preDelay', editingAction.preDelay)
-        }
-        if ('rearDelay' in editingAction) {
-          setValue('rearDelay', editingAction.rearDelay)
-        }
-        if ('postDelay' in editingAction) {
-          setValue('postDelay', editingAction.postDelay)
-        }
+        // V2 优先读取 postDelay，V1 表单只编辑 rearDelay。切换动作时也要清空缺失的延时。
+        setValue('preDelay', editingAction.preDelay)
+        setValue('rearDelay', editingAction.postDelay ?? editingAction.rearDelay)
         if ('name' in editingAction) {
           setValue('name', editingAction.name)
         }
