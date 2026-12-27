@@ -24,6 +24,7 @@
     "scripts:update-prof-icons": "pnpm install && tsx scripts/update-prof-icons.ts"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
     "@blueprintjs/core": "^6.25.1",
     "@blueprintjs/icons": "^6.17.0",
     "@blueprintjs/select": "^6.4.8",
@@ -43,6 +44,7 @@
     "linkify-react": "^4.4.0",
     "linkifyjs": "^4.4.0",
     "lodash-es": "^4.18.1",
+    "lucide-react": "1.96.0",
     "mitt": "^3.0.1",
     "normalize.css": "^8.0.1",
     "react": "^18.3.1",

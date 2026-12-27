@@ -57,6 +57,7 @@ export function useTheme() {
   useEffect(() => {
     const body = document.body
     const root = document.documentElement
+    root.dataset.theme = theme
 
     // 1. 暴力清理：移除所有主题相关类名
     body.classList.remove(...ALL_THEME_CLASSES)
