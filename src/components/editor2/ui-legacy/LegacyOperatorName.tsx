@@ -86,8 +86,11 @@ export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChang
       items={items}
       itemListPredicate={(query) => (query ? fuse.search(query).map((result) => result.item) : items)}
       onReset={() => onChange({ name: '' })}
-      itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
+      itemRenderer={(item, { handleClick, handleFocus, id, modifiers, ref }) => (
         <MenuItem
+          id={id}
+          ref={ref}
+          roleStructure="listoption"
           key={item.kind === 'custom' ? item.name : `${item.kind}-${item.id}`}
           text={displayName(item)}
           icon={
@@ -99,7 +102,7 @@ export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChang
           }
           onClick={handleClick}
           onFocus={handleFocus}
-          selected={modifiers.active}
+          active={modifiers.active}
           disabled={modifiers.disabled}
         />
       )}
@@ -110,10 +113,11 @@ export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChang
       createNewItemRenderer={(query, active, handleClick) => (
         <MenuItem
           key="create-new-item"
+          roleStructure="listoption"
           text={t.components.editor.operator.EditorOperator.use_custom_name({ entityName, query })}
           icon="text-highlight"
           onClick={handleClick}
-          selected={active}
+          active={active}
         />
       )}
       noResults={
