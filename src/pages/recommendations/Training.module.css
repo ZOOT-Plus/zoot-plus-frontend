@@ -231,9 +231,6 @@
   border: 1px solid var(--ui-line);
   border-radius: 0.75rem;
   box-shadow: 0 12px 36px var(--ui-scrim);
-  &:has(input) {
-    width: max(var(--anchor-width), 17rem);
-  }
   & input {
     flex: none;
   }

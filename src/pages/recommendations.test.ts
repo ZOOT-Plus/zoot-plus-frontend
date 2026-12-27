@@ -336,7 +336,7 @@ describe('recommendation filters', () => {
     fireEvent.click(screen.getByLabelText('Stage'))
     const input = await screen.findByRole('combobox', { name: 'Search stage code, name, or ID' })
     expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(50)
-    expect(screen.getByText('Showing the first 50 matches. Refine your search.')).toBeTruthy()
+    expect(screen.queryByText(/Showing the first 50 matches/)).toBeNull()
     await waitFor(() => expect(document.activeElement).toBe(input))
     fireEvent.input(input, { inputType: 'insertText', target: { value: ' 1-7 supply ' } })
     await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(2))

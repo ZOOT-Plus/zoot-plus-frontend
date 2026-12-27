@@ -4638,12 +4638,10 @@
       "activity": { "cn": "活动或章节", "en": "Event or chapter" },
       "stage": { "cn": "指定关卡", "en": "Stage" },
       "activity_search": { "cn": "搜索活动或章节名称", "en": "Search event or chapter names" },
+      "activity_placeholder": { "cn": "搜索活动或章节", "en": "Search by name" },
       "stage_search": { "cn": "搜索关卡编号、名称或 ID", "en": "Search stage code, name, or ID" },
+      "stage_placeholder": { "cn": "编号、名称或 ID", "en": "Code, name or ID" },
       "no_matches": { "cn": "未找到匹配项，请尝试其他关键词", "en": "No matches. Try another search." },
-      "refine_search": {
-        "cn": "仅显示前 {{count}} 项，请输入更多关键词",
-        "en": "Showing the first {{count}} matches. Refine your search."
-      },
       "clear_filter": { "cn": "清除{{filter}}筛选", "en": "Clear {{filter}} filter" },
       "all": { "cn": "全部", "en": "All" },
       "closed": { "cn": "包含已关闭内容", "en": "Include closed content" },

@@ -51,10 +51,11 @@ export function CatalogSearch({
   items,
   value,
   label,
+  searchLabel,
   placeholder,
   disabled,
   onChange,
-}: Choices & { value: string; placeholder: string; disabled: boolean }) {
+}: Choices & { value: string; searchLabel: string; placeholder: string; disabled: boolean }) {
   const t = useTranslation().pages.recommendations
   const [query, setQuery] = useState('')
   const words = query.trim().toLowerCase().split(/\s+/)
@@ -85,8 +86,7 @@ export function CatalogSearch({
         <Combobox.Portal>
           <Combobox.Positioner sideOffset={6} align="start" className={styles.positioner}>
             <Combobox.Popup className={styles.popup}>
-              <Combobox.Input aria-label={placeholder} placeholder={placeholder} />
-              {matches.length > limit && <p>{t.refine_search({ count: limit })}</p>}
+              <Combobox.Input aria-label={searchLabel} placeholder={placeholder} />
               {!matches.length && <p>{t.no_matches}</p>}
               <Combobox.List className={styles.list}>
                 {visible.map((item) => (

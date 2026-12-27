@@ -53,7 +53,8 @@ export function RecommendationsPage() {
       />
       <CatalogSearch
         label={t.activity}
-        placeholder={t.activity_search}
+        searchLabel={t.activity_search}
+        placeholder={t.activity_placeholder}
         items={activityItems}
         disabled={!activities}
         value={params.activity ?? ''}
@@ -61,7 +62,8 @@ export function RecommendationsPage() {
       />
       <CatalogSearch
         label={t.stage}
-        placeholder={t.stage_search}
+        searchLabel={t.stage_search}
+        placeholder={t.stage_placeholder}
         items={stages ?? []}
         disabled={!stages}
         value={params.stageId ?? ''}
