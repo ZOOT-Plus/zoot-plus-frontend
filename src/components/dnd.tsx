@@ -6,6 +6,8 @@ import clsx from 'clsx'
 import { isEqual } from 'lodash-es'
 import { FC, ReactNode, useRef } from 'react'
 
+import s from './dnd.module.css'
+
 export type SortableItemProps = ReturnType<typeof useSortable>
 
 export interface SortableProps {
@@ -41,7 +43,7 @@ export const Sortable: FC<SortableProps> = ({ id, data, noSortAnimation, classNa
     transition,
   }
 
-  className = clsx('touch-manipulation', className)
+  className = clsx(s.sortable, className)
 
   if (typeof children === 'function') {
     return (
@@ -72,13 +74,7 @@ export const Droppable: FC<DroppableProps> = ({ id, data, className, children })
   const { active, over, isOver, setNodeRef } = droppable
   const isOverAsContainer = isOver || over?.data.current?.container === id
 
-  className = clsx(
-    'relative touch-manipulation',
-    active &&
-      "before:content-[''] before:absolute before:inset-0 before:border-2 before:border-dashed before:border-blue-400 before:pointer-events-none",
-    isOverAsContainer && 'before:bg-blue-500/10',
-    className,
-  )
+  className = clsx(s.dropZone, active && s.dragging, isOverAsContainer && s.over, className)
 
   if (typeof children === 'function') {
     return (

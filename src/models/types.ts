@@ -25,9 +25,6 @@ import { CopilotDocV1 } from './copilot.schema'
 interface ActionType {
   type: 'choice'
   icon: IconValue
-  accent: string
-  accentText: string
-  accentBg: string
   title: () => string
   shortTitle: () => string
   value: CopilotDocV1.Type
@@ -39,9 +36,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: UserRoundPlus,
-    accent: 'border-sky-700',
-    accentText: 'text-sky-700 dark:text-sky-400',
-    accentBg: 'bg-sky-700',
     title: i18nDefer.models.types.action_type.deploy.title,
     shortTitle: i18nDefer.models.types.action_type.deploy.short_title,
     value: CopilotDocV1.Type.Deploy,
@@ -52,9 +46,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: UserRoundMinus,
-    accent: 'border-amber-700',
-    accentText: 'text-amber-700 dark:text-amber-400',
-    accentBg: 'bg-amber-700',
     title: i18nDefer.models.types.action_type.retreat.title,
     shortTitle: i18nDefer.models.types.action_type.retreat.short_title,
     value: CopilotDocV1.Type.Retreat,
@@ -65,9 +56,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: Target,
-    accent: 'border-lime-700',
-    accentText: 'text-lime-700 dark:text-lime-400',
-    accentBg: 'bg-lime-700',
     title: i18nDefer.models.types.action_type.skill.title,
     shortTitle: i18nDefer.models.types.action_type.skill.short_title,
     value: CopilotDocV1.Type.Skill,
@@ -78,9 +66,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: ArrowLeftRight,
-    accent: 'border-emerald-700',
-    accentText: 'text-emerald-700 dark:text-emerald-400',
-    accentBg: 'bg-emerald-700',
     title: i18nDefer.models.types.action_type.skill_usage.title,
     shortTitle: i18nDefer.models.types.action_type.skill_usage.short_title,
     value: CopilotDocV1.Type.SkillUsage,
@@ -91,9 +76,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: FastForward,
-    accent: 'border-pink-700',
-    accentText: 'text-pink-700 dark:text-pink-400',
-    accentBg: 'bg-pink-700',
     title: i18nDefer.models.types.action_type.speed_up.title,
     shortTitle: i18nDefer.models.types.action_type.speed_up.short_title,
     value: CopilotDocV1.Type.SpeedUp,
@@ -104,9 +86,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: Rewind,
-    accent: 'border-blue-700',
-    accentText: 'text-blue-700 dark:text-blue-400',
-    accentBg: 'bg-blue-700',
     title: i18nDefer.models.types.action_type.bullet_time.title,
     shortTitle: i18nDefer.models.types.action_type.bullet_time.short_title,
     value: CopilotDocV1.Type.BulletTime,
@@ -117,9 +96,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: Camera,
-    accent: 'border-blue-700',
-    accentText: 'text-blue-700 dark:text-blue-400',
-    accentBg: 'bg-blue-700',
     title: i18nDefer.models.types.action_type.move_camera.title,
     shortTitle: i18nDefer.models.types.action_type.move_camera.short_title,
     value: CopilotDocV1.Type.MoveCamera,
@@ -130,9 +106,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: MousePointerClick,
-    accent: 'border-teal-700',
-    accentText: 'text-teal-700 dark:text-teal-400',
-    accentBg: 'bg-teal-700',
     title: i18nDefer.models.types.action_type.click.title,
     shortTitle: i18nDefer.models.types.action_type.click.short_title,
     value: CopilotDocV1.Type.Click,
@@ -143,9 +116,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: MoveHorizontal,
-    accent: 'border-indigo-700',
-    accentText: 'text-indigo-700 dark:text-indigo-400',
-    accentBg: 'bg-indigo-700',
     title: i18nDefer.models.types.action_type.swipe.title,
     shortTitle: i18nDefer.models.types.action_type.swipe.short_title,
     value: CopilotDocV1.Type.Swipe,
@@ -156,9 +126,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: Locate,
-    accent: 'border-rose-700',
-    accentText: 'text-rose-700 dark:text-rose-400',
-    accentBg: 'bg-rose-700',
     title: i18nDefer.models.types.action_type.set_unit_location.title,
     shortTitle: i18nDefer.models.types.action_type.set_unit_location.short_title,
     value: CopilotDocV1.Type.SetUnitLocation,
@@ -169,9 +136,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: Antenna,
-    accent: 'border-violet-700',
-    accentText: 'text-violet-700 dark:text-violet-400',
-    accentBg: 'bg-violet-700',
     title: i18nDefer.models.types.action_type.skill_daemon.title,
     shortTitle: i18nDefer.models.types.action_type.skill_daemon.short_title,
     value: CopilotDocV1.Type.SkillDaemon,
@@ -182,9 +146,6 @@ const ACTION_TYPES: ActionType[] = [
   {
     type: 'choice',
     icon: Pilcrow,
-    accent: 'border-fuchsia-700',
-    accentText: 'text-fuchsia-700 dark:text-fuchsia-400',
-    accentBg: 'bg-fuchsia-700',
     title: i18nDefer.models.types.action_type.output.title,
     shortTitle: i18nDefer.models.types.action_type.output.short_title,
     value: CopilotDocV1.Type.Output,
@@ -209,9 +170,6 @@ export const validTypesFollowingBulletTime = [
 const notFoundActionType: Omit<ActionType, 'value'> & { value: 'Unknown' } = {
   type: 'choice',
   icon: CircleHelp,
-  accent: 'border-zinc-700',
-  accentText: 'text-zinc-700 dark:text-zinc-400',
-  accentBg: 'bg-zinc-700',
   title: i18nDefer.models.types.action_type.unknown.title,
   shortTitle: i18nDefer.models.types.action_type.unknown.short_title,
   value: 'Unknown',

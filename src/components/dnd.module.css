@@ -1,0 +1,20 @@
+.sortable,
+.dropZone {
+  touch-action: manipulation;
+}
+
+.dropZone {
+  position: relative;
+}
+
+.dragging::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px dashed #60a5fa;
+  pointer-events: none;
+}
+
+.over::before {
+  background-color: #3b82f61a;
+}
