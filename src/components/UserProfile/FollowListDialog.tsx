@@ -1,5 +1,7 @@
-import { Button, Dialog, NonIdealState } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Dialog } from 'components/ui/Dialog'
+import { NonIdealState } from 'components/ui/Display'
+import { CircleAlert, Ellipsis, Slash, Users } from 'lucide-react'
 import { ComponentType, UIEvent, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useFollowList, isFollowListTypeKey } from '../../apis/follow'
@@ -7,6 +9,7 @@ import { useTranslation } from '../../i18n/i18n'
 import { useSWRClear } from '../../utils/swr'
 import { UserCard } from '../UserCard'
 import { UserListSkeleton } from './UserListSkeleton'
+import s from './FollowList.module.css'
 
 const ESTIMATED_USER_CARD_HEIGHT = 88
 const OVERSCAN = 5
@@ -85,42 +88,33 @@ export const FollowListDialog: ComponentType<{
   return (
     <Dialog
       title={`${title} (${total ?? 0})`}
-      icon="people"
+      icon={Users}
       isOpen={isOpen}
       onClose={handleClose}
       canOutsideClickClose
-      className="w-[600px] max-w-[90vw]"
+      className={s.dialog}
     >
-      <div className="p-4">
+      <div className={s.body}>
         {isLoading ? (
           <UserListSkeleton />
         ) : error && users.length === 0 ? (
           <NonIdealState
-            icon="error"
+            icon={CircleAlert}
             title={t.pages.followCommon.error_title}
             description={t.pages.followCommon.error_description}
           />
         ) : users && users.length > 0 ? (
-          <div ref={parentRef} className="max-h-[600px] overflow-auto pr-1" onScroll={handleScroll}>
-            <div
-              style={{
-                height: totalListHeight,
-                position: 'relative',
-              }}
-            >
+          <div ref={parentRef} className={s.viewport} onScroll={handleScroll}>
+            <div className={s.virtualList} style={{ height: totalListHeight }}>
               {virtualUsers.map((user, offset) => {
                 const index = startIndex + offset
 
                 return (
                   <div
                     key={user.id}
+                    className={s.row}
                     style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
                       height: ESTIMATED_USER_CARD_HEIGHT,
-                      paddingBottom: 16,
                       transform: `translateY(${index * ESTIMATED_USER_CARD_HEIGHT}px)`,
                     }}
                   >
@@ -132,24 +126,22 @@ export const FollowListDialog: ComponentType<{
           </div>
         ) : (
           <NonIdealState
-            icon="slash"
+            icon={Slash}
             title={type === 'following' ? t.pages.following.empty_title : t.pages.fans.empty_title}
             description={type === 'following' ? t.pages.following.empty_description : t.pages.fans.empty_description}
           />
         )}
 
         {!isLoading && users && users.length > 0 && isReachingEnd && (
-          <div className="mt-8 w-full tracking-wider text-center select-none text-slate-500">
-            {t.pages.followCommon.no_more}
-          </div>
+          <div className={s.endMessage}>{t.pages.followCommon.no_more}</div>
         )}
 
         {!isLoading && !isReachingEnd && (
           <Button
             loading={isValidating}
             text={t.pages.followCommon.load_more}
-            icon="more"
-            className="mt-4"
+            icon={Ellipsis}
+            className={s.loadMore}
             large
             fill
             onClick={() => setSize((size) => size + 1)}

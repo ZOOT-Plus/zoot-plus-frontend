@@ -1,16 +1,9 @@
-import {
-  AnchorButton,
-  Callout,
-  FileInput,
-  FormGroup,
-  H4,
-  Icon,
-  Spinner,
-  SpinnerSize,
-  Tag,
-  Tooltip,
-} from '@blueprintjs/core'
-
+import { AnchorButton } from 'components/ui/Button'
+import { Callout, H4, Spinner, Tag } from 'components/ui/Display'
+import { FileInput, FormGroup } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { Tooltip } from 'components/ui/Popover'
+import { CircleAlert, CloudUpload, FileText } from 'lucide-react'
 import { useLevels } from 'apis/level'
 import { createOperation } from 'apis/operation'
 import { CopilotSetStatus } from 'zoot-plus-client'
@@ -25,6 +18,7 @@ import { CopilotDocV1 } from '../../models/copilot.schema'
 import { CopilotType } from '../../models/operation'
 import { formatError } from '../../utils/error'
 import { parseOperationFile, patchOperation, validateOperation } from './utils'
+import s from './OperationUploader.module.css'
 
 interface FileEntry {
   file: File
@@ -137,25 +131,25 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
     <DrawerLayout
       title={
         <>
-          <Icon icon="cloud-upload" />
-          <span className="ml-2 mr-4">{t.components.uploader.OperationUploader.upload_local_jobs}</span>
+          <Icon icon={CloudUpload} />
+          <span className={s.drawerTitle}>{t.components.uploader.OperationUploader.upload_local_jobs}</span>
         </>
       }
     >
-      <div className="h-full overflow-auto py-4 px-8 pt-8 mr-0.5 leading-relaxed">
+      <div className={s.content}>
         <H4>{t.components.uploader.OperationUploader.upload_local_jobs}</H4>
 
         <p>
           {t.components.uploader.OperationUploader.edit_before_upload_message}
-          <Tag minimal className="mx-1">
+          <Tag minimal className={s.editTag}>
             {t.components.uploader.OperationUploader.edit_json}
           </Tag>
           {t.components.uploader.OperationUploader.import_job}
         </p>
 
         <FormGroup
-          className="mt-4"
-          label={<span className="font-bold">{t.components.uploader.OperationUploader.select_job_files}</span>}
+          className={s.section}
+          label={<span className={s.fieldLabel}>{t.components.uploader.OperationUploader.select_job_files}</span>}
           labelFor="file-input"
           labelInfo={t.components.uploader.OperationUploader.json_files_only}
         >
@@ -179,7 +173,13 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
           />
         </FormGroup>
 
-        <Tooltip fill className="mt-4" placement="top" disabled={!nonUploadableReason} content={nonUploadableReason}>
+        <Tooltip
+          fill
+          className={s.section}
+          placement="top"
+          disabled={!nonUploadableReason}
+          content={nonUploadableReason}
+        >
           {(() => {
             const settledCount = files.filter((file) => file.uploaded || file.error).length
 
@@ -189,13 +189,7 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
                 large
                 fill
                 disabled={!isUploadable}
-                icon={
-                  isUploading ? (
-                    <Spinner size={SpinnerSize.SMALL} value={settledCount / files.length} />
-                  ) : (
-                    'cloud-upload'
-                  )
-                }
+                icon={isUploading ? <Spinner size={20} value={settledCount / files.length} /> : CloudUpload}
                 onClick={handleOperationSubmit}
               >
                 {isUploading ? `${settledCount}/${files.length}` : t.components.uploader.OperationUploader.upload}
@@ -205,24 +199,31 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
         </Tooltip>
 
         {levelError && (
-          <Callout className="mt-4" intent="danger" icon="error" title={t.components.uploader.OperationUploader.error}>
+          <Callout
+            className={s.levelError}
+            intent="danger"
+            icon={CircleAlert}
+            title={t.components.uploader.OperationUploader.error}
+          >
             {formatError(levelError)}
           </Callout>
         )}
 
-        {!!files.length && <div className="mt-4 font-bold">{t.components.uploader.OperationUploader.file_details}</div>}
+        {!!files.length && (
+          <div className={s.detailsHeading}>{t.components.uploader.OperationUploader.file_details}</div>
+        )}
         {files.map(({ file, uploaded, error, operation }, index) => (
           <Callout
-            className="mt-2"
+            className={s.fileStatus}
             title={file.name}
             key={index}
             intent={uploaded ? 'success' : error ? 'danger' : 'none'}
-            icon={!uploaded && !error ? 'document' : undefined}
+            icon={!uploaded && !error ? FileText : undefined}
           >
-            <p className="text-black/60">
+            <p className={s.operationTitle}>
               {operation ? operation.doc.title || t.components.uploader.OperationUploader.untitled : null}
             </p>
-            {error && <p className="text-red-500">{error}</p>}
+            {error && <p className={s.fileError}>{error}</p>}
           </Callout>
         ))}
       </div>

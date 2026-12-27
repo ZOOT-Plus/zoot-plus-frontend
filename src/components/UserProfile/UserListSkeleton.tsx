@@ -1,25 +1,24 @@
-import { Card, Classes } from '@blueprintjs/core'
-
+import { Card } from 'components/ui/Display'
 import clsx from 'clsx'
 import { FC } from 'react'
 
-const SkeletonBlock: FC<{ className: string }> = ({ className }) => (
-  <div className={clsx(Classes.SKELETON, className)} />
-)
+import s from './FollowList.module.css'
+
+const SkeletonBlock: FC<{ className: string }> = ({ className }) => <div className={clsx('skeleton', className)} />
 
 export const UserCardSkeleton: FC = () => (
-  <Card className="flex items-center space-x-3">
-    <SkeletonBlock className="h-10 w-10 shrink-0 rounded-full" />
-    <div className="flex-1">
-      <SkeletonBlock className="mb-2 h-4 w-32 max-w-full" />
-      <SkeletonBlock className="h-3 w-24 max-w-full" />
+  <Card className={s.placeholder}>
+    <SkeletonBlock className={s.avatarPlaceholder} />
+    <div className={s.detailsPlaceholder}>
+      <SkeletonBlock className={s.namePlaceholder} />
+      <SkeletonBlock className={s.statsPlaceholder} />
     </div>
-    <SkeletonBlock className="h-8 w-20 shrink-0" />
+    <SkeletonBlock className={s.buttonPlaceholder} />
   </Card>
 )
 
 export const UserListSkeleton: FC = () => (
-  <div className="space-y-4">
+  <div className={s.placeholders}>
     <UserCardSkeleton />
     <UserCardSkeleton />
     <UserCardSkeleton />

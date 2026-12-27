@@ -1,5 +1,4 @@
-import { Intent } from '@blueprintjs/core'
-
+import { Intent } from 'components/ui/Icon'
 import { useAtomValue } from 'jotai'
 import { MaaUserInfo, MaaUserInfoRelationEnum } from 'zoot-plus-client'
 import { useCallback, useEffect, useState } from 'react'

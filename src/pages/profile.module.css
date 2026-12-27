@@ -1,0 +1,51 @@
+.profile {
+  display: flex;
+  flex-direction: column;
+  max-width: 96rem;
+  margin: 2rem auto 0;
+  padding: 0 2rem 4rem;
+}
+
+.content {
+  order: 2;
+}
+
+.sidebar {
+  order: 1;
+}
+
+@media (min-width: 768px) {
+  .profile {
+    flex-direction: row;
+  }
+
+  .content {
+    order: 1;
+    width: 66.666667%;
+    margin-right: 2rem;
+  }
+
+  .sidebar {
+    order: 2;
+    width: 33.333333%;
+  }
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.listMode {
+  margin-right: 0.5rem;
+}
+
+.results {
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  position: sticky;
+  top: 5rem;
+}

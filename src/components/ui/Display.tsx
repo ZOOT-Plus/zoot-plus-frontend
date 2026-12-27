@@ -87,7 +87,7 @@ export function Callout({
       {...props}
     >
       <Icon icon={icon} className={s.statusIcon} />
-      {title && <H4>{title}</H4>}
+      {title && <H5>{title}</H5>}
       {children}
     </div>
   )

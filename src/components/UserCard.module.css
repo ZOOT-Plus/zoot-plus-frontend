@@ -1,0 +1,106 @@
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background-color: #f9fafb;
+  }
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background-color: #dbeafe;
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.stats {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #6b7280;
+}
+
+.followButton {
+  --follow-bg: #2563eb;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 6rem;
+  height: 2rem;
+  padding-inline: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+  background-color: var(--follow-bg);
+  border-color: var(--follow-border, var(--follow-bg));
+  color: var(--ui-on-primary);
+
+  & > [data-label] {
+    width: 100%;
+  }
+
+  &:hover {
+    --follow-bg: #1d4ed8;
+  }
+
+  &[data-following] {
+    --follow-bg: #e2e8f0;
+    color: #334155;
+
+    &:hover {
+      --follow-bg: #cbd5e1;
+    }
+  }
+}
+
+:global(html:is([data-theme='dark'], [data-theme='high-contrast'])) {
+  .card:hover {
+    background-color: #1f2937;
+  }
+
+  .avatar {
+    background-color: #1e3a8a;
+  }
+
+  .avatar,
+  .stats,
+  .followButton[data-following] {
+    color: var(--ui-text);
+  }
+
+  .followButton {
+    --follow-bg: #3b82f6;
+
+    &:hover {
+      --follow-bg: #60a5fa;
+    }
+
+    &[data-following] {
+      --follow-bg: #334155;
+      --follow-border: #475569;
+
+      &:hover {
+        --follow-bg: #475569;
+        --follow-border: #64748b;
+      }
+    }
+  }
+}

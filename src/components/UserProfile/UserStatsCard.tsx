@@ -1,5 +1,4 @@
-﻿import { Card, H4 } from '@blueprintjs/core'
-
+import { Card, H4 } from 'components/ui/Display'
 import { useAtomValue } from 'jotai'
 import { MaaUserInfo } from 'zoot-plus-client'
 import { FC, useState } from 'react'
@@ -7,6 +6,7 @@ import { FC, useState } from 'react'
 import { useTranslation } from '../../i18n/i18n'
 import { authAtom } from '../../store/auth'
 import { FollowListDialog } from './FollowListDialog'
+import s from './UserProfile.module.css'
 
 interface UserStatsCardProps {
   user: MaaUserInfo
@@ -41,19 +41,11 @@ export const UserStatsCard: FC<UserStatsCardProps> = ({ user, operationCount }) 
 
   return (
     <>
-      <Card className="flex items-stretch mb-4 py-3 px-0">
-        {stats.map((stat, index) => (
-          <button
-            key={stat.id}
-            type="button"
-            disabled={!stat.onClick}
-            onClick={stat.onClick}
-            className={`flex-1 flex flex-col items-center justify-center bg-transparent border-0 ${
-              index > 0 ? 'border-l border-gray-200 dark:border-gray-700' : ''
-            } ${stat.onClick ? 'cursor-pointer' : 'cursor-default'}`}
-          >
-            <H4 className="mb-0">{stat.value}</H4>
-            <div className="text-xs text-gray-500">{stat.label}</div>
+      <Card className={s.stats}>
+        {stats.map((stat) => (
+          <button key={stat.id} type="button" disabled={!stat.onClick} onClick={stat.onClick} className={s.stat}>
+            <H4 className={s.statValue}>{stat.value}</H4>
+            <div className={s.statLabel}>{stat.label}</div>
           </button>
         ))}
       </Card>

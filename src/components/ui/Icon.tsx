@@ -28,7 +28,7 @@ export const Icon = forwardRef<HTMLSpanElement, IconProps>(
         className={clsx(s.icon, className)}
         style={color ? { ...style, color } : style}
       >
-        <Glyph size={size} fill={filled ? 'currentColor' : undefined} aria-hidden="true" />
+        <Glyph size={size} fill={filled ? 'currentColor' : 'none'} aria-hidden="true" />
       </span>
     )
   },

@@ -1,0 +1,50 @@
+.page {
+  max-width: 768px;
+  margin-inline: auto;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 2rem;
+}
+
+.brand {
+  font-size: 2rem;
+}
+
+@media (min-width: 768px) {
+  .brand {
+    font-size: 3.75rem;
+  }
+}
+
+.brand .slogan {
+  position: relative;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.lead {
+  margin-left: 3.2em;
+  margin-right: 0.2em;
+}
+
+.emphasis {
+  font-size: 1.2em;
+}
+
+.brand .underline {
+  height: 0.1em;
+  padding-right: 1em;
+  background-clip: content-box;
+}
+
+.changelog {
+  margin-top: 3rem;
+  padding: 1rem;
+}

@@ -1,6 +1,6 @@
-import { UserRound } from 'lucide-react'
-import { Button, Card, Classes, Tag } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Card, Tag } from 'components/ui/Display'
+import { ArrowLeftRight, Check, Plus, UserRound } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import { MaaUserInfo, MaaUserInfoRelationEnum } from 'zoot-plus-client'
@@ -11,6 +11,7 @@ import { resolveFollowButtonText } from '../../apis/follow'
 import { useTranslation } from '../../i18n/i18n'
 import { authAtom } from '../../store/auth'
 import { CardTitle } from '../CardTitle'
+import s from './UserProfile.module.css'
 
 interface UserProfileHeaderProps {
   user: MaaUserInfo
@@ -31,8 +32,8 @@ export const UserProfileHeader: FC<UserProfileHeaderProps> = ({ user, onFollowCh
   const followButtonText = resolveFollowButtonText(t.components.UserProfile, relation)
 
   return (
-    <Card className="flex flex-col mb-4 space-y-3">
-      <div className="flex items-center justify-between">
+    <Card className={s.header}>
+      <div className={s.identity}>
         <CardTitle icon={UserRound} large>
           {user.userName}
         </CardTitle>
@@ -47,7 +48,7 @@ export const UserProfileHeader: FC<UserProfileHeaderProps> = ({ user, onFollowCh
       {!isSelf && isLoggedIn && (
         <Button
           intent={following ? 'none' : 'primary'}
-          icon={isMutual ? 'swap-horizontal' : following ? 'tick' : 'plus'}
+          icon={isMutual ? ArrowLeftRight : following ? Check : Plus}
           loading={loading}
           onClick={toggleFollow}
           minimal={following}
@@ -57,9 +58,7 @@ export const UserProfileHeader: FC<UserProfileHeaderProps> = ({ user, onFollowCh
         </Button>
       )}
 
-      {!isLoggedIn && (
-        <div className={clsx(Classes.TEXT_MUTED, 'text-sm')}>{t.components.UserProfile.loginToFollow}</div>
-      )}
+      {!isLoggedIn && <div className={clsx('muted', s.loginHint)}>{t.components.UserProfile.loginToFollow}</div>}
     </Card>
   )
 }

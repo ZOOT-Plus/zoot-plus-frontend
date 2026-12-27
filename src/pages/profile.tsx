@@ -1,5 +1,5 @@
-﻿import { Button, ButtonGroup } from '@blueprintjs/core'
-
+import { Button, ButtonGroup } from 'components/ui/Button'
+import { FileText, Folder } from 'lucide-react'
 import { useAtom } from 'jotai'
 import { MaaUserInfoRelationEnum } from 'zoot-plus-client'
 import { ComponentType, useState } from 'react'
@@ -16,6 +16,7 @@ import { withSuspensable } from '../components/Suspensable'
 import { UserProfileHeader } from '../components/UserProfile/UserProfileHeader'
 import { UserStatsCard } from '../components/UserProfile/UserStatsCard'
 import { NotFoundError } from '../utils/error'
+import s from './profile.module.css'
 
 const _ProfilePage: ComponentType = () => {
   const t = useTranslation()
@@ -49,26 +50,22 @@ const _ProfilePage: ComponentType = () => {
   }
 
   return (
-    <div className="flex flex-col md:flex-row px-8 pb-16 mt-8 max-w-[96rem] mx-auto">
-      <div className="md:w-2/3 order-2 md:order-1 mr-0 md:mr-8">
-        <div className="mb-4 flex flex-wrap">
-          <ButtonGroup className="mr-2">
-            <Button icon="document" active={listMode === 'operation'} onClick={() => setListMode('operation')}>
+    <div className={s.profile}>
+      <div className={s.content}>
+        <div className={s.tabs}>
+          <ButtonGroup className={s.listMode}>
+            <Button icon={FileText} active={listMode === 'operation'} onClick={() => setListMode('operation')}>
               {t.pages.profile.tasks}
               {operationCount === -1 ? '' : ` (${operationCount})`}
             </Button>
-            <Button
-              icon="folder-close"
-              active={listMode === 'operationSet'}
-              onClick={() => setListMode('operationSet')}
-            >
+            <Button icon={Folder} active={listMode === 'operationSet'} onClick={() => setListMode('operationSet')}>
               {t.pages.profile.task_sets}
               {operationSetCount === -1 ? '' : ` (${operationSetCount})`}
             </Button>
           </ButtonGroup>
         </div>
 
-        <div className="tabular-nums">
+        <div className={s.results}>
           {listMode === 'operation' && (
             <OperationList
               limit={10}
@@ -82,8 +79,8 @@ const _ProfilePage: ComponentType = () => {
           )}
         </div>
       </div>
-      <div className="md:w-1/3 order-1 md:order-2">
-        <div className="sticky top-20">
+      <div className={s.sidebar}>
+        <div className={s.summary}>
           {userInfo && (
             <>
               <UserProfileHeader user={userInfo} onFollowChange={handleFollowChange} />

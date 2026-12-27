@@ -1,5 +1,5 @@
-import { Button, Card } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Card } from 'components/ui/Display'
 import { MaaUserInfo, MaaUserInfoRelationEnum } from 'zoot-plus-client'
 import { FC, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { useFollowToggle } from '../hooks/useFollowToggle'
 import { resolveFollowButtonText } from '../apis/follow'
 import { useTranslation } from '../i18n/i18n'
+import s from './UserCard.module.css'
 
 interface UserCardProps {
   user: MaaUserInfo
@@ -30,26 +31,15 @@ export const UserCard: FC<UserCardProps> = ({ user, showFollowButton = true }) =
 
   const isSelf = relation === MaaUserInfoRelationEnum.Self
   const followButtonText = resolveFollowButtonText(t.components.UserProfile, relation)
-  const followButtonClassName = [
-    'w-24 h-8 shrink-0 rounded !inline-flex !items-center !justify-center !px-3 !text-center !font-medium !shadow-none [&_.bp6-button-text]:w-full [&_.bp6-button-text]:text-center',
-    !following
-      ? '!border !border-blue-600 !bg-blue-600 !text-white hover:!border-blue-700 hover:!bg-blue-700 dark:!border-blue-500 dark:!bg-blue-500 dark:hover:!border-blue-400 dark:hover:!bg-blue-400'
-      : '!border !border-slate-200 !bg-slate-200 !text-slate-700 hover:!border-slate-300 hover:!bg-slate-300 dark:!border-slate-600 dark:!bg-slate-700 dark:!text-slate-100 dark:hover:!border-slate-500 dark:hover:!bg-slate-600',
-  ].join(' ')
 
   return (
-    <Card
-      onClick={() => navigate(`/profile/${user.id}`)}
-      className="flex items-center justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-    >
-      <div className="flex items-center space-x-3">
-        <div className="flex items-center justify-center h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 font-medium">
-          {user.userName?.[0]?.toUpperCase() ?? '?'}
-        </div>
+    <Card onClick={() => navigate(`/profile/${user.id}`)} className={s.card}>
+      <div className={s.identity}>
+        <div className={s.avatar}>{user.userName?.[0]?.toUpperCase() ?? '?'}</div>
 
         <div>
-          <div className="font-medium">{user.userName}</div>
-          <div className="text-sm text-gray-500">
+          <div className={s.name}>{user.userName}</div>
+          <div className={s.stats}>
             {user.followingCount ?? 0} {t.components.UserStats.following} · {fansCount} {t.components.UserStats.fans}
           </div>
         </div>
@@ -57,7 +47,8 @@ export const UserCard: FC<UserCardProps> = ({ user, showFollowButton = true }) =
 
       {showFollowButton && !isSelf && (
         <Button
-          className={followButtonClassName}
+          className={s.followButton}
+          data-following={following || undefined}
           intent="none"
           loading={loading}
           onClick={(e) => {
