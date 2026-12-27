@@ -2,7 +2,7 @@ import { Combobox } from '@base-ui/react/combobox'
 import { Dialog } from '@base-ui/react/dialog'
 import { Select } from '@base-ui/react/select'
 import { Check, ChevronDown, Star, X } from 'lucide-react'
-import { ReactNode, useState } from 'react'
+import { ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'i18n/i18n'
 import styles from './Training.module.css'
 
@@ -167,16 +167,27 @@ export function SidePanel({
   keepMounted?: boolean
 }) {
   const { common } = useTranslation()
+  // The source drawer temporarily hides the detail panel, so restore its last focused link on return.
+  const lastFocus = useRef<HTMLElement | null>(null)
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
-        if (!next) onClose()
+        if (!next) {
+          lastFocus.current = null
+          onClose()
+        }
       }}
     >
       <Dialog.Portal keepMounted={keepMounted}>
         <Dialog.Backdrop className={styles.backdrop} />
-        <Dialog.Popup className={styles.panel}>
+        <Dialog.Popup
+          className={styles.panel}
+          initialFocus={keepMounted ? () => lastFocus.current : undefined}
+          onFocusCapture={(event) => {
+            if (keepMounted) lastFocus.current = event.target
+          }}
+        >
           <header>
             <Dialog.Title>{title}</Dialog.Title>
             <Dialog.Close aria-label={common.close} className={styles.button}>
