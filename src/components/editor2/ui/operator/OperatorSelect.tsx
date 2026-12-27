@@ -6,7 +6,7 @@ import { Atom, PrimitiveAtom, atom, useAtomValue } from 'jotai'
 import { selectAtom } from 'jotai/utils'
 import { isEqual } from 'lodash-es'
 
-import { FC, ReactNode, memo, useMemo, useState } from 'react'
+import { FC, ReactNode, memo, useCallback, useMemo, useRef, useState } from 'react'
 import { languageAtom, useTranslation } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import {
@@ -44,12 +44,22 @@ interface OperatorSelectProps {
   /** operatorId 的优先级高于 value，如果 operatorId 存在，则会忽略 value */
   operatorId?: string
   value?: string
-  onSelect?: (value: string, info: { operatorId?: string }) => void
+  onSelect?: (value: string, info: { operatorId?: string; role?: string }) => void
+  focusAfterKeyboardSelect?: () => void
   children: ReactNode
 }
 
 export const OperatorSelect: FC<OperatorSelectProps> = memo(
-  ({ className, showCandidates, pickedOperatorsAtom, operatorId, value, onSelect, children }) => {
+  ({
+    className,
+    showCandidates,
+    pickedOperatorsAtom,
+    operatorId,
+    value,
+    onSelect,
+    focusAfterKeyboardSelect,
+    children,
+  }) => {
     const language = useAtomValue(languageAtom)
     const t = useTranslation()
     const [isOpen, setIsOpen] = useState(false)
@@ -63,6 +73,10 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
       isHeader?: boolean
       isGroup?: boolean
       operatorId?: string
+      role?: string
+      aliases?: string[]
+      name_en?: string
+      alt_name?: string
       name?: string
       value?: string
       picked?: boolean
@@ -70,49 +84,41 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
     const items: Item[] = useMemo(() => {
       if (!isOpen) return []
 
-      const isPicked = (info: OperatorInfo) => {
+      const operatorItem = (info: OperatorInfo, picked?: boolean): Item => {
         const identity = identityFromInfo(info)
-        return operatorIdentities.some((picked) => matchOperatorIdentity(picked, identity))
-      }
-
-      if (!showCandidates)
-        return OPERATORS.map((info) => ({
+        return {
           key: info.id,
           operatorId: info.id,
+          role: identity.role,
           name: getLocalizedOperatorName(info.name, language),
           value: info.name,
-          picked: isPicked(info),
-        }))
+          name_en: info.name_en,
+          alt_name: info.alt_name,
+          // 每个拼音和首字母独立匹配，避免排在别名末尾的缩写被 Fuse 降权。
+          aliases: info.alias.split(' '),
+          picked: picked ?? operatorIdentities.some((op) => matchOperatorIdentity(op, identity)),
+        }
+      }
 
-      const candidateOperators = operatorIdentities.map((identity) => {
-        const item: Item = {
+      if (!showCandidates) return OPERATORS.map((info) => operatorItem(info))
+
+      const candidateOperators = operatorIdentities.map<Item>((identity) => {
+        const info = findOperatorsByIdentity(identity)[0]
+        if (info) return operatorItem(info, true)
+        return {
           key: identity.name + identity.role,
           name: getLocalizedOperatorName(identity.name, language),
           value: identity.name,
+          role: identity.role,
           picked: true,
         }
-        const info = findOperatorsByIdentity(identity)[0]
-        if (info) {
-          return {
-            ...item,
-            key: info.id,
-            operatorId: info.id,
-          }
-        }
-        return item
       })
 
       const nonCandidateOperators = (
         candidateOperators.length
           ? OPERATORS.filter((info) => !candidateOperators.some((picked) => picked.operatorId === info.id))
           : OPERATORS
-      ).map((info) => ({
-        key: info.id,
-        operatorId: info.id,
-        name: getLocalizedOperatorName(info.name, language),
-        value: info.name,
-        picked: false,
-      }))
+      ).map((info) => operatorItem(info, false))
 
       const items: Item[] = [
         ...groupNames.map((name, index) => ({
@@ -134,7 +140,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
     const fuse = useMemo(
       () =>
         new Fuse(items, {
-          keys: ['name', 'alias', 'alt_name'],
+          keys: ['value', 'name_en', 'aliases', 'alt_name'],
           threshold: 0.3,
         }),
       [items],
@@ -142,10 +148,18 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
 
     const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery()
 
-    const filteredItems = useMemo(
-      () => (trimmedDebouncedQuery ? fuse.search(trimmedDebouncedQuery).map((el) => el.item) : items),
-      [items, fuse, trimmedDebouncedQuery],
+    const search = useCallback(
+      (text: string) => (text ? fuse.search(text).map((result) => result.item) : items),
+      [items, fuse],
     )
+    const results = useMemo(() => search(trimmedDebouncedQuery), [search, trimmedDebouncedQuery])
+    // resetOnQuery 需要稳定的过滤函数，否则每次渲染都会把键盘高亮重置到首项。
+    const filterItems = useCallback(() => results, [results])
+    const activeItem = useRef<Item | null>(null)
+    const keyboardSelect = useRef(false)
+    const selectItem = (item: Item) => {
+      if (item.value) onSelect?.(item.value, { operatorId: item.operatorId, role: item.role })
+    }
 
     return (
       <Select<Item>
@@ -178,6 +192,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
                     />
                   )}
                   {item.name}
+                  {item.role && ` (${t.models.operator.role[item.role] || item.role})`}
                 </div>
               }
               onClick={handleClick}
@@ -191,8 +206,11 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
             />
           )
         }
-        itemListPredicate={() => filteredItems}
-        createNewItemFromQuery={(query) => createArbitraryOperator(query)}
+        itemListPredicate={filterItems}
+        onActiveItemChange={(item) => {
+          activeItem.current = item
+        }}
+        createNewItemFromQuery={(query) => ({ key: '', value: query.trim() })}
         createNewItemRenderer={(query, active, handleClick) => (
           <MenuItem
             key="create-new-item"
@@ -206,18 +224,51 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
           />
         )}
         inputProps={{
-          placeholder: t.components.editor2.OperatorSelect.search_operator,
+          className: 'w-72 max-w-[85vw]',
+          placeholder: pickedOperatorsAtom
+            ? t.components.editor2.OperatorSelect.add_operator
+            : t.components.editor2.OperatorSelect.search_operator,
+          onKeyDown: (e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            if (e.repeat) {
+              e.stopPropagation()
+              return
+            }
+            // Blueprint 在 keyup 选择高亮项，先应用尚未完成防抖的搜索。
+            updateQuery.flush()
+            const text = query.trim()
+            if (!pickedOperatorsAtom || !text) return
+            // 编队时连续添加，鼠标点选和动作目标仍按原方式关闭。
+            const pending = text !== trimmedDebouncedQuery
+            const matches = pending ? search(text) : results
+            if (!matches.length) return
+            const item = pending ? matches.find((item) => !item.picked) : activeItem.current
+            if (!item && matches.some((match) => !match.picked)) return
+            e.preventDefault()
+            e.stopPropagation()
+            // 全部已添加时不能把拼音当成自定义干员。
+            if (item) {
+              selectItem(item)
+              updateQuery('', true)
+            }
+          },
         }}
+        resetOnQuery
+        resetOnClose
         resetOnSelect={true}
         popoverProps={{
-          placement: 'right-start',
+          placement: 'bottom-start',
           onOpening: () => setIsOpen(true),
+          onClosing: () => {
+            // Blueprint 先在下一帧恢复按钮焦点，之后才可聚焦下一个输入框。
+            if (keyboardSelect.current && focusAfterKeyboardSelect) requestAnimationFrame(focusAfterKeyboardSelect)
+            keyboardSelect.current = false
+          },
           onClosed: () => setIsOpen(false),
         }}
-        onItemSelect={(item) => {
-          if (item.value) {
-            onSelect?.(item.value, { operatorId: item.operatorId })
-          }
+        onItemSelect={(item, event) => {
+          keyboardSelect.current = !!item.value && event?.type === 'keyup'
+          selectItem(item)
         }}
       >
         {children}
@@ -226,16 +277,3 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
   },
 )
 OperatorSelect.displayName = 'OperatorSelect'
-
-const createArbitraryOperator = (name: string) => ({
-  id: '',
-  name,
-  name_en: '',
-  alias: '',
-  alt_name: '',
-  subProf: '',
-  prof: '',
-  rarity: 0,
-  key: '',
-  value: name,
-})

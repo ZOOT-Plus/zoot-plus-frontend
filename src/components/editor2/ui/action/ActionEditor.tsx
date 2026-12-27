@@ -1,4 +1,4 @@
-import { Button, Icon } from '@blueprintjs/core'
+import { Button } from '@blueprintjs/core'
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
@@ -7,10 +7,13 @@ import { selectAtom } from 'jotai/utils'
 import { FC, useRef } from 'react'
 
 import { useTranslation } from '../../../../i18n/i18n'
+import { CopilotDocV1 } from '../../../../models/copilot.schema'
+import { findActionType } from '../../../../models/types'
 import { Sortable } from '../../../dnd'
 import { editorAtoms } from '../../core/editor-state'
-import { useActionDragEnd } from '../../core/models/action'
+import { useActionDragEnd, useAddAction } from '../../core/models/action'
 import { AtomRenderer } from '../AtomRenderer'
+import { OperatorSelect } from '../operator/OperatorSelect'
 import { ActionItem } from './ActionItem'
 import { CreateActionMenu, CreateActionMenuRef } from './CreateActionMenu'
 
@@ -41,6 +44,12 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
   const createActionMenuRef = useRef<CreateActionMenuRef>(null)
 
   const handleDragEnd = useActionDragEnd()
+  const addAction = useAddAction()
+  const listRef = useRef<HTMLUListElement>(null)
+  const deployButton = useRef<HTMLButtonElement>(null)
+  const focusDeployment = () => {
+    listRef.current?.lastElementChild?.querySelector<HTMLInputElement>('input[data-coordinate="x"]')?.focus()
+  }
 
   return (
     <div
@@ -52,14 +61,22 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
       </h3>
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext items={actionIds}>
-          <ul className="flex flex-col">
-            {actionAtoms.map((actionAtom) => (
+          <ul className="flex flex-col" ref={listRef}>
+            {actionAtoms.map((actionAtom, index) => (
               <AtomRenderer
                 key={actionAtom.toString()}
                 atom={actionAtom}
                 render={(action) => (
                   <Sortable id={action.id} key={action.id}>
-                    {(attrs) => <ActionItem actionAtom={actionAtom} {...attrs} />}
+                    {(attrs) => (
+                      <ActionItem
+                        actionAtom={actionAtom}
+                        onNextDeploy={
+                          index === actionAtoms.length - 1 ? () => deployButton.current?.click() : undefined
+                        }
+                        {...attrs}
+                      />
+                    )}
                   </Sortable>
                 )}
               />
@@ -67,18 +84,43 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
           </ul>
         </SortableContext>
       </DndContext>
-      <Button
-        minimal
-        outlined
-        icon={<Icon icon="plus" size={24} />}
-        intent="primary"
-        className="relative mt-6 w-full h-16 !text-lg"
-        onClick={(e) => {
-          createActionMenuRef.current?.open(e.clientX, e.clientY)
-        }}
-      >
-        {t.components.editor2.ActionEditor.add_action}
-      </Button>
+      <div className="mt-6 flex flex-wrap gap-2">
+        {[CopilotDocV1.Type.Deploy, CopilotDocV1.Type.Skill, CopilotDocV1.Type.Retreat].map((type) => {
+          const info = findActionType(type)
+          return (
+            <OperatorSelect
+              key={type}
+              showCandidates
+              className="grow [&>.bp6-popover-target]:w-full"
+              onSelect={(name, { role }) => addAction(type, { name, role })}
+              focusAfterKeyboardSelect={type === CopilotDocV1.Type.Deploy ? focusDeployment : undefined}
+            >
+              <Button
+                ref={type === CopilotDocV1.Type.Deploy ? deployButton : undefined}
+                outlined
+                fill
+                className="h-11"
+                aria-label={info.title()}
+                icon={info.icon}
+              >
+                {info.shortTitle()}
+              </Button>
+            </OperatorSelect>
+          )
+        })}
+        <Button
+          outlined
+          icon="plus"
+          intent="primary"
+          className="grow h-11"
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect()
+            createActionMenuRef.current?.open(e.detail ? e.clientX : rect.left, e.detail ? e.clientY : rect.bottom)
+          }}
+        >
+          {t.components.editor2.ActionEditor.add_action}
+        </Button>
+      </div>
       <CreateActionMenu
         ref={createActionMenuRef}
         renderTarget={({ ref, locatorRef, onClick }) => (

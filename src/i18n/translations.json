@@ -838,6 +838,14 @@
         }
       },
       "ActionItem": {
+        "direction_keys": {
+          "cn": "输入坐标时，按 W / A / S / D 选择上 / 左 / 下 / 右，按 X 取消朝向",
+          "en": "While entering coordinates, press W / A / S / D for up / left / down / right, or X for no direction"
+        },
+        "next_deploy": {
+          "cn": "↵ 继续部署",
+          "en": "↵ Deploy next"
+        },
         "unnamed_group": {
           "cn": "(未命名干员组)",
           "en": "(Unnamed Group)"
@@ -1096,9 +1104,13 @@
         }
       },
       "OperatorSelect": {
+        "add_operator": {
+          "cn": "干员名、拼音或首字母 · 回车连加",
+          "en": "Name or pinyin · Enter to keep adding"
+        },
         "search_operator": {
-          "cn": "搜索干员",
-          "en": "Search Operator"
+          "cn": "干员名、拼音或首字母",
+          "en": "Name, pinyin or initials"
         },
         "use_custom_name": {
           "cn": "使用自定义名称 \"{{name}}\"",

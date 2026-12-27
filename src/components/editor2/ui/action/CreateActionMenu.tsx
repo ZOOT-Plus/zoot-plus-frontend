@@ -9,15 +9,14 @@ import {
   Tooltip,
   mergeRefs,
 } from '@blueprintjs/core'
-import { PrimitiveAtom, useSetAtom } from 'jotai'
+import { PrimitiveAtom } from 'jotai'
 import { clamp } from 'lodash-es'
 import { ReactNode, Ref, forwardRef, useImperativeHandle, useRef, useState } from 'react'
 
-import { useTranslation } from '../../../../i18n/i18n'
 import { ACTION_TYPES_BY_GROUP } from '../../../../models/types'
 import { joinJSX } from '../../../../utils/react'
-import { EditorAction, editorAtoms, useEdit } from '../../core/editor-state'
-import { createAction } from '../../core/models/action'
+import { EditorAction } from '../../core/editor-state'
+import { useAddAction } from '../../core/models/action'
 
 interface CreateActionMenuProps {
   actionAtom?: PrimitiveAtom<EditorAction>
@@ -33,13 +32,11 @@ export interface CreateActionMenuRef {
 
 export const CreateActionMenu = forwardRef<CreateActionMenuRef, CreateActionMenuProps>(
   ({ actionAtom, renderTarget, children }, ref) => {
-    const edit = useEdit()
-    const dispatchActions = useSetAtom(editorAtoms.actionAtoms)
+    const addAction = useAddAction(actionAtom)
     const containerRef = useRef<HTMLElement>(null)
     const locatorRef = useRef<HTMLElement>(null)
     const popoverRef = useRef<PopoverNextRef>(null)
     const [isOpen, setIsOpen] = useState(false)
-    const t = useTranslation()
 
     useImperativeHandle(
       ref,
@@ -91,19 +88,7 @@ export const CreateActionMenu = forwardRef<CreateActionMenuRef, CreateActionMenu
                         <Icon className="!text-gray-300 dark:!text-gray-500" icon="info-sign" />
                       </Tooltip>
                     }
-                    onClick={() => {
-                      edit(() => {
-                        dispatchActions({
-                          type: 'insert',
-                          value: createAction({ type: value }),
-                          before: actionAtom,
-                        })
-                        return {
-                          action: 'add-action',
-                          desc: t.components.editor2.CreateActionMenu.add_action,
-                        }
-                      })
-                    }}
+                    onClick={() => addAction(value)}
                   />
                 )),
               ),

@@ -37,6 +37,25 @@ it('disables only members already in the target group in the add menu', async ()
   expect(store.get(editorAtoms.operators)).toHaveLength(1)
 })
 
+it('adds multiple operators by pinyin without leaving search or creating an alias for a duplicate', async () => {
+  const store = renderGroup([])
+  fireEvent.click(screen.getByText(labels.add_operator))
+  const input = await screen.findByPlaceholderText(i18n.components.editor2.OperatorSelect.add_operator)
+  const enter = (value: string, isComposing = false) => {
+    fireEvent.change(input, { target: { value } })
+    fireEvent.keyDown(input, { key: 'Enter', isComposing })
+    fireEvent.keyUp(input, { key: 'Enter' })
+  }
+  enter('tjn', true)
+  expect(store.get(editorAtoms.groups)[0].opers).toHaveLength(0)
+  enter('NENGTIANSHI')
+  expect(screen.getByPlaceholderText(i18n.components.editor2.OperatorSelect.add_operator)).toBe(input)
+  expect((input as HTMLInputElement).value).toBe('')
+  enter('tjn')
+  enter('tjn')
+  expect(store.get(editorAtoms.groups)[0].opers.map((op) => op.name)).toEqual(['能天使', '桃金娘'])
+})
+
 it('overwrites only the same-name favorite chosen in the group menu', async () => {
   const store = renderGroup(['阿米娅'])
   fireEvent.click(screen.getByRole('button', { name: labels.group_actions }))
