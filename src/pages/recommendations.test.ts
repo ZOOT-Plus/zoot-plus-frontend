@@ -340,6 +340,7 @@ describe('recommendation filters', () => {
     await waitFor(() => expect(document.activeElement).toBe(input))
     fireEvent.input(input, { inputType: 'insertText', target: { value: ' 1-7 supply ' } })
     await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(2))
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['1-7 Supply', '1-7 Supply'])
     fireEvent.input(input, { inputType: 'insertText', target: { value: ' MAIN_01-07-HARD ' } })
     await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1))
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: undefined }))

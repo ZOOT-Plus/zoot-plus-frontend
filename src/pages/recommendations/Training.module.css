@@ -257,10 +257,6 @@
   cursor: pointer;
   overflow-wrap: anywhere;
   border-radius: 0.4rem;
-  & small {
-    display: block;
-    color: var(--ui-muted);
-  }
   &[data-highlighted] {
     background: var(--ui-tint);
   }

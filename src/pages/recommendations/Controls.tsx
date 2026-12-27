@@ -90,11 +90,13 @@ export function CatalogSearch({
               {!matches.length && <p>{t.no_matches}</p>}
               <Combobox.List className={styles.list}>
                 {visible.map((item) => (
-                  <Combobox.Item className={styles.option} key={item.id} value={item.id}>
-                    <span>
-                      {item.name || item.id}
-                      {item.name && item.name !== item.id && <small>{item.id}</small>}
-                    </span>
+                  <Combobox.Item
+                    className={styles.option}
+                    key={item.id}
+                    value={item.id}
+                    aria-label={item.name && item.name !== item.id ? item.name + ' ' + item.id : undefined}
+                  >
+                    <span>{item.name || item.id}</span>
                     <Combobox.ItemIndicator>
                       <Check />
                     </Combobox.ItemIndicator>
