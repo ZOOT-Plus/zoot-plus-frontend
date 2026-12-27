@@ -1,5 +1,9 @@
-import { FormGroup, FormGroupProps, Icon, Tag, PopoverInteractionKind, Tooltip, TooltipProps } from '@blueprintjs/core'
-
+import s from './FormField.module.css'
+import { FormGroup, FormGroupProps } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { Tag } from 'components/ui/Display'
+import { Tooltip, TooltipProps } from 'components/ui/Popover'
+import { CircleHelp } from 'lucide-react'
 import { ReactNode } from 'react'
 import { Control, Controller, ControllerProps, FieldError, FieldValues, Path } from 'react-hook-form'
 import { WithChildren } from 'types'
@@ -40,15 +44,13 @@ export const FormField = <T extends FieldValues, P extends Path<T>>({
           {label}
           {description && (
             <Tooltip
-              className="!inline-block !mt-0"
-              interactionKind={PopoverInteractionKind.HOVER}
-              content={typeof description === 'string' ? <div className="max-w-sm">{description}</div> : description}
+              content={typeof description === 'string' ? <div className={s.help}>{description}</div> : description}
             >
-              <Icon className="ml-1 text-slate-600" icon="help" />
+              <Icon className={s.annotation} icon={CircleHelp} />
             </Tooltip>
           )}
           {error && (
-            <Tag minimal intent="danger" className="float-right">
+            <Tag minimal intent="danger" className={s.error}>
               {formatError(error)}
             </Tag>
           )}
@@ -91,20 +93,18 @@ export const FormField2 = <T extends FieldValues>({
     <FormGroup
       className={className}
       label={
-        <div className="inline-block w-full">
+        <div className={s.label}>
           <span>{label}</span>
           {description && (
             <Tooltip
-              className="!inline-block !mt-0"
-              interactionKind={PopoverInteractionKind.HOVER}
-              content={typeof description === 'string' ? <div className="max-w-sm">{description}</div> : description}
+              content={typeof description === 'string' ? <div className={s.help}>{description}</div> : description}
             >
-              <Icon className="ml-1 text-slate-600" icon="help" />
+              <Icon className={s.annotation} icon={CircleHelp} />
             </Tooltip>
           )}
-          {asterisk && <span className="ml-1 text-slate-600">*</span>}
+          {asterisk && <span className={s.annotation}>*</span>}
           {error && (
-            <Tag minimal intent="danger" className="float-right">
+            <Tag minimal intent="danger" className={s.error}>
               {formatError(error)}
             </Tag>
           )}

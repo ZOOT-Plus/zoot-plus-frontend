@@ -1,18 +1,12 @@
-import {
-  Alert,
-  Button,
-  Dialog,
-  H4,
-  Icon,
-  Menu,
-  MenuDivider,
-  MenuItem,
-  PopoverNext,
-  Tab,
-  TabId,
-  Tabs,
-} from '@blueprintjs/core'
-
+import s from './account/Account.module.css'
+import { Alert, Dialog } from 'components/ui/Dialog'
+import { Button } from 'components/ui/Button'
+import { H4 } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
+import { Tab, TabList, TabPanel, Tabs } from 'components/ui/Tabs'
+import { ChevronDown, LogOut, Pencil, TriangleAlert, User as UserIcon, UserPlus, UserRound } from 'lucide-react'
 import { useAtom } from 'jotai'
 import { ComponentType, FC, useState } from 'react'
 
@@ -47,7 +41,7 @@ const AccountMenu: FC = () => {
         isOpen={logoutDialogOpen}
         cancelButtonText={t.components.AccountManager.cancel}
         confirmButtonText={t.components.AccountManager.logout}
-        icon="log-out"
+        icon={LogOut}
         intent="danger"
         canOutsideClickCancel
         onCancel={() => setLogoutDialogOpen(false)}
@@ -61,17 +55,17 @@ const AccountMenu: FC = () => {
 
       <Menu>
         {!authState.activated && (
-          <MenuItem disabled icon="warning-sign" text={t.components.AccountManager.account_not_activated} />
+          <MenuItem disabled icon={TriangleAlert} text={t.components.AccountManager.account_not_activated} />
         )}
 
         <MenuItem
-          icon="person"
+          icon={UserIcon}
           text={(isSM ? authState.username + ' - ' : '') + t.components.AccountManager.profile}
           href={`/profile/${authState.userId}`}
         />
         <MenuItem
           shouldDismissPopover={false}
-          icon="edit"
+          icon={Pencil}
           text={t.components.AccountManager.edit_info}
           onClick={() => setEditDialogOpen(true)}
         />
@@ -80,7 +74,7 @@ const AccountMenu: FC = () => {
         <MenuItem
           shouldDismissPopover={false}
           intent="danger"
-          icon="log-out"
+          icon={LogOut}
           text={t.components.AccountManager.logout}
           onClick={() => setLogoutDialogOpen(true)}
         />
@@ -94,43 +88,33 @@ export const AccountAuthDialog: ComponentType<{
   onClose?: () => void
 }> = withGlobalErrorBoundary(({ open, onClose }) => {
   const t = useTranslation()
-  const [activeTab, setActiveTab] = useState<TabId>('login')
+  const [activeTab, setActiveTab] = useState('login')
 
   return (
-    <Dialog title={t.components.AccountManager.account} icon="user" isOpen={open} onClose={onClose}>
-      <div className="flex flex-col p-4 pt-2">
+    <Dialog title={t.components.AccountManager.account} icon={UserRound} isOpen={open} onClose={onClose}>
+      <div className={s.auth}>
         <GlobalErrorBoundary>
-          <Tabs
-            // renderActiveTabPanelOnly: avoid autocomplete on inactive panel
-            renderActiveTabPanelOnly={true}
-            id="account-auto-tabs"
-            onChange={(tab) => {
-              setActiveTab(tab)
-            }}
-            selectedTabId={activeTab}
-          >
-            <Tab
-              id="login"
-              title={
+          <Tabs id="account-auto-tabs" onValueChange={setActiveTab} value={activeTab}>
+            <TabList>
+              <Tab value="login">
                 <div>
-                  <Icon icon="person" />
-                  <span className="ml-1">{t.components.AccountManager.login}</span>
+                  <Icon icon={UserIcon} />
+                  <span className={s.tabText}>{t.components.AccountManager.login}</span>
                 </div>
-              }
-              panel={
-                <LoginPanel onNavigateRegisterPanel={() => setActiveTab('register')} onComplete={() => onClose?.()} />
-              }
-            />
-            <Tab
-              id="register"
-              title={
+              </Tab>
+              <Tab value="register">
                 <div>
-                  <Icon icon="new-person" />
-                  <span className="ml-1">{t.components.AccountManager.register}</span>
+                  <Icon icon={UserPlus} />
+                  <span className={s.tabText}>{t.components.AccountManager.register}</span>
                 </div>
-              }
-              panel={<RegisterPanel onComplete={() => setActiveTab('login')} />}
-            />
+              </Tab>
+            </TabList>
+            <TabPanel value="login">
+              <LoginPanel onNavigateRegisterPanel={() => setActiveTab('register')} onComplete={() => onClose?.()} />
+            </TabPanel>
+            <TabPanel value="register">
+              <RegisterPanel onComplete={() => setActiveTab('login')} />
+            </TabPanel>
           </Tabs>
         </GlobalErrorBoundary>
       </div>
@@ -148,19 +132,18 @@ export const AccountManager: ComponentType = withGlobalErrorBoundary(() => {
     <>
       <AccountAuthDialog open={open} onClose={() => setOpen(false)} />
       {authState.token ? (
-        // BUTTOM_RIGHT设置防止弹出框撑大body超过100vw
-        <PopoverNext content={<AccountMenu />} placement="bottom-end">
+        <Popover content={<AccountMenu />} placement="bottom-end">
           <Button
-            icon="user"
+            icon={UserRound}
             aria-label={authState.username}
-            text={!shrinked && <span className="block max-w-32 truncate">{authState.username}</span>}
-            rightIcon="caret-down"
+            text={!shrinked && <span className={s.username}>{authState.username}</span>}
+            rightIcon={ChevronDown}
           />
-        </PopoverNext>
+        </Popover>
       ) : (
         <Button
-          className="ml-auto"
-          icon="user"
+          className={s.trigger}
+          icon={UserRound}
           aria-label={t.components.AccountManager.login_register}
           onClick={() => setOpen(true)}
         >

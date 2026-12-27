@@ -1,0 +1,14 @@
+.label {
+  display: inline-block;
+  width: 100%;
+}
+.help {
+  max-width: 24rem;
+}
+.annotation {
+  margin-left: 0.25rem;
+  color: var(--ui-muted);
+}
+.error {
+  float: right;
+}

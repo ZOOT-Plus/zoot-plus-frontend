@@ -1,5 +1,5 @@
-import { Button } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Triangle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export const BackToTop = () => {
@@ -30,7 +30,7 @@ export const BackToTop = () => {
             bottom: 20,
             right: 20,
           }}
-          icon="symbol-triangle-up"
+          icon={Triangle}
         />
       )}
     </div>

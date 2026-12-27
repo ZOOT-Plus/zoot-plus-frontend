@@ -1,10 +1,7 @@
-import '@blueprintjs/core/lib/css/blueprint.css'
-import './styles/blueprint-icons.css'
-import '@blueprintjs/select/lib/css/blueprint-select.css'
+import './styles/theme.css'
 import { Icons, type IconName, type IconPaths } from '@blueprintjs/icons'
 import * as Sentry from '@sentry/react'
 
-import 'normalize.css'
 import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
 import { initAnalytics } from 'utils/analytics'

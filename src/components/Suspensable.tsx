@@ -1,4 +1,7 @@
-import { Button, NonIdealState, Spinner } from '@blueprintjs/core'
+import s from './Suspensable.module.css'
+import { Button } from 'components/ui/Button'
+import { NonIdealState, Spinner } from 'components/ui/Display'
+import { CircleAlert, RefreshCw } from 'lucide-react'
 import { ErrorBoundary } from '@sentry/react'
 
 import { ComponentType, Suspense, useEffect, useRef } from 'react'
@@ -50,15 +53,15 @@ export const Suspensable: FCC<SuspensableProps> = ({
 
         return (
           <NonIdealState
-            icon="issue"
+            icon={CircleAlert}
             title={t.components.Suspensable.loadFailed}
             description={fetcher ? t.components.Suspensable.dataLoadFailedRetry : formatError(error)}
-            className="py-8"
+            className={s.state}
             action={
               fetcher && (
                 <Button
                   intent="primary"
-                  icon="refresh"
+                  icon={RefreshCw}
                   onClick={() => {
                     _resetError()
                     resetError.current = undefined
@@ -73,7 +76,7 @@ export const Suspensable: FCC<SuspensableProps> = ({
         )
       }}
     >
-      <Suspense fallback={<NonIdealState icon={<Spinner />} title={pendingTitle} className="py-8" />}>
+      <Suspense fallback={<NonIdealState icon={<Spinner />} title={pendingTitle} className={s.state} />}>
         {children}
       </Suspense>
     </ErrorBoundary>

@@ -1,5 +1,9 @@
-import { Drawer, Menu, MenuDivider, MenuItem } from '@blueprintjs/core'
-
+import s from './NavAside.module.css'
+import links from '../../links.module.css'
+import clsx from 'clsx'
+import { Drawer } from 'components/ui/Dialog'
+import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
+import { FolderPlus, Info } from 'lucide-react'
 import { useLinks } from 'hooks/useLinks'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useState } from 'react'
@@ -31,21 +35,20 @@ export const NavAside = () => {
         onClose={() => toggleNav()}
         position="left"
         size="100%"
-        portalClassName="z-10"
-        backdropClassName="bg-transparent"
-        className="bg-transparent backdrop-blur-lg overflow-y-auto mt-14 p-2"
+        portalClassName={s.portal}
+        backdropClassName={s.backdrop}
+        className={s.drawer}
       >
-        <Menu className="p-0 space-y-2 bg-transparent font-bold">
+        <Menu className={s.menu}>
           {NAV_LINKS.map((link) => (
-            <NavLink key={link.to} to={link.to} className="block !no-underline">
+            <NavLink key={link.to} to={link.to} className={s.link}>
               {({ isActive }) => (
                 <MenuItem
                   key={link.to}
                   icon={link.icon}
                   active={isActive}
                   text={link.label}
-                  className="p-2 rounded-md"
-                  tagName="div"
+                  className={s.item}
                   onClick={() => toggleNav()}
                 />
               )}
@@ -53,9 +56,9 @@ export const NavAside = () => {
           ))}
           <MenuDivider />
           <MenuItem
-            icon="folder-new"
+            icon={FolderPlus}
             text={t.components.drawer.NavAside.create_job_set}
-            className="p-2 rounded-md"
+            className={s.item}
             onClick={() => {
               setShowOperationSetDialog(true)
               toggleNav()
@@ -64,51 +67,41 @@ export const NavAside = () => {
           <AnnPanel
             trigger={({ handleClick }) => (
               <MenuItem
-                icon="info-sign"
+                icon={Info}
                 text={t.components.drawer.NavAside.announcement}
-                className="p-2 rounded-md"
+                className={s.item}
                 onClick={handleClick}
               />
             )}
           />
           <MenuDivider />
         </Menu>
-        <div className="flex flex-wrap leading-relaxed mt-2 p-2 section-social-links">
+        <div className={clsx(links.group, s.section)}>
           {SOCIAL_LINKS.map((link) => (
-            <a
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center text-zinc-600 dark:text-slate-100 no-underline"
-            >
+            <a href={link.href} target="_blank" rel="noopener noreferrer">
               {link.icon}
               <span>{link.label}</span>
             </a>
           )).reduce((prev, curr) => (
             <>
               {prev}
-              <div className="mx-2 opacity-50">·</div>
+              <div className={links.separator}>·</div>
               {curr}
             </>
           ))}
         </div>
-        <div className="mt-2 p-2">
-          <div className="text-sm font-medium text-zinc-600 dark:text-slate-100 mb-2">{t.links.friendly_links}</div>
-          <div className="flex flex-wrap leading-relaxed mb-2 section-social-links">
+        <div className={s.section}>
+          <div className={links.title}>{t.links.friendly_links}</div>
+          <div className={clsx(links.group, s.friends)}>
             {FRIENDLY_LINKS.map((link) => (
-              <a
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center text-zinc-600 dark:text-slate-100 no-underline"
-              >
+              <a href={link.href} target="_blank" rel="noopener noreferrer">
                 {link.icon}
                 <span>{link.label}</span>
               </a>
             )).reduce((prev, curr) => (
               <>
                 {prev}
-                <div className="mx-2 opacity-50">·</div>
+                <div className={links.separator}>·</div>
                 {curr}
               </>
             ))}

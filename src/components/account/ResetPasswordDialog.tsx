@@ -1,5 +1,9 @@
-import { Button, Callout, Dialog, InputGroup } from '@blueprintjs/core'
-
+import s from './Account.module.css'
+import { Button } from 'components/ui/Button'
+import { Callout } from 'components/ui/Display'
+import { Dialog } from 'components/ui/Dialog'
+import { InputGroup } from 'components/ui/Forms'
+import { CircleAlert, KeyRound, Mail, RefreshCw, Save } from 'lucide-react'
 import { resetPassword, sendResetPasswordEmail } from 'apis/auth'
 import { FC, useState } from 'react'
 import { FieldErrors, useForm } from 'react-hook-form'
@@ -60,15 +64,15 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
     <Dialog
       usePortal={false}
       title={t.components.account.ResetPasswordDialog.reset_password}
-      icon="key"
+      icon={KeyRound}
       isOpen={isOpen}
       onClose={onClose}
     >
-      <div className="p-4 pt-2">
+      <div className={s.body}>
         <GlobalErrorBoundary>
           <form>
             {globalError && (
-              <Callout intent="danger" icon="error" title={t.components.account.ResetPasswordDialog.error}>
+              <Callout intent="danger" icon={CircleAlert} title={t.components.account.ResetPasswordDialog.error}>
                 {globalError}
               </Callout>
             )}
@@ -104,13 +108,13 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
 
             <AuthFormPasswordField field="password" control={control} error={errors.password} />
 
-            <div className="mt-6 flex justify-end">
+            <div className={s.actions}>
               <Button
                 disabled={!isDirty || isSubmitting}
                 intent="primary"
                 loading={isSubmitting}
                 type="submit"
-                icon="floppy-disk"
+                icon={Save}
                 onClick={(e) => {
                   // manually clear the `global` error or else the submission will be blocked
                   clearErrors()
@@ -156,7 +160,7 @@ const RequestTokenButton = ({ email, disabled }: { email: string; disabled: bool
     <Button
       small
       minimal
-      icon={sent ? 'refresh' : 'envelope'}
+      icon={sent ? RefreshCw : Mail}
       disabled={disabled || !email}
       onClick={handleClick}
       loading={networkState.loading}

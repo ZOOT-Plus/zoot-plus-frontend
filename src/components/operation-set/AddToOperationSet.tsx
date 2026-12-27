@@ -1,4 +1,4 @@
-import { Button, ButtonProps, Callout, Checkbox, Dialog, NonIdealState, Tag, ToastProps } from '@blueprintjs/core'
+import { Button, ButtonProps, Callout, Checkbox, Dialog, NonIdealState, Tag } from '@blueprintjs/core'
 
 import { addToOperationSet, removeFromOperationSet, useOperationSets } from 'apis/operation-set'
 import clsx from 'clsx'
@@ -7,7 +7,7 @@ import { compact, isEqual } from 'lodash-es'
 import { FC, memo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
-import { AppToaster } from 'components/Toaster'
+import { AppToaster, type ToastProps } from 'components/Toaster'
 import { OperationSetEditorDialog } from 'components/operation-set/OperationSetEditor'
 import { formatError } from 'utils/error'
 import { useNetworkState } from 'utils/useNetworkState'

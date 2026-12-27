@@ -1,0 +1,42 @@
+.body,
+.auth {
+  padding: 0.5rem 1rem 1rem;
+}
+.auth {
+  display: flex;
+  flex-direction: column;
+}
+.tabText {
+  margin-left: 0.25rem;
+}
+.username {
+  display: block;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions,
+.login {
+  margin-top: 1.5rem;
+  display: flex;
+}
+.actions {
+  justify-content: flex-end;
+}
+.login {
+  align-items: center;
+}
+.hint {
+  color: var(--ui-muted);
+}
+.submit {
+  align-self: stretch;
+}
+.login .submit,
+.trigger {
+  margin-left: auto;
+}
+.reset {
+  margin-right: 0.5rem;
+}

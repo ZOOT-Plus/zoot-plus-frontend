@@ -1,5 +1,10 @@
-import { Button, Callout, Dialog, Icon, Tab, TabId, Tabs } from '@blueprintjs/core'
-
+import s from './Account.module.css'
+import { Button } from 'components/ui/Button'
+import { Callout } from 'components/ui/Display'
+import { Dialog } from 'components/ui/Dialog'
+import { Icon } from 'components/ui/Icon'
+import { Tab, TabList, TabPanel, Tabs } from 'components/ui/Tabs'
+import { CircleAlert, KeyRound, Save, SquarePen, UserRound } from 'lucide-react'
 import { updatePassword, updateUserInfo } from 'apis/auth'
 import { useAtom } from 'jotai'
 import { FC, useEffect, useState } from 'react'
@@ -21,41 +26,38 @@ interface EditDialogProps {
 
 export const EditDialog: FC<EditDialogProps> = ({ isOpen, onClose }) => {
   const t = useTranslation()
-  const [activeTab, setActiveTab] = useState<TabId>('info')
+  const [activeTab, setActiveTab] = useState('info')
 
   return (
-    <Dialog title={t.components.account.EditDialog.edit_account_info} icon="user" isOpen={isOpen} onClose={onClose}>
-      <div className="p-4 pt-2">
+    <Dialog
+      title={t.components.account.EditDialog.edit_account_info}
+      icon={UserRound}
+      isOpen={isOpen}
+      onClose={onClose}
+    >
+      <div className={s.body}>
         <GlobalErrorBoundary>
-          <Tabs
-            // renderActiveTabPanelOnly: avoid autocomplete on inactive panel
-            renderActiveTabPanelOnly={true}
-            id="account-edit-tabs"
-            onChange={(tab) => {
-              setActiveTab(tab)
-            }}
-            selectedTabId={activeTab}
-          >
-            <Tab
-              id="info"
-              title={
+          <Tabs id="account-edit-tabs" onValueChange={setActiveTab} value={activeTab}>
+            <TabList>
+              <Tab value="info">
                 <div>
-                  <Icon icon="manually-entered-data" />
-                  <span className="ml-1">{t.components.account.EditDialog.account_info}</span>
+                  <Icon icon={SquarePen} />
+                  <span className={s.tabText}>{t.components.account.EditDialog.account_info}</span>
                 </div>
-              }
-              panel={<InfoPanel onClose={onClose} />}
-            />
-            <Tab
-              id="password"
-              title={
+              </Tab>
+              <Tab value="password">
                 <div>
-                  <Icon icon="key" />
-                  <span className="ml-1">{t.components.account.EditDialog.password}</span>
+                  <Icon icon={KeyRound} />
+                  <span className={s.tabText}>{t.components.account.EditDialog.password}</span>
                 </div>
-              }
-              panel={<PasswordPanel onClose={onClose} />}
-            />
+              </Tab>
+            </TabList>
+            <TabPanel value="info">
+              <InfoPanel onClose={onClose} />
+            </TabPanel>
+            <TabPanel value="password">
+              <PasswordPanel onClose={onClose} />
+            </TabPanel>
           </Tabs>
         </GlobalErrorBoundary>
       </div>
@@ -109,20 +111,20 @@ const InfoPanel = ({ onClose }) => {
   return (
     <form>
       {globalError && (
-        <Callout intent="danger" icon="error" title={t.components.account.EditDialog.error}>
+        <Callout intent="danger" icon={CircleAlert} title={t.components.account.EditDialog.error}>
           {globalError}
         </Callout>
       )}
 
       <AuthFormUsernameField control={control} error={errors.username} field="username" />
 
-      <div className="mt-6 flex justify-end">
+      <div className={s.actions}>
         <Button
           disabled={!isDirty || isSubmitting}
           intent="primary"
           loading={isSubmitting}
           type="submit"
-          icon="floppy-disk"
+          icon={Save}
           onClick={(e) => {
             // manually clear the `global` error or else the submission will be blocked
             clearErrors()
@@ -183,7 +185,7 @@ const PasswordPanel = ({ onClose }) => {
     <>
       <form>
         {globalError && (
-          <Callout intent="danger" icon="error" title={t.components.account.EditDialog.error}>
+          <Callout intent="danger" icon={CircleAlert} title={t.components.account.EditDialog.error}>
             {globalError}
           </Callout>
         )}
@@ -209,8 +211,8 @@ const PasswordPanel = ({ onClose }) => {
           autoComplete="off"
         />
 
-        <div className="mt-6 flex justify-end">
-          <Button minimal className="mr-2" icon="key" onClick={() => setResetPasswordDialogOpen(true)}>
+        <div className={s.actions}>
+          <Button minimal className={s.reset} icon={KeyRound} onClick={() => setResetPasswordDialogOpen(true)}>
             {t.components.account.EditDialog.forgot_password}
           </Button>
           <Button
@@ -218,7 +220,7 @@ const PasswordPanel = ({ onClose }) => {
             intent="primary"
             loading={isSubmitting}
             type="submit"
-            icon="floppy-disk"
+            icon={Save}
             onClick={(e) => {
               // manually clear the `global` error or else the submission will be blocked
               clearErrors()

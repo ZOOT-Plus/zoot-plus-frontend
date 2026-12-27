@@ -1,0 +1,31 @@
+.icon {
+  margin-right: 0.5rem;
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  line-height: 1.625;
+  & a {
+    display: flex;
+    align-items: center;
+    color: var(--ui-muted);
+    &:hover {
+      text-decoration: none;
+      color: var(--ui-text);
+    }
+  }
+  :global(html[data-theme]:not([data-theme='light'])) & svg {
+    color: var(--ui-accent);
+  }
+}
+.separator {
+  margin-inline: 0.5rem;
+  opacity: 0.5;
+}
+.title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--ui-muted);
+  margin-bottom: 0.5rem;
+}

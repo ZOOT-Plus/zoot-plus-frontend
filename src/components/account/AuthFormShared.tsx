@@ -1,5 +1,5 @@
-import { InputGroup, InputGroupProps } from '@blueprintjs/core'
-
+import { InputGroup, InputGroupProps } from 'components/ui/Forms'
+import { useEffect, useRef } from 'react'
 import { ControllerProps, FieldValues, UseControllerProps } from 'react-hook-form'
 
 import { FormField, FormFieldProps } from 'components/FormField'
@@ -77,6 +77,12 @@ export const AuthFormEmailField = <T extends FieldValues>({
 }: AuthFormFieldProps<T>) => {
   const t = useTranslation()
   const rules = useRules()
+  const email = useRef<HTMLInputElement>(null)
+  // 等弹窗记录原焦点，再聚焦新打开的页签；React autoFocus 会抢先移动焦点。
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => email.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
   return (
     <FormField
@@ -90,8 +96,7 @@ export const AuthFormEmailField = <T extends FieldValues>({
           <InputGroup
             id={field}
             placeholder="user@example.com"
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
+            inputRef={email}
             autoComplete={autoComplete}
             {...renderProps.field}
             value={renderProps.field.value || ''}

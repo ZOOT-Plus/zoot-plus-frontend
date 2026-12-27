@@ -1,5 +1,6 @@
-import { Button } from '@blueprintjs/core'
-
+import s from '../layouts/AppLayout.module.css'
+import { Button } from 'components/ui/Button'
+import { Menu as MenuIcon, X } from 'lucide-react'
 import { useAtomValue, useSetAtom } from 'jotai'
 
 import { useTranslation } from 'i18n/i18n'
@@ -12,11 +13,11 @@ export const NavExpandButton = () => {
 
   return (
     <Button
-      className="lg:!hidden"
+      className={s.toggle}
       aria-label={t.components.drawer.NavAside.menu}
       aria-expanded={expanded.expanded}
       onClick={() => toggleExpand()}
-      icon={expanded.expanded ? 'cross' : 'menu'}
+      icon={expanded.expanded ? X : MenuIcon}
     />
   )
 }

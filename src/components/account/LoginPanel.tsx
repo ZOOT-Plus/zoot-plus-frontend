@@ -1,5 +1,6 @@
-import { Button } from '@blueprintjs/core'
-
+import s from './Account.module.css'
+import { Button } from 'components/ui/Button'
+import { KeyRound, LogIn } from 'lucide-react'
 import { login } from 'apis/auth'
 import { useSetAtom } from 'jotai'
 import { FC, useState } from 'react'
@@ -66,28 +67,26 @@ export const LoginPanel: FC<{
           field="password"
           inputGroupProps={() => ({
             rightElement: (
-              <Button minimal small icon="key" onClick={() => setResetPasswordDialogOpen(true)}>
+              <Button minimal small icon={KeyRound} onClick={() => setResetPasswordDialogOpen(true)}>
                 {t.components.account.LoginPanel.forgot_password}
               </Button>
             ),
           })}
         />
 
-        <div className="mt-6 flex items-center">
-          <span className="text-zinc-500">{t.components.account.LoginPanel.no_account}</span>
+        <div className={s.login}>
+          <span className={s.hint}>{t.components.account.LoginPanel.no_account}</span>
           <Button minimal onClick={onNavigateRegisterPanel}>
             {t.components.account.LoginPanel.go_register}
           </Button>
-
-          <div className="flex-1" />
 
           <Button
             disabled={!isValid || isSubmitting}
             intent="primary"
             loading={isSubmitting}
             type="submit"
-            icon="log-in"
-            className="self-stretch"
+            icon={LogIn}
+            className={s.submit}
           >
             {t.components.account.LoginPanel.login}
           </Button>

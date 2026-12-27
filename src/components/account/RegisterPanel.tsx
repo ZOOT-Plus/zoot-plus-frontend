@@ -1,5 +1,6 @@
-import { Button } from '@blueprintjs/core'
-
+import s from './Account.module.css'
+import { Button } from 'components/ui/Button'
+import { Mail } from 'lucide-react'
 import { register, sendRegistrationEmail } from 'apis/auth'
 import { FC, useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -103,13 +104,13 @@ export const RegisterPanel: FC<{
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <AuthFormEmailField register control={control} error={errors.email} field="email" />
-      <div className="mt-6 flex justify-end">
+      <div className={s.actions}>
         <Button
           disabled={!!errors.email || isSubmitting || isSendEmailButtonDisabled}
           intent="primary"
           type="button"
-          icon="envelope"
-          className="self-stretch"
+          icon={Mail}
+          className={s.submit}
           onClick={onEmailSubmit}
         >
           {isSendEmailButtonDisabled
@@ -130,14 +131,14 @@ export const RegisterPanel: FC<{
 
       <AuthFormPasswordField control={control} error={errors.password} field="password" />
 
-      <div className="mt-6 flex justify-end">
+      <div className={s.actions}>
         <Button
           disabled={!isValid || isSubmitting}
           intent="primary"
           loading={isSubmitting}
           type="submit"
-          icon="envelope"
-          className="self-stretch"
+          icon={Mail}
+          className={s.submit}
         >
           {t.components.account.RegisterPanel.register}
         </Button>

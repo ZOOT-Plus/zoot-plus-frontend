@@ -1,0 +1,61 @@
+@layer ui {
+  .viewport {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1300;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 20px;
+    pointer-events: none;
+  }
+
+  .toast {
+    display: flex;
+    align-items: flex-start;
+    max-width: min(500px, 100%);
+    min-width: min(300px, 100%);
+    border-radius: 4px;
+    color: var(--ui-on-primary);
+    background: var(--intent-bg, #383e47);
+    box-shadow: var(--ui-floating);
+    pointer-events: auto;
+    transition:
+      transform 180ms ease,
+      opacity 180ms ease;
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      transform: translateX(-12px);
+      opacity: 0;
+    }
+
+    & button {
+      display: grid;
+      place-items: center;
+      min-width: 30px;
+      min-height: 30px;
+      margin-block: 5px;
+      padding: 0 4px;
+      font-weight: 600;
+      border-radius: 5px;
+      white-space: nowrap;
+      &:last-child {
+        margin-right: 5px;
+      }
+      &:hover {
+        background-color: #0002;
+      }
+    }
+  }
+
+  .message {
+    flex: 1 1 auto;
+    padding: 11px;
+    line-height: 21px;
+    overflow-wrap: anywhere;
+  }
+}

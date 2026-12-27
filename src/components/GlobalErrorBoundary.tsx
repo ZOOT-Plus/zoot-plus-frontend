@@ -1,4 +1,6 @@
-import { Button, NonIdealState } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { NonIdealState } from 'components/ui/Display'
+import { CircleAlert, RefreshCw } from 'lucide-react'
 import { ErrorBoundary } from '@sentry/react'
 
 import { ComponentType } from 'react'
@@ -11,11 +13,11 @@ export const GlobalErrorBoundary: FCC = ({ children }) => {
     <ErrorBoundary
       fallback={
         <NonIdealState
-          icon="issue"
+          icon={CircleAlert}
           title={i18n.essentials.error_occurred}
           description={i18n.essentials.render_error}
           action={
-            <Button intent="primary" icon="refresh" onClick={() => window.location.reload()}>
+            <Button intent="primary" icon={RefreshCw} onClick={() => window.location.reload()}>
               {i18n.essentials.refresh_page}
             </Button>
           }

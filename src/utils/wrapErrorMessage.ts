@@ -1,6 +1,4 @@
-import { ToastProps } from '@blueprintjs/core'
-
-import { AppToaster } from 'components/Toaster'
+import { AppToaster, type ToastProps } from 'components/Toaster'
 
 export type MessageFormatter = (error: unknown) => string
 

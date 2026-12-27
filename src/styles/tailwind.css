@@ -1,3 +1,10 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import '@blueprintjs/core/lib/css/blueprint.css' layer(reset);
+@import './blueprint-icons.css' layer(reset);
+@import '@blueprintjs/select/lib/css/blueprint-select.css' layer(reset);
+@import 'normalize.css' layer(reset);
+
+@layer reset {
+  @tailwind base;
+  @tailwind components;
+  @tailwind utilities;
+}

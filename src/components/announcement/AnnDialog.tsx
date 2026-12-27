@@ -1,5 +1,8 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogProps, NonIdealState } from '@blueprintjs/core'
-
+import s from './AnnDialog.module.css'
+import { Button } from 'components/ui/Button'
+import { Dialog, DialogBody, DialogFooter, DialogProps } from 'components/ui/Dialog'
+import { NonIdealState } from 'components/ui/Display'
+import { CircleHelp, Info } from 'lucide-react'
 import { FC, lazy } from 'react'
 import { type Components } from 'react-markdown'
 
@@ -48,7 +51,7 @@ export const AnnDialog: FC<AnnDialogProps> = ({ sections, ...dialogProps }) => {
       <Tag {...(props as any)}>
         {children}
         {meta?.time && (
-          <span className="ml-2 font-normal text-sm whitespace-nowrap text-gray-500" title={formatDateTime(meta.time)}>
+          <span className={s.time} title={formatDateTime(meta.time)}>
             {formatRelativeTime(meta.time)}
           </span>
         )}
@@ -57,8 +60,8 @@ export const AnnDialog: FC<AnnDialogProps> = ({ sections, ...dialogProps }) => {
   }
 
   return (
-    <Dialog className="" title={t.components.announcement.AnnDialog.title} icon="info-sign" {...dialogProps}>
-      <DialogBody className="">
+    <Dialog title={t.components.announcement.AnnDialog.title} icon={Info} {...dialogProps}>
+      <DialogBody>
         {content ? (
           <Markdown
             rehypePlugins={[attachMetaPlugin]}
@@ -75,7 +78,7 @@ export const AnnDialog: FC<AnnDialogProps> = ({ sections, ...dialogProps }) => {
             {content || ''}
           </Markdown>
         ) : (
-          <NonIdealState icon="help" title={t.components.announcement.AnnDialog.no_announcements} />
+          <NonIdealState icon={CircleHelp} title={t.components.announcement.AnnDialog.no_announcements} />
         )}
       </DialogBody>
       <DialogFooter

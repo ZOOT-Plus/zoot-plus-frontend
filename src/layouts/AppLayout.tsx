@@ -1,5 +1,6 @@
-import { Button, Navbar, Tag } from '@blueprintjs/core'
-
+import s from './AppLayout.module.css'
+import { Button } from 'components/ui/Button'
+import { Tag } from 'components/ui/Display'
 import { useLinks } from 'hooks/useLinks'
 import { Link, NavLink } from 'react-router-dom'
 import { FCC } from 'types'
@@ -15,25 +16,21 @@ export const AppLayout: FCC = ({ children }) => {
   const { NAV_LINKS } = useLinks()
 
   return (
-    <div className="flex flex-col h-full w-full bg-zinc-50 ">
-      <Navbar className="flex w-full px-3 sm:px-8 py-2 items-center bg-zinc-100 shadow fixed h-14 z-20 whitespace-nowrap overflow-y-hidden">
-        <Link to="/" className="flex items-center hover:no-underline ">
-          <div className="select-none text-lg font-bold leading-none">PRTS Plus</div>
+    <div className={s.layout}>
+      <nav className={s.navbar}>
+        <Link to="/" className={s.brand}>
+          <div className={s.title}>PRTS Plus</div>
 
-          <Tag minimal className="ml-1 max-sm:!hidden" intent="warning">
+          <Tag minimal className={s.beta} intent="warning">
             Beta
           </Tag>
         </Link>
 
-        <div className="w-[1px] bg-gray-200 ml-4 mr-2 my-0.5 hidden lg:flex self-stretch" />
+        <div className={s.divider} />
 
-        <div className="lg:flex items-center hidden">
+        <div className={s.desktop}>
           {NAV_LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className="text-sm text-zinc-600 dark:text-slate-100 !no-underline ml-2"
-            >
+            <NavLink key={link.to} to={link.to} className={s.link}>
               {({ isActive }) => (
                 <Button minimal icon={link.icon} active={isActive}>
                   {link.label}
@@ -43,18 +40,16 @@ export const AppLayout: FCC = ({ children }) => {
           ))}
         </div>
 
-        <div className="flex-1" />
-
-        <div className="flex sm:gap-4 gap-2">
+        <div className={s.actions}>
           <NavExpandButton />
           <LanguageSwitcher />
           <ThemeSwitchButton />
           <AccountManager />
         </div>
-      </Navbar>
+      </nav>
       <NavAside />
 
-      <div className="docs-content-wrapper pt-14">{children}</div>
+      <div className={s.content}>{children}</div>
 
       <BackToTop />
     </div>
