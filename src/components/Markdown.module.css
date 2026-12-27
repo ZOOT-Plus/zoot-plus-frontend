@@ -5,4 +5,20 @@
   & img {
     background-color: transparent;
   }
+
+  /* The external Markdown stylesheet only provides a light palette. */
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    color: var(--ui-text);
+
+    & a {
+      color: var(--ui-link);
+    }
+
+    & blockquote,
+    & pre,
+    & table tr {
+      color: inherit;
+      background-color: var(--ui-subtle);
+    }
+  }
 }
