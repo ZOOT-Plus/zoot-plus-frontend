@@ -4595,11 +4595,6 @@
   "pages": {
     "recommendations": {
       "title": { "cn": "干员养成推荐", "en": "Operator training" },
-      "original": { "cn": "原版", "en": "Original" },
-      "gallery": { "cn": "图鉴", "en": "Gallery" },
-      "workbench": { "cn": "工作台", "en": "Workbench" },
-      "previous_design": { "cn": "上一版布局", "en": "Previous layout" },
-      "next_design": { "cn": "下一版布局", "en": "Next layout" },
       "filters": { "cn": "推荐筛选", "en": "Recommendation filters" },
       "open_filters": { "cn": "筛选", "en": "Filters" },
       "view_results": { "cn": "查看推荐", "en": "View results" },

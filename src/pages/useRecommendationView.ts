@@ -1,4 +1,4 @@
-import { useDeferredValue, useId, useMemo, useState } from 'react'
+import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useRecommendations } from 'apis/recommendation'
 import { useTranslation } from 'i18n/i18n'
@@ -11,8 +11,6 @@ import {
   defaultCoverage,
 } from 'models/recommendation'
 import { useCurrentSize } from 'utils/useCurrenSize'
-
-export type RecommendationView = ReturnType<typeof useRecommendationView>
 
 export function useRecommendationView() {
   const translations = useTranslation()
@@ -31,7 +29,7 @@ export function useRecommendationView() {
       !params.includeAlternatives ||
       params.includeUncertain,
   )
-  const { isLG: narrow, isSM } = useCurrentSize()
+  const { isLG: narrow } = useCurrentSize()
   const moreOptionsId = useId()
   const patch = (key: string, value: string) =>
     setSearch((previous) => updateRecommendationSearch(previous, key, value), { replace: true })
@@ -71,10 +69,14 @@ export function useRecommendationView() {
   const activityItems = useMemo(() => (activities ?? []).map((name) => ({ id: name, name })), [activities])
   const stageNames = useMemo(() => new Map(data?.stages.map((stage) => [stage.id, stage.name])), [data?.stages])
   const filterKey = JSON.stringify([params, query, filters])
+  const previousFilterKey = useRef(filterKey)
+  useLayoutEffect(() => {
+    if (!narrow && filterKey !== previousFilterKey.current && window.scrollY > 0) window.scrollTo(0, 0)
+    previousFilterKey.current = filterKey
+  }, [filterKey, narrow])
 
   function reset() {
-    const variant = import.meta.env.DEV && search.get('variant')
-    setSearch(variant ? { variant } : {})
+    setSearch({})
     setMoreVisible(false)
   }
   return {
@@ -89,7 +91,6 @@ export function useRecommendationView() {
     moreVisible,
     setMoreVisible,
     narrow,
-    isSM,
     moreOptionsId,
     patch,
     showAllMatches,

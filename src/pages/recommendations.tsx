@@ -9,66 +9,39 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react'
-import { lazy, Suspense } from 'react'
 
 import { OperationDrawer } from 'components/drawer/OperationDrawer'
 import { roles, rarities, coverageOptions, dayOptions, defaultMinOperationCount } from 'models/recommendation'
-import { type RecommendationView, useRecommendationView } from './useRecommendationView'
+import { useRecommendationView } from './useRecommendationView'
 import { CatalogSearch, FilterGroup, Options, SidePanel } from './recommendations/Controls'
 import { TrainingGrid } from './recommendations/TrainingGrid'
 import styles from './recommendations/Training.module.css'
 
-// PoC /recommendations: A = original, B = gallery, C = compact workbench.
-const Original = import.meta.env.DEV ? lazy(() => import('./recommendations.blueprint')) : null
-const Switcher = import.meta.env.DEV ? lazy(() => import('./recommendations/PrototypeSwitcher')) : null
-
 export function RecommendationsPage() {
-  const view = useRecommendationView()
-  const variant = import.meta.env.DEV ? view.search.get('variant') : null
-  return (
-    <>
-      {Original && variant === 'A' ? (
-        <Suspense>
-          <Original {...view} />
-        </Suspense>
-      ) : (
-        <TrainingPage {...view} sidebar={variant === 'C'} />
-      )}
-      {Switcher && (
-        <Suspense>
-          <Switcher />
-        </Suspense>
-      )}
-      <OperationDrawer />
-    </>
-  )
-}
-
-function TrainingPage({
-  sidebar,
-  response,
-  translations,
-  t,
-  search,
-  reset,
-  params,
-  filtersVisible,
-  setFiltersVisible,
-  moreVisible,
-  setMoreVisible,
-  narrow,
-  moreOptionsId,
-  patch,
-  showAllMatches,
-  query,
-  filters,
-  matches,
-  recommendations,
-  hiddenMatches,
-  activityItems,
-  stageNames,
-  filterKey,
-}: RecommendationView & { sidebar: boolean }) {
+  const {
+    response,
+    translations,
+    t,
+    search,
+    reset,
+    params,
+    filtersVisible,
+    setFiltersVisible,
+    moreVisible,
+    setMoreVisible,
+    narrow,
+    moreOptionsId,
+    patch,
+    showAllMatches,
+    query,
+    filters,
+    matches,
+    recommendations,
+    hiddenMatches,
+    activityItems,
+    stageNames,
+    filterKey,
+  } = useRecommendationView()
   const { data, activities, stages, error, invalidFilter, isLoading, isValidating, mutate } = response
   const catalog = (
     <>
@@ -182,7 +155,7 @@ function TrainingPage({
     </>
   )
   return (
-    <div id="recommendations" className={styles.page} data-sidebar={sidebar && !narrow}>
+    <div id="recommendations" className={styles.page}>
       <div className={styles.layout}>
         <header className={styles.heading}>
           <h1>
@@ -316,6 +289,7 @@ function TrainingPage({
           </div>
         </SidePanel>
       )}
+      <OperationDrawer />
     </div>
   )
 }

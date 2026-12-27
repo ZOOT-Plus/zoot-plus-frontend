@@ -88,14 +88,17 @@ const pressed = (group: string) =>
     .map((button) => button.getAttribute('aria-label'))
 
 describe('recommendation filters', () => {
-  it('retains the local filters and leaves arrow keys in the search field when comparing layouts', async () => {
-    mount('/recommendations?role=Sniper&q=Exusiai')
-    fireEvent.click(await screen.findByRole('button', { name: 'Next layout' }))
-    const comparison = screen.getByText(/PoC · C/)
-    fireEvent.keyDown(screen.getByLabelText('Search operators'), { key: 'ArrowRight' })
-    expect(screen.getByText(/PoC · C/)).toBe(comparison)
-    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
-    expect(screen.getByText(/PoC · B/)).toBeTruthy()
+  it('retains the query, class and stage when switching between the sidebar and mobile filters', () => {
+    vi.stubGlobal('innerWidth', 1440)
+    mount('/recommendations?role=Sniper&q=Exusiai&stageId=s1')
+    expect(screen.getByRole('combobox', { name: 'Stage' }).textContent).toBe('1-7')
+    vi.stubGlobal('innerWidth', 390)
+    fireEvent.resize(window)
+    expect(screen.getByText('Current use · 1-7')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy()
+    vi.stubGlobal('innerWidth', 1440)
+    fireEvent.resize(window)
+    expect(screen.getByRole('combobox', { name: 'Stage' }).textContent).toBe('1-7')
     expect(pressed('Class')).toEqual(['Sniper'])
     expect(screen.getByDisplayValue('Exusiai')).toBeTruthy()
   })
@@ -461,7 +464,11 @@ describe('recommendation rarity filters', () => {
     expect(screen.getByRole('article', { name: 'Exusiai' })).toBeTruthy()
   })
 
-  it('paginates the results and resets pagination when filters change', () => {
+  it('keeps the scroll position on Show more but starts at the first result after a sidebar change', () => {
+    const scrollTo = vi.fn()
+    vi.stubGlobal('innerWidth', 1440)
+    vi.stubGlobal('scrollY', 500)
+    vi.stubGlobal('scrollTo', scrollTo)
     mock.useRecommendations.mockReturnValue({
       data: {
         ...data,
@@ -478,7 +485,9 @@ describe('recommendation rarity filters', () => {
     expect(screen.getAllByRole('article')).toHaveLength(30)
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
     expect(screen.getAllByRole('article')).toHaveLength(31)
+    expect(scrollTo).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '3 stars' }))
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
     expect(screen.getAllByRole('article')).toHaveLength(30)
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
     expect(screen.getAllByRole('article')).toHaveLength(60)

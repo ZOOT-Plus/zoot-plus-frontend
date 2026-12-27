@@ -91,16 +91,14 @@ const RecommendationCard = memo(
             sourceSize={96}
             className={styles.avatar}
           />
-          <div className={styles.name}>
-            <h2>{name}</h2>
-            <div>
-              <span>{role}</span>
-              <span className={styles.stars}>
-                {Array.from({ length: operator.rarity }, (_, i) => (
-                  <Star key={i} aria-label={i === 0 ? t.stars({ count: operator.rarity }) : undefined} />
-                ))}
-              </span>
-            </div>
+          <h2>{name}</h2>
+          <div className={styles.profession}>
+            <span>{role}</span>
+            <span className={styles.stars}>
+              {Array.from({ length: operator.rarity }, (_, i) => (
+                <Star key={i} aria-label={i === 0 ? t.stars({ count: operator.rarity }) : undefined} />
+              ))}
+            </span>
           </div>
           <button
             type="button"
