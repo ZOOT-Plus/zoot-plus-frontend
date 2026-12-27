@@ -567,7 +567,15 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
           {operation.parsedContent.actions?.length ? (
             <>
               <HelperText className={s.hint}>
-                <span dangerouslySetInnerHTML={{ __html: t.components.viewer.OperationViewer.coordinate_hint }} />
+                <span>
+                  {t.components.viewer.OperationViewer.coordinate_hint.jsx({
+                    map: (name) => (
+                      <a href="https://map.ark-nights.com/" target="_blank" rel="noopener noreferrer">
+                        {name}
+                      </a>
+                    ),
+                  })}
+                </span>
               </HelperText>
               {gridMode ? (
                 <GridTimeline actions={operation.parsedContent.actions} groups={operation.parsedContent.groups} />

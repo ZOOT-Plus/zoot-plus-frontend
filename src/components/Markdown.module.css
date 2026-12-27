@@ -6,6 +6,17 @@
     background-color: transparent;
   }
 
+  /* Keep the generated heading accessible without adding a row above the notes. */
+  & [data-footnotes] > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* The external Markdown stylesheet only provides a light palette. */
   :global(html[data-theme]:not([data-theme='light'])) & {
     color: var(--ui-text);
