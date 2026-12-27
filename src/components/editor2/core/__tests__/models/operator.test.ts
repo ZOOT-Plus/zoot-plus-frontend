@@ -34,6 +34,7 @@ describe('inheritSkillLevelMemory', () => {
       groups: [
         { id: 'g1', name: 'A', opers: [oper('b', 9)] },
         { id: 'g2', name: 'B', opers: [oper('c')] },
+        { id: 'g5', name: 'A', opers: [oper('g', 8)] },
       ],
     }
     const next = {
@@ -42,12 +43,13 @@ describe('inheritSkillLevelMemory', () => {
       groups: [
         { id: 'g3', name: 'B', opers: [oper('e')] },
         { id: 'g4', name: 'A', opers: [oper('f')] },
+        { id: 'g6', name: 'A', opers: [oper('h')] },
       ],
     }
 
     const result = inheritSkillLevelMemory(next, prev)
     expect(result.opers).toEqual([{ id: 'x', name: '芬' }, oper('d', 10)])
-    expect(result.groups.map(({ opers }) => opers)).toEqual([[oper('e')], [oper('f', 9)]])
+    expect(result.groups.map(({ opers }) => opers)).toEqual([[oper('e')], [oper('f', 9)], [oper('h', 8)]])
   })
 })
 

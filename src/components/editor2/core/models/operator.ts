@@ -93,13 +93,16 @@ export function inheritSkillLevelMemory(next: EditorOperation, prev: EditorOpera
       const skillLevelMemory = prevOpers.find((prev) => matchOperatorIdentity(prev, operator))?.skillLevelMemory
       return skillLevelMemory ? { ...operator, skillLevelMemory } : operator
     })
+  // 视频作业允许重名组，按出现顺序一一匹配。
+  const remaining = [...prev.groups]
   return {
     ...next,
     opers: inherit(next.opers, prev.opers),
-    groups: next.groups.map((group) => ({
-      ...group,
-      opers: inherit(group.opers, prev.groups.find(({ name }) => name === group.name)?.opers),
-    })),
+    groups: next.groups.map((group) => {
+      const index = remaining.findIndex(({ name }) => name === group.name)
+      const previous = index === -1 ? undefined : remaining.splice(index, 1)[0]
+      return { ...group, opers: inherit(group.opers, previous?.opers) }
+    }),
   }
 }
 

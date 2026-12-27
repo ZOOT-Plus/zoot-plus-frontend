@@ -7,6 +7,7 @@ import { selectAtom } from 'jotai/utils'
 import { isEqual } from 'lodash-es'
 
 import { FC, ReactNode, memo, useCallback, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { languageAtom, useTranslation } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import {
@@ -229,7 +230,13 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
             ? t.components.editor2.OperatorSelect.add_operator
             : t.components.editor2.OperatorSelect.search_operator,
           onKeyDown: (e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            if (e.nativeEvent.isComposing) return
+            // 让 Blueprint 在事件冒泡时按最新搜索结果移动高亮，而不是在旧列表上移动。
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              if (query.trim() !== trimmedDebouncedQuery) flushSync(updateQuery.flush)
+              return
+            }
+            if (e.key !== 'Enter') return
             if (e.repeat) {
               e.stopPropagation()
               return

@@ -56,6 +56,17 @@ it('adds multiple operators by pinyin without leaving search or creating an alia
   expect(store.get(editorAtoms.groups)[0].opers.map((op) => op.name)).toEqual(['能天使', '桃金娘'])
 })
 
+it('adds the highlighted match when Enter follows an arrow key before search settles', async () => {
+  const store = renderGroup([])
+  fireEvent.click(screen.getByText(labels.add_operator))
+  const input = await screen.findByPlaceholderText(i18n.components.editor2.OperatorSelect.add_operator)
+  fireEvent.change(input, { target: { value: 'nts' } })
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  fireEvent.keyUp(input, { key: 'Enter' })
+  expect(store.get(editorAtoms.groups)[0].opers.map((op) => op.name)).toEqual(['新约能天使'])
+})
+
 it('overwrites only the same-name favorite chosen in the group menu', async () => {
   const store = renderGroup(['阿米娅'])
   fireEvent.click(screen.getByRole('button', { name: labels.group_actions }))
