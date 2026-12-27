@@ -2,7 +2,7 @@ import { AnchorButton } from 'components/ui/Button'
 import { MenuDivider, MenuItem } from 'components/ui/Menu'
 import { Tooltip } from 'components/ui/Popover'
 import { getCreateNewItem } from 'components/ui/Select'
-import { Highlighter, Share2 } from 'lucide-react'
+import { ExternalLink, Highlighter } from 'lucide-react'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
 import { FC, Ref, useEffect, useMemo, useState } from 'react'
@@ -207,7 +207,8 @@ export const LevelSelect: FC<LevelSelectProps> = ({
         <AnchorButton
           minimal
           large
-          icon={Share2}
+          icon={ExternalLink}
+          aria-label={t.components.editor2.LevelSelect.view_external}
           target="_blank"
           rel="noopener noreferrer"
           href={prtsMapUrl}

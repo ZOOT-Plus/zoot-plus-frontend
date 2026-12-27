@@ -4,7 +4,7 @@ import { Icon } from 'components/ui/Icon'
 import { InputGroup, TextArea } from 'components/ui/Forms'
 import { MenuItem } from 'components/ui/Menu'
 import { Tooltip } from 'components/ui/Popover'
-import { CircleAlert, FileText, Highlighter, Share2 } from 'lucide-react'
+import { CircleAlert, ExternalLink, FileText, Highlighter } from 'lucide-react'
 import { useLevels } from 'apis/level'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
@@ -157,7 +157,14 @@ export const StageNameInput: FC<{
           }}
         />
         <Tooltip placement="top" content={t.components.editor.OperationEditor.view_in_prts_map}>
-          <AnchorButton large icon={Share2} target="_blank" href={prtsMapUrl} disabled={!prtsMapUrl} />
+          <AnchorButton
+            large
+            icon={ExternalLink}
+            aria-label={t.components.editor.OperationEditor.view_in_prts_map}
+            target="_blank"
+            href={prtsMapUrl}
+            disabled={!prtsMapUrl}
+          />
         </Tooltip>
       </div>
     </FormField2>

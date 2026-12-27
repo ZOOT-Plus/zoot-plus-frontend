@@ -4,7 +4,7 @@ import { Callout, H4, Tag } from 'components/ui/Display'
 import { FormGroup, InputGroup, Radio, RadioGroup, TextArea } from 'components/ui/Forms'
 import { MenuItem } from 'components/ui/Menu'
 import { Tooltip } from 'components/ui/Popover'
-import { Highlighter, Share2, TriangleAlert } from 'lucide-react'
+import { ExternalLink, Highlighter, TriangleAlert } from 'lucide-react'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
 import { useAtomValue } from 'jotai'
@@ -334,7 +334,14 @@ const LegacyStageNameInput: FC<LegacyStageNameInputProps> = ({ value, difficulty
           inputProps={{ placeholder: t.components.editor.OperationEditor.stage, large: true }}
         />
         <Tooltip placement="top" content={t.components.editor.OperationEditor.view_in_prts_map}>
-          <AnchorButton large icon={Share2} target="_blank" href={mapUrl} disabled={!mapUrl} />
+          <AnchorButton
+            large
+            icon={ExternalLink}
+            aria-label={t.components.editor.OperationEditor.view_in_prts_map}
+            target="_blank"
+            href={mapUrl}
+            disabled={!mapUrl}
+          />
         </Tooltip>
       </div>
     </FormGroup>

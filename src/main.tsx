@@ -1,5 +1,5 @@
 import './styles/theme.css'
-import { Icons, type IconName, type IconPaths } from '@blueprintjs/icons'
+import './styles/global.css'
 import * as Sentry from '@sentry/react'
 
 import React, { lazy } from 'react'
@@ -15,9 +15,6 @@ import { App } from './App'
 import { AppLayout } from './layouts/AppLayout'
 import { NotFoundPage } from './pages/404'
 import { IndexPage } from './pages/index'
-import './styles/blueprint.less'
-
-import './styles/index.css'
 
 Sentry.init({
   dsn: 'https://0a2bb44996194bb7aff8d0e32dcacb55@o1299554.ingest.sentry.io/6545242',
@@ -60,15 +57,6 @@ clearOutdatedSwrCache()
   }
 })()
 
-// 只在首帧前填充源码中出现的图标；未命中和开发模式仍走 Blueprint 默认加载器和字体兜底。
-declare const __BLUEPRINT_ICONS__: [IconName, IconPaths, IconPaths][]
-const iconsReady = Promise.all(
-  __BLUEPRINT_ICONS__.flatMap(([name, small, large]) => [
-    Icons.load(name, 16, { loader: async () => small }),
-    Icons.load(name, 20, { loader: async () => large }),
-  ]),
-)
-
 const RecommendationsPageLazy = withSuspensable(
   lazy(() => import('./pages/recommendations').then((m) => ({ default: m.RecommendationsPage }))),
 )
@@ -98,4 +86,4 @@ const app = (
   </React.StrictMode>
 )
 
-void iconsReady.then(() => ReactDOM.createRoot(document.getElementById('root')!).render(app))
+ReactDOM.createRoot(document.getElementById('root')!).render(app)

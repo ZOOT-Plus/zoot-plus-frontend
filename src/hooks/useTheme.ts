@@ -21,10 +21,6 @@ export function useTheme() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.documentElement.classList.toggle('dark', theme !== 'light')
-    document.body.classList.toggle('dark', theme !== 'light')
-    document.body.classList.toggle('bp6-dark', theme !== 'light')
-    document.body.classList.toggle('high-contrast-theme', theme === 'high-contrast')
   }, [theme])
 
   return { theme, setTheme }

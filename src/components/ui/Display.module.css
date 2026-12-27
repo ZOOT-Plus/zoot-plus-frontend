@@ -71,8 +71,8 @@
     border-radius: 4px;
     font-size: 12px;
     line-height: 16px;
-    background: var(--intent-bg, var(--ui-muted));
-    color: white;
+    background: var(--intent-bg, var(--ui-tag-bg));
+    color: var(--ui-tag-text);
 
     &[data-minimal] {
       color: var(--intent-text, var(--ui-text));

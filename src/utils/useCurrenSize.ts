@@ -5,7 +5,7 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('resize', onChange)
 }
 
-// Only rerender when crossing a Tailwind breakpoint, not for every pixel.
+// Only rerender when crossing a layout breakpoint, not for every pixel.
 const breakpoints = [640, 768, 1024, 1280, 1536]
 const nextBreakpoint = () => breakpoints.find((width) => window.innerWidth < width) ?? Infinity
 

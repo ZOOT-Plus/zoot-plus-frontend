@@ -4,6 +4,8 @@
   --ui-subtle: #f4f4f5;
   --ui-text: #1c2127;
   --ui-muted: #5f6b7c;
+  --ui-tag-bg: var(--ui-muted);
+  --ui-tag-text: #fff;
   --ui-line: #dce0e5;
   --ui-primary: #184a90;
   --ui-accent: var(--ui-primary);
@@ -34,6 +36,8 @@
   --ui-subtle: #343a42;
   --ui-nav: #383e47;
   --ui-muted: #c5cbd3;
+  --ui-tag-bg: #0f172a;
+  --ui-tag-text: #e2e8f0;
   --ui-line: #545961;
   --ui-star: #ffc660;
 }
@@ -44,6 +48,8 @@
   --ui-subtle: #2d2d30;
   --ui-nav: #232326;
   --ui-muted: #e0e0e0;
+  --ui-tag-bg: #333;
+  --ui-tag-text: var(--ui-muted);
   --ui-line: #a8a8ad;
   --ui-star: #ffdf83;
 }
