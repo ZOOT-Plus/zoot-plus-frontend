@@ -5,6 +5,7 @@ import { ComponentType, Suspense, useEffect, useRef } from 'react'
 import { FCC } from 'types'
 
 import { useTranslation } from '../i18n/i18n'
+import { formatError } from '../utils/error'
 
 interface SuspensableProps {
   // deps that will cause the Suspense's error to reset
@@ -13,7 +14,7 @@ interface SuspensableProps {
   pendingTitle?: string | (() => string)
 
   fetcher?: () => void
-  errorFallback?: (params: { error: Error }) => JSX.Element | undefined
+  errorFallback?: (params: { error: unknown }) => JSX.Element | undefined
 }
 
 export const Suspensable: FCC<SuspensableProps> = ({
@@ -51,7 +52,7 @@ export const Suspensable: FCC<SuspensableProps> = ({
           <NonIdealState
             icon="issue"
             title={t.components.Suspensable.loadFailed}
-            description={fetcher ? t.components.Suspensable.dataLoadFailedRetry : error.message}
+            description={fetcher ? t.components.Suspensable.dataLoadFailedRetry : formatError(error)}
             className="py-8"
             action={
               fetcher && (

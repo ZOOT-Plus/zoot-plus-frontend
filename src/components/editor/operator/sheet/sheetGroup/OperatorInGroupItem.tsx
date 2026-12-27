@@ -20,7 +20,7 @@ export const OperatorInGroupItem: FC<OperatorInGroupItemProp> = ({
   <Card className="flex items-center mb-1 w-full h-full justify-between">
     <>
       <div className="flex items-center">
-        <OperatorAvatar name={name} size="large" />
+        <OperatorAvatar identity={{ name, role: restField.role }} name={name} size="large" />
         <p className="font-bold leading-none text-center truncate ml-2 mr-auto">{useLocalizedOperatorName(name)}</p>
       </div>
       {!!onOperatorSkillChange && (

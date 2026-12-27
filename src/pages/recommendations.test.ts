@@ -4,7 +4,9 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { recommendationParams, RecommendationResult } from '../models/recommendation'
+import type { RecommendationResult } from 'zoot-plus-client'
+import { recommendationParams } from '../models/recommendation'
+import { snakeCaseKeysUnicode } from '../utils/object'
 import { RecommendationsPage } from './recommendations'
 
 const mock = vi.hoisted(() => ({ useRecommendations: vi.fn(), retry: vi.fn() }))
@@ -60,7 +62,9 @@ const data: RecommendationResult = {
 }
 
 const mount = (url = '/recommendations') =>
-  render(createElement(MemoryRouter, { initialEntries: [url] }, createElement(RecommendationsPage)))
+  render(
+    createElement(MemoryRouter, { useTransitions: false, initialEntries: [url] }, createElement(RecommendationsPage)),
+  )
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -179,7 +183,10 @@ describe('recommendation filters', () => {
     mock.useRecommendations.mockImplementation(useRecommendations)
     const eventStages = [{ id: 's2', name: 'EV-1' }]
     const response = (activities: string[], stages = data.stages) =>
-      Response.json({ status_code: 200, data: { ...data, categories: ['主题曲', '活动关卡'], activities, stages } })
+      Response.json({
+        status_code: 200,
+        data: snakeCaseKeysUnicode({ ...data, categories: ['主题曲', '活动关卡'], activities, stages }),
+      })
     let resolveCategory!: (response: Response) => void
     const fetchMock = vi
       .fn()
@@ -194,7 +201,7 @@ describe('recommendation filters', () => {
         { value: { provider: () => new Map(), shouldRetryOnError: false, revalidateOnFocus: false } },
         createElement(
           MemoryRouter,
-          { initialEntries: ['/recommendations?category=主题曲&activity=第一章&stageId=s1'] },
+          { useTransitions: false, initialEntries: ['/recommendations?category=主题曲&activity=第一章&stageId=s1'] },
           createElement(RecommendationsPage),
           createElement(Location),
         ),
@@ -236,7 +243,7 @@ describe('recommendation filters', () => {
     expect(screen.queryByRole('option', { name: /1-7/ })).toBeNull()
     expect(
       fetchMock.mock.calls.some(([url]) => {
-        const query = new URL(url as string).searchParams
+        const query = new URL(url as string, 'http://localhost').searchParams
         return query.get('category') === '活动关卡' && query.get('activity') === '第一章'
       }),
     ).toBe(false)
@@ -554,7 +561,7 @@ describe('recommendation evidence', () => {
     expect(screen.getByRole('article')).toBeTruthy()
     expect(screen.getByText(/Updating recommendations/)).toBeTruthy()
     mock.useRecommendations.mockReturnValue({ data, error: new Error('offline'), mutate: mock.retry })
-    view.rerender(createElement(MemoryRouter, {}, createElement(RecommendationsPage)))
+    view.rerender(createElement(MemoryRouter, { useTransitions: false }, createElement(RecommendationsPage)))
     expect(screen.getByRole('article')).toBeTruthy()
     expect(screen.getByText(/Previous results are still shown/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -569,7 +576,7 @@ describe('recommendation evidence', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ status_code: 400, message: 'Invalid filter' }))
-      .mockResolvedValueOnce(Response.json({ status_code: 200, data }))
+      .mockResolvedValueOnce(Response.json({ status_code: 200, data: snakeCaseKeysUnicode(data) }))
     vi.stubGlobal('fetch', fetchMock)
     render(
       createElement(
@@ -577,7 +584,10 @@ describe('recommendation evidence', () => {
         { value: { provider: () => new Map(), onErrorRetry } },
         createElement(
           MemoryRouter,
-          { initialEntries: ['/recommendations?scope=HISTORY&category=old&activity=old&stageId=missing'] },
+          {
+            useTransitions: false,
+            initialEntries: ['/recommendations?scope=HISTORY&category=old&activity=old&stageId=missing'],
+          },
           createElement(RecommendationsPage),
         ),
       ),
@@ -587,7 +597,7 @@ describe('recommendation evidence', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
     fireEvent.click(clear)
     await screen.findByRole('article')
-    const params = new URL(fetchMock.mock.calls[1][0]).searchParams
+    const params = new URL(fetchMock.mock.calls[1][0], 'http://localhost').searchParams
     expect(params.get('scope')).toBe('HISTORY')
     for (const name of ['category', 'activity', 'stageId']) expect(params.has(name)).toBe(false)
   })

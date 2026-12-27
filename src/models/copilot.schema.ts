@@ -1,4 +1,4 @@
-import { OpDifficulty, compareVersions } from './operation';
+import { OpDifficulty, compareVersions } from './operation'
 
 /**
  * 战斗流程协议 v1

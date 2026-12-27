@@ -3,8 +3,7 @@ import { Drawer, DrawerSize } from '@blueprintjs/core'
 import { SyntheticEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { OperationSetViewer } from 'components/viewer/OperationSetViewer'
-import { OperationViewer } from 'components/viewer/OperationViewer'
+import { OperationSetViewer, OperationViewer } from 'components/viewer/LazyViewers'
 
 export function OperationDrawer() {
   const [searchParams, setSearchParams] = useSearchParams()

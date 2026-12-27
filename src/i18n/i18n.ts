@@ -11,8 +11,6 @@ export type Language = keyof typeof ESSENTIALS
 export const languages = ['cn', 'en'] satisfies Language[]
 const defaultLanguage = navigator.language.startsWith('zh') ? 'cn' : 'en'
 
-const updater = mitt()
-
 export type I18NTranslations = MakeTranslations<
   typeof import('./generated/cn').default | typeof import('./generated/en').default
 > & { essentials: I18NEssentials }
@@ -139,12 +137,9 @@ export const i18nDefer = createDeferredProxy('') as unknown as Deferred<I18NTran
 function createDeferredProxy(path: string) {
   const toString = () => path
 
-  let updatedValue: unknown
-  updater.on(path, (value) => (updatedValue = value))
-
   return new Proxy(toString, {
     get(target, prop) {
-      if (prop === 'toString') {
+      if (prop === 'toString' || prop === Symbol.toPrimitive) {
         return toString
       }
       if (Object.prototype.hasOwnProperty.call(target, prop)) {
@@ -157,19 +152,8 @@ function createDeferredProxy(path: string) {
       return target[prop]
     },
     apply(target, _this, args) {
-      if (updatedValue !== undefined) {
-        if (typeof updatedValue === 'function') {
-          return updatedValue(...args)
-        }
-        return updatedValue
-      }
-      if (currentTranslations) {
-        const translated = get(currentTranslations, path)
-        if (translated) {
-          return translated
-        }
-      }
-      return toString()
+      const translated = get(currentTranslations, path)
+      return typeof translated === 'function' ? translated(...args) : (translated ?? path)
     },
   })
 }
@@ -223,13 +207,7 @@ function setupTranslations({ language, data }: RawTranslations) {
   const interpolationRegex = /{{([^}]*)}}/
   const functionalInterpolationKeyRegex = /(.*?)\((.*?)\)/
 
-  const convert = (path: string, value: unknown) => {
-    const converted = doConvert(path, value)
-    updater.emit(path, converted)
-    return converted
-  }
-
-  const doConvert = (path: string, value: unknown) => {
+  const convert = (path: string, value: unknown): unknown => {
     let isPlural = false
 
     if (isObject(value)) {

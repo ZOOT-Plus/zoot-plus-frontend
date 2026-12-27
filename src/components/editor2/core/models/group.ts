@@ -1,5 +1,19 @@
 import { defaults, uniqueId } from 'lodash-es'
-import { EditorGroup } from '../editor-state'
+import { CopilotType } from '../../../../models/operation'
+import { EditorGroup, EditorOperation } from '../editor-state'
+
+export function isGroupNameTaken(
+  { groups, opers }: Pick<EditorOperation, 'groups' | 'opers'>,
+  type: CopilotType,
+  name: string,
+  exceptGroupId?: string,
+) {
+  return (
+    type !== CopilotType.VIDEO &&
+    (groups.some((group) => group.id !== exceptGroupId && group.name === name) ||
+      opers.some((operator) => operator.name === name))
+  )
+}
 
 export function availableGroupName(name: string, taken: { name: string }[]) {
   const names = new Set(taken.map((item) => item.name))

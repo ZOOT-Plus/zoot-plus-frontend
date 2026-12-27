@@ -96,12 +96,12 @@ it('keeps previous results but only offers choices belonging to the current cata
   const { result, rerender } = renderHook(useRecommendations, { initialProps: initial, wrapper })
   await waitFor(() => expect(result.current.activities).toEqual(activities))
   for (const change of [
-    { scope: 'PERMANENT' as const },
+    { scope: 'PERMANENT' },
     { days: 90 },
     { includeClosed: true },
     { minOperationCount: 5 },
     { category: '主题曲' },
-  ]) {
+  ] as const) {
     rerender({ ...initial, ...change })
     expect(result.current.data?.stages).toEqual(stages)
     expect(result.current.activities).toBeUndefined()

@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 
 import { defineConfig, loadEnv } from 'vite'
 
+import { blueprintIconPaths } from './scripts/blueprint-icons.ts'
 import { generateTranslations } from './scripts/generate-translations.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -17,6 +18,14 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [react(), generateTranslations()],
+    define: {
+      __SENTRY_DEBUG__: command !== 'build',
+      __BLUEPRINT_ICONS__: JSON.stringify(command === 'build' ? blueprintIconPaths() : []),
+    },
+    // react-draggable reads this flag on every floating map drag, including in the browser.
+    optimizeDeps: {
+      rolldownOptions: { transform: { define: { 'process.env.DRAGGABLE_DEBUG': 'false' } } },
+    },
     server: {
       host: '127.0.0.1',
       port: +env.PORT || undefined,
@@ -34,26 +43,11 @@ export default defineConfig(({ command, mode }) => {
       rolldownOptions: {
         output: {
           codeSplitting: {
+            // 只单独缓存稳定的大依赖，其余按实际路由/弹窗引用拆分，避免拉入未打开的功能。
             groups: [
-              { name: 'zootplusclient', test: /zoot-plus-client/ },
-              { name: 'react', test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/ },
-              {
-                name: 'reactplugins',
-                test: /node_modules[\\/](react-use|react-rating|react-markdown|react-ga-neo|react-hook-form)[\\/]/,
-              },
-              { name: 'blueprint', test: /node_modules[\\/]@blueprintjs[\\/]core[\\/]/ },
-              { name: 'blueprintaddon', test: /node_modules[\\/]@blueprintjs[\\/]select[\\/]/ },
-              { name: 'sentry', test: /node_modules[\\/]@sentry[\\/](react|tracing)[\\/]/ },
-              { name: 'dnd', test: /node_modules[\\/]@dnd-kit[\\/]/ },
-              { name: 'jotai', test: /node_modules[\\/](jotai|jotai-[^\\/]+|immer)[\\/]/ },
-              { name: 'remark', test: /node_modules[\\/](remark-gfm|remark-breaks)[\\/]/ },
-              { name: 'iconify', test: /node_modules[\\/]@iconify[\\/]react[\\/]/ },
-              { name: 'ajv', test: /node_modules[\\/](ajv|ajv-i18n)[\\/]/ },
-              { name: 'linkify', test: /node_modules[\\/](linkify-react|linkifyjs)[\\/]/ },
-              {
-                name: 'utils',
-                test: /node_modules[\\/](lodash-es|clsx|dayjs|fuse.js|mitt|swr|camelcase-keys|snakecase-keys|zod)[\\/]/,
-              },
+              { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom)[\\/]/ },
+              { name: 'sentry', test: /node_modules[\\/]@sentry[\\/]/ },
+              { name: 'blueprint', test: /node_modules[\\/]@blueprintjs[\\/](core|select)[\\/]/ },
             ],
           },
         },

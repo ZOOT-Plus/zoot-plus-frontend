@@ -139,7 +139,7 @@ export const EditorPage = withSuspensable(() => {
               message: i18n.pages.editor.edit.success,
               intent: 'success',
             })
-            navigate(`/?op=${id}`)
+            return navigate(`/?op=${id}`)
           } else {
             const newId = await createOperation({
               content,
@@ -150,11 +150,7 @@ export const EditorPage = withSuspensable(() => {
               message: i18n.pages.editor.create.success,
               intent: 'success',
             })
-            if (newId) {
-              navigate(`/?op=${newId}`)
-            } else {
-              navigate('/')
-            }
+            return navigate(newId ? `/?op=${newId}` : '/')
           }
         }
 

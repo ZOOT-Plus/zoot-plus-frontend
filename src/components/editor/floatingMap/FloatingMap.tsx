@@ -5,7 +5,6 @@ import { clamp, isNil } from 'lodash-es'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Rnd, RndResizeCallback } from 'react-rnd'
-import { useWindowSize } from 'react-use'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { Level } from '../../../models/operation'
@@ -58,15 +57,18 @@ export function FloatingMap() {
     (savedValue, defaultValue) => ({ ...defaultValue, ...savedValue }),
   )
 
-  const { width: windowWidth, height: windowHeight } = useWindowSize()
-
   useEffect(() => {
-    setConfig((cfg) => ({
-      ...cfg,
-      x: clamp(cfg.x, 0, windowWidth - cfg.width),
-      y: clamp(cfg.y, 0, windowHeight - cfg.height),
-    }))
-  }, [setConfig, windowWidth, windowHeight])
+    function keepInViewport() {
+      setConfig((cfg) => {
+        const x = clamp(cfg.x, 0, Math.max(0, window.innerWidth - cfg.width))
+        const y = clamp(cfg.y, 0, Math.max(0, window.innerHeight - cfg.height))
+        return x === cfg.x && y === cfg.y ? cfg : { ...cfg, x, y }
+      })
+    }
+    keepInViewport()
+    window.addEventListener('resize', keepInViewport)
+    return () => window.removeEventListener('resize', keepInViewport)
+  }, [setConfig])
 
   const [iframeWindow, setIframeWindow] = useState<Window | null | undefined>()
   const [mapStatus, setMapStatus] = useState(MapStatus.Loading)
@@ -97,11 +99,11 @@ export function FloatingMap() {
     setMapState()
   })
 
-  useMessage<ErrorMessage>(MAP_ORIGIN, 'error', ({ message }) => {
+  useMessage<ErrorMessage>(MAP_ORIGIN, 'error', (message) => {
     setMapStatus(MapStatus.Error)
 
     // no need to display the error, the map site will show it reasonably
-    console.warn(`Map error: ${message}`)
+    console.warn('Map error:', message.data.reason)
   })
 
   // check the connection when the component is re-mounted, useful during development

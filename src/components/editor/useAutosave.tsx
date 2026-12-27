@@ -1,7 +1,7 @@
 import { Alert, Button, ButtonProps, Callout, H4, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
 
 import { first, isEqual } from 'lodash-es'
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useTranslation } from '../../i18n/i18n'
 import { formatRelativeTime } from '../../utils/times'
@@ -44,9 +44,6 @@ export function useAutosave<T>(
   })
 
   const latestArchive = useRef(archive)
-  latestArchive.current = archive
-
-  const timer = useRef<ReturnType<typeof setInterval>>()
 
   const doSave = useCallback(
     (value: T = getValue()) => {
@@ -68,6 +65,8 @@ export function useAutosave<T>(
       while (newArchive.length > 0) {
         try {
           localStorage.setItem(key, JSON.stringify(newArchive))
+          // Unmount can follow beforeunload before React renders the updated archive.
+          latestArchive.current = newArchive
           setArchive(newArchive)
           onSave?.(value, newArchive)
           break
@@ -84,30 +83,22 @@ export function useAutosave<T>(
     [limit, getValue, key, onSave, shouldSave],
   )
 
+  const latestSave = useRef(doSave)
+  useLayoutEffect(() => {
+    latestSave.current = doSave
+  }, [doSave])
   useEffect(() => {
-    clearInterval(timer.current)
-    timer.current = setInterval(doSave, interval)
-    return () => clearInterval(timer.current)
-  }, [interval, limit, doSave])
+    const save = () => latestSave.current()
+    const timer = setInterval(save, interval)
+    window.addEventListener('beforeunload', save)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('beforeunload', save)
+      save()
+    }
+  }, [interval])
 
-  // immediately save and reset the timer
-  const save = useCallback(
-    (value?: T) => {
-      doSave(value)
-      clearInterval(timer.current)
-      timer.current = setInterval(doSave, interval)
-    },
-    [doSave, interval],
-  )
-
-  // trigger save on unmount and page unload
-  useEffect(() => () => save(), [save])
-  window.addEventListener('beforeunload', () => save())
-
-  return {
-    archive,
-    save,
-  }
+  return { archive }
 }
 
 interface AutosaveSheetProps<T> extends ButtonProps {
@@ -126,7 +117,7 @@ export const AutosaveSheet = <T,>({
 }: AutosaveSheetProps<T>) => {
   const t = useTranslation()
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
-  const restoringRecord = useRef<Record<T>>()
+  const restoringRecord = useRef<Record<T> | undefined>(undefined)
 
   const formatTime = (timestamp?: number) => {
     if (!timestamp) return ''

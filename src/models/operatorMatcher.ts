@@ -264,9 +264,10 @@ export function getOperationMatchResult(
   }
 
   const totalSlots = operators.length + groups.length
+  const parseFailed = operation.parsedContent.stageName === ''
 
   return {
-    blocked: totalSlots > 13 || missingSlots.length >= 2 || groups.some((group) => !group.opers?.length),
+    blocked: parseFailed || totalSlots > 13 || missingSlots.length >= 2 || groups.some((group) => !group.opers?.length),
     missingSlots,
     needsBorrow: missingSlots.length > 0 || totalSlots === 13,
     needsTraining: trainingSlots.length > 0,

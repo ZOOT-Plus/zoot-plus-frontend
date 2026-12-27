@@ -15,7 +15,6 @@ import { useLevels } from 'apis/level'
 import { createOperation } from 'apis/operation'
 import { CopilotSetStatus } from 'zoot-plus-client'
 import { ComponentType, useState } from 'react'
-import { useList } from 'react-use'
 
 import { withSuspensable } from 'components/Suspensable'
 import { AppToaster } from 'components/Toaster'
@@ -36,12 +35,10 @@ interface FileEntry {
 
 export const OperationUploader: ComponentType = withSuspensable(() => {
   const t = useTranslation()
-  const [files, { set: setFiles, update: updateFileWhere }] = useList<FileEntry>([])
-
-  const [globalErrors, setGlobalErrors] = useState(null as string[] | null)
+  const [files, setFiles] = useState<FileEntry[]>([])
+  const { data: levels, error: levelError } = useLevels({ suspense: true })
   const [isProcessing, setIsProcessing] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
-  const [operationStatus] = useState<CopilotSetStatus>(CopilotSetStatus.Private)
 
   // reasons are in the order of keys
   const nonUploadableReason = Object.entries({
@@ -50,20 +47,12 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
     [t.components.uploader.OperationUploader.select_files]: !files.length,
     [t.components.uploader.OperationUploader.contains_uploaded]: files.some((file) => file.uploaded),
     [t.components.uploader.OperationUploader.file_errors]: files.some((file) => file.error),
-    [t.components.uploader.OperationUploader.errors_exist]: globalErrors?.length,
+    [t.components.uploader.OperationUploader.errors_exist]: levelError,
   }).find(([, value]) => value)?.[0]
 
   const isUploadable = !nonUploadableReason
 
-  const { data: levels, error: levelError } = useLevels({ suspense: true })
-
-  if (levelError) {
-    setGlobalErrors([levelError.message])
-  }
-
   const handleFileSelect = async (event: React.FormEvent<HTMLInputElement>) => {
-    setGlobalErrors(null)
-
     if (event.currentTarget.files?.length) {
       setIsProcessing(true)
 
@@ -98,6 +87,10 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
       return
     }
 
+    function updateFile(file: FileEntry, patch: Partial<FileEntry>) {
+      setFiles((current) => current.map((entry) => (entry === file ? { ...entry, ...patch } : entry)))
+    }
+
     setIsUploading(true)
     try {
       let successCount = 0
@@ -106,20 +99,18 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
         files.map((file) =>
           createOperation({
             content: JSON.stringify(file.operation),
-            status: operationStatus,
+            status: CopilotSetStatus.Private,
             type: CopilotType.PRTS,
           })
             .then(() => {
               successCount++
-              updateFileWhere((candidate) => candidate === file, {
-                ...file,
+              updateFile(file, {
                 uploaded: true,
               })
             })
             .catch((e) => {
               console.warn(e)
-              updateFileWhere((candidate) => candidate === file, {
-                ...file,
+              updateFile(file, {
                 error: t.components.uploader.OperationUploader.upload_failed({
                   error: formatError(e),
                 }),
@@ -213,11 +204,9 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
           })()}
         </Tooltip>
 
-        {globalErrors && (
+        {levelError && (
           <Callout className="mt-4" intent="danger" icon="error" title={t.components.uploader.OperationUploader.error}>
-            {globalErrors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
+            {formatError(levelError)}
           </Callout>
         )}
 

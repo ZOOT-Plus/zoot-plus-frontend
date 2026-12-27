@@ -2,20 +2,19 @@ import { Button, Card, Classes, Collapse, H6, Icon, Intent, PopoverNext } from '
 
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
-import { DetailedHTMLProps, Dispatch, FC, ReactNode, SetStateAction, useMemo, useState } from 'react'
+import { Dispatch, FC, FormEvent, ReactNode, SetStateAction, useState } from 'react'
 
-import { getLocalizedOperatorName } from 'models/operator'
+import { getLocalizedOperatorName, matchOperatorIdentity } from 'models/operator'
 
 import { languageAtom, useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
-import { AppToaster } from '../../../../Toaster'
 import { Group, Operator } from '../../EditorSheet'
 import { SheetContainerSkeleton, SheetContainerSkeletonProps } from '../SheetContainerSkeleton'
 import { OperatorNoData } from '../SheetNoneData'
 import { useSheet } from '../SheetProvider'
 import { CollapseButton } from './CollapseButton'
 
-export interface SheetOperatorEditorProp extends SheetOperatorEditorFormProp {}
+export type SheetOperatorEditorProp = Group
 
 export const SheetOperatorEditor: FC<SheetOperatorEditorProp> = ({ ...SheetOperatorEditorFormProps }) => {
   const t = useTranslation()
@@ -37,107 +36,18 @@ export const SheetOperatorEditor: FC<SheetOperatorEditorProp> = ({ ...SheetOpera
   )
 }
 
-type OperatorInSheetOperatorEditor = {
-  groupName?: string
-  operName: string
-}
-
-interface SheetOperatorEditorFormProp {
-  name: Group['name']
-  opers?: Group['opers']
-}
-
-const SheetOperatorEditorForm: FC<SheetOperatorEditorFormProp> = ({ name, opers = [] }) => {
+const SheetOperatorEditorForm: FC<Group> = ({ _id, name, opers = [] }) => {
   const t = useTranslation()
-  const { existedOperators, existedGroups, removeOperator, submitGroupInSheet } = useSheet()
-  const [selectedOperators, setSelectedOperators] = useState<OperatorInSheetOperatorEditor[]>(
-    opers
-      .filter((operator): operator is Operator => !!operator)
-      .map(({ name: operName }) => ({
-        groupName: name,
-        operName,
-      })),
-  )
-  const otherGroups = useMemo(
-    () => existedGroups.filter(({ name: existedName, opers }) => existedName !== name && !!opers?.length),
-    [existedGroups, name],
-  )
+  const { existedOperators, existedGroups, submitGroupInSheet } = useSheet()
+  const [selectedOperators, setSelectedOperators] = useState(opers)
+  const otherGroups = existedGroups.filter((group) => group._id !== _id && group.opers?.length)
 
-  const onSubmit: DetailedHTMLProps<React.FormHTMLAttributes<HTMLFormElement>, HTMLFormElement>['onSubmit'] = (e) => {
+  const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    // v1 moves members by name; check before changing any source list.
-    const names = selectedOperators.map((op) => op.operName)
-    const duplicate = names.find((name, index) => names.indexOf(name) !== index)
-    if (duplicate) {
-      AppToaster.show({
-        message: t.components.editor2.validation.duplicate_group_member({ name: getLocalizedOperatorName(duplicate) }),
-        intent: 'danger',
-      })
-      return
-    }
-    const needModifyGroups = selectedOperators.reduce(
-      (acc, { groupName, operName }) => {
-        const key = groupName || 'noneGrouped'
-        if (acc[key]) acc[key].push(operName)
-        else acc[key] = [operName]
-        return acc
-      },
-      {} as Record<Group['name'], OperatorInSheetOperatorEditor['operName'][]>,
-    )
-    const newOpers: Operator[] = []
-    for (const [key, value] of Object.entries(needModifyGroups)) {
-      if (key === 'noneGrouped') {
-        const topLevelIndices: number[] = []
-        for (const operName of value) {
-          const index = existedOperators.findIndex(({ name: existedName }) => existedName === operName)
-          if (index === -1) continue
-          topLevelIndices.push(index)
-          newOpers.push(existedOperators[index])
-        }
-        if (topLevelIndices.length) {
-          removeOperator(topLevelIndices)
-        }
-        continue
-      }
-
-      const sourceGroup = existedGroups.find(({ name: existedName }) => existedName === key)
-      if (!sourceGroup) continue
-
-      const { opers: otherGroupOpers = [], ...groupRestField } = sourceGroup
-      newOpers.push(
-        ...value.flatMap((operName) => {
-          const operator = otherGroupOpers.find(({ name: existedName }) => existedName === operName)
-          return operator ? [operator] : []
-        }),
-      )
-
-      if (key !== name) {
-        submitGroupInSheet({
-          ...groupRestField,
-          opers: otherGroupOpers.filter(({ name: existedName }) => !value.includes(existedName)),
-        })
-      }
-    }
-
-    const currentGroup = existedGroups.find(({ name: existedName }) => existedName === name)
-    if (!currentGroup) return
-
-    submitGroupInSheet({
-      ...currentGroup,
-      opers: newOpers,
-    })
+    submitGroupInSheet({ _id, name, opers: selectedOperators })
   }
 
-  const onReset = () => {
-    setSelectedOperators(
-      opers
-        .filter((operator): operator is Operator => !!operator)
-        .map(({ name: operName }) => ({
-          groupName: name,
-          operName,
-        })),
-    )
-  }
+  const onReset = () => setSelectedOperators(opers)
 
   return (
     <SheetContainerSkeleton
@@ -171,8 +81,8 @@ const SheetOperatorEditorForm: FC<SheetOperatorEditorFormProp> = ({ name, opers 
             title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.operators_in_other_groups}
             collapseDisabled={!otherGroups?.length}
           >
-            {otherGroups.map(({ name: otherGroupName, opers }) => (
-              <div key={otherGroupName}>
+            {otherGroups.map(({ _id, name: otherGroupName, opers }) => (
+              <div key={_id}>
                 <div className="flex flex-row-reverse items-center">
                   <H6 className="p-0 m-0">{otherGroupName}</H6>
                   <Button
@@ -180,10 +90,10 @@ const SheetOperatorEditorForm: FC<SheetOperatorEditorFormProp> = ({ name, opers 
                     icon="arrow-top-left"
                     title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.select_all}
                     onClick={() =>
-                      opers?.forEach(({ name }) => {
-                        if (selectedOperators.find(({ operName }) => operName === name)) return
-                        setSelectedOperators((prev) => [...prev, { operName: name, groupName: otherGroupName }])
-                      })
+                      setSelectedOperators((prev) => [
+                        ...prev,
+                        ...(opers ?? []).filter((op) => !prev.some((item) => matchOperatorIdentity(item, op))),
+                      ])
                     }
                   />
                 </div>
@@ -192,7 +102,6 @@ const SheetOperatorEditorForm: FC<SheetOperatorEditorFormProp> = ({ name, opers 
                     selectedOperators,
                     setSelectedOperators,
                     opers,
-                    groupName: otherGroupName,
                   }}
                 />
               </div>
@@ -237,34 +146,30 @@ const SheetOperatorEditorForm: FC<SheetOperatorEditorFormProp> = ({ name, opers 
 }
 
 const OperatorSelectorItem: FC<{
-  selectedOperators: OperatorInSheetOperatorEditor[]
-  setSelectedOperators: Dispatch<SetStateAction<OperatorInSheetOperatorEditor[]>>
-  groupName?: OperatorInSheetOperatorEditor['groupName']
+  selectedOperators: Operator[]
+  setSelectedOperators: Dispatch<SetStateAction<Operator[]>>
   opers: Group['opers']
-}> = ({ selectedOperators, setSelectedOperators, groupName, opers }) => {
+}> = ({ selectedOperators, setSelectedOperators, opers }) => {
   const language = useAtomValue(languageAtom)
 
   return (
     <div className="flex flex-wrap">
-      {opers?.map(({ name }) => {
-        const selected = !!selectedOperators.find(({ operName }) => operName === name)
+      {opers?.map((operator) => {
+        const { name, _id } = operator
+        const selected = selectedOperators.some((item) => item._id === _id)
         return (
           <Card
-            key={name}
+            key={_id}
             interactive={!selected}
             className={clsx(
               selected && 'scale-90 bg-gray-200',
               'w-1/4 p-0.5 flex flex-col items-center cursor-pointer',
             )}
             onClick={() => {
-              setSelectedOperators((prev) =>
-                selected
-                  ? prev.filter(({ operName: selectedOperName }) => selectedOperName !== name)
-                  : [...prev, { groupName, operName: name }],
-              )
+              setSelectedOperators((prev) => (selected ? prev.filter((item) => item._id !== _id) : [...prev, operator]))
             }}
           >
-            <OperatorAvatar name={name} size="large" />
+            <OperatorAvatar identity={operator} name={name} size="large" />
             <p className="mt-1 font-bold leading-tight text-center break-words">
               {getLocalizedOperatorName(name, language)}
             </p>

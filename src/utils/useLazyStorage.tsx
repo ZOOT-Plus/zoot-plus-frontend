@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { useLatest } from 'react-use'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 /**
  * Persists state in localStorage when the component unmounts or the page is closed.
@@ -25,7 +24,10 @@ export function useLazyStorage<T>(
     return reviver ? reviver(savedValue, defaultValue) : (savedValue ?? defaultValue)
   })
 
-  const latestValue = useLatest(value)
+  const latestValue = useRef(value)
+  useLayoutEffect(() => {
+    latestValue.current = value
+  }, [value])
 
   useEffect(() => {
     const onUnload = () => localStorage.setItem(storageKey, JSON.stringify(latestValue.current))
