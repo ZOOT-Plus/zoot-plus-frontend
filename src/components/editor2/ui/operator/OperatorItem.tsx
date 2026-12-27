@@ -1,7 +1,7 @@
 import { Button, Card, Classes, Icon, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
 
 import clsx from 'clsx'
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { clamp, uniq } from 'lodash-es'
 import { FC, memo } from 'react'
 
@@ -12,8 +12,8 @@ import {
   adjustOperatorLevel,
   alternativeOperatorSkillUsages,
   findOperatorsByIdentity,
-  getDefaultRequirements,
   getEliteIconUrl,
+  getMaxSkillLevel,
   getModuleName,
   getRolesByName,
   getSkillCount,
@@ -30,7 +30,7 @@ import { DetailedSelect } from '../../../editor/DetailedSelect'
 import { NumericInput2 } from '../../../editor/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
 import { editorFavOperatorsAtom, useFavoriteOperatorControls } from '../../core/models/favorite'
-import { warnDuplicateOperator } from '../../core/models/operator'
+import { recallSkillLevel, switchSkillLevel, warnDuplicateOperator } from '../../core/models/operator'
 import { SkillTimesInput } from './SkillTimesInput'
 
 interface OperatorItemProps extends Partial<SortableItemProps> {
@@ -185,10 +185,14 @@ const OperatorLevel: FC<{
         elite={requirements?.elite}
         onChange={({ level, elite }) => {
           edit(() => {
+            const next =
+              requirements?.skillLevel !== undefined && elite !== (requirements.elite ?? 2)
+                ? switchSkillLevel(operator, { elite })
+                : operator
             onChange?.({
-              ...operator,
+              ...next,
               requirements: {
-                ...requirements,
+                ...next.requirements,
                 level,
                 elite,
               },
@@ -371,8 +375,6 @@ const OperatorSkill: FC<{
 }> = memo(({ operator, onChange }) => {
   const t = useTranslation()
   const edit = useEdit()
-  // 覆盖值：当用户选中了某个技能并设置了等级，这个等级会暂存在这里，以便在切换到其他技能再切换回来时还原出来
-  const [skillLevels, setSkillLevels] = useAtom(editorAtoms.skillLevelOverrides(operator.id))
   const info = findOperatorsByIdentity(operator)[0]
   const requirements = operator.requirements
   // 如果没有设置精英化等级，则默认当作精2，也就是允许使用任何技能
@@ -384,24 +386,17 @@ const OperatorSkill: FC<{
     const available = index <= normalizedElite
     const skillNumber = index + 1
     const selected = operator.skill === skillNumber
-    const maxSkillLevel = normalizedElite === 2 ? 10 : 7
-    const skillLevel = selected
-      ? // 如果选中了当前技能，但 requirements.skillLevel 是空的（一般不会发生，除非手动改了 JSON），就填个 1 级
-        (requirements?.skillLevel ?? 1)
-      : // 如果没选中，就填入覆盖值或者默认值
-        (skillLevels[skillNumber] ?? getDefaultRequirements(info?.rarity).skillLevel)
+    const maxSkillLevel = getMaxSkillLevel(normalizedElite)
+    const skillLevel = selected ? requirements?.skillLevel : recallSkillLevel(operator, skillNumber, normalizedElite)
+    const mastered = skillLevel !== undefined && skillLevel > 7
+    const levelText = skillLevel?.toString() ?? t.components.editor2.OperatorItem.skill_level_unset
 
     const selectSkill = () => {
       if (operator.skill !== skillNumber) {
         edit(() => {
           onChange?.({
-            ...operator,
+            ...switchSkillLevel(operator, { skill: skillNumber }),
             skill: skillNumber,
-            requirements: {
-              ...requirements,
-              // override with the current skill level
-              skillLevel,
-            },
           })
           return {
             action: 'set-operator-skill',
@@ -436,10 +431,14 @@ const OperatorSkill: FC<{
           }
           min={0}
           buttonPosition="none"
-          value={skillLevel <= 7 ? skillLevel : ''} // 大于 7 级时置空然后用 padding 占位，以留出空间在上面放置专精图标
+          value={mastered ? '' : (skillLevel ?? '')}
+          placeholder={skillLevel === undefined ? levelText : undefined}
+          aria-valuetext={levelText}
+          aria-description={skillLevel === undefined || mastered ? levelText : undefined}
           inputClassName={clsx(
             '!w-8 h-8 !p-0 !leading-8 !bg-transparent text-center font-bold text-xl !text-inherit !rounded-none !border-2 !border-current [&:not(:focus)]:cursor-pointer',
-            skillLevel > 7 && '!pl-4',
+            'placeholder:!text-[9px] placeholder:!not-italic placeholder:!text-current',
+            mastered && '!pl-4',
           )}
           onClick={selectSkill}
           onKeyDown={(e) => {
@@ -458,10 +457,6 @@ const OperatorSkill: FC<{
               }
               newLevel = clamp(newLevel, 1, maxSkillLevel)
 
-              setSkillLevels((prev) => ({
-                ...prev,
-                [skillNumber]: newLevel,
-              }))
               onChange?.({
                 ...operator,
                 requirements: {
@@ -479,11 +474,7 @@ const OperatorSkill: FC<{
           onWheelFocused={(e) => {
             e.preventDefault()
             edit(() => {
-              const newLevel = clamp(skillLevel + (e.deltaY > 0 ? -1 : 1), 1, maxSkillLevel)
-              setSkillLevels((prev) => ({
-                ...prev,
-                [skillNumber]: newLevel,
-              }))
+              const newLevel = clamp((skillLevel ?? 0) + (e.deltaY > 0 ? -1 : 1), 1, maxSkillLevel)
               onChange?.({
                 ...operator,
                 requirements: {
@@ -499,7 +490,7 @@ const OperatorSkill: FC<{
             })
           }}
         />
-        {skillLevel > 7 && (
+        {mastered && (
           <MasteryIcon
             className="absolute top-0 left-0 w-full h-full p-2 pointer-events-none"
             mastery={skillLevel - 7}

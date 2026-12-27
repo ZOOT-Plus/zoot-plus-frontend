@@ -26,11 +26,7 @@ type WithoutIdDeep<T> = T extends unknown[]
     ? Omit<{ [K in keyof T]: WithoutIdDeep<T[K]> }, 'id'>
     : T
 
-/**
- * Converts the operation to a dehydrated format that is suitable
- * for storage or transmission. Essentially, it strips all `id` fields
- * which only makes sense in the context of the editor.
- */
+/** 本地草稿只移除临时 ID，保留技能等级记忆。 */
 export function dehydrateOperation(source: EditorOperation): DehydratedEditorOperation {
   return {
     ...source,
@@ -106,9 +102,10 @@ export function toEditorOperation(source: ParsedOperation): EditorOperation {
 export function toMaaOperation(operation: EditorOperation): ParsedOperation {
   operation = JSON.parse(JSON.stringify(operation))
   const dehydrated = dehydrateOperation(operation)
-  // 旧版布局以 0 表示“不指定技能”，提交协议要求省略该字段或填写 1–3。
   for (const { opers } of [dehydrated, ...dehydrated.groups]) {
     for (const operator of opers) {
+      delete operator.skillLevelMemory
+      // 旧版布局以 0 表示“不指定技能”，提交协议要求省略该字段或填写 1–3。
       if (operator.skill !== 0) continue
       delete operator.skill
       if (operator.skillUsage === CopilotDocV1.SkillUsageType.None) delete operator.skillUsage

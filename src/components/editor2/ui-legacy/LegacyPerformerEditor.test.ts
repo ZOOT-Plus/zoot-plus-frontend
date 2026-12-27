@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { Classes } from '@blueprintjs/core'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { getDefaultStore } from 'jotai'
 import { createElement } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -151,6 +152,28 @@ it('checks new group names against standalone operators only for automatic squad
   act(() => store.set(editorAtoms.metadata, (meta) => ({ ...meta, type: CopilotType.VIDEO })))
   fireEvent.click(screen.getByText(labels.EditorPerformerGroup.add))
   expect(store.get(editorAtoms.groups)).toMatchObject([{ name: medic.name }])
+})
+
+it('highlights the first match and follows arrow keys through operators and the custom name', async () => {
+  const onChange = vi.fn()
+  render(createElement(LegacyOperatorName, { value: { name: '' }, onChange }))
+  const input = screen.getByRole('combobox')
+  act(() => input.focus())
+  fireEvent.change(input, { target: { value: 'Mon3tr' } })
+  const list = await screen.findByRole('listbox')
+  const highlighted = () => Array.from(list.querySelectorAll('.' + Classes.ACTIVE), (item) => item.textContent)
+  await waitFor(() => expect(highlighted()).toEqual(['Mon3tr (' + i18n.models.operator.role.Medic + ')']))
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(highlighted()).toEqual([tokenLabel])
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(highlighted()).toEqual([
+    labels.EditorOperator.use_custom_name({ entityName: labels.EditorOperator.operator, query: 'Mon3tr' }),
+  ])
+  fireEvent.keyDown(input, { key: 'ArrowUp' })
+  expect(highlighted()).toEqual([tokenLabel])
+  fireEvent.keyDown(input, { key: 'Enter' })
+  fireEvent.keyUp(input, { key: 'Enter' })
+  expect(onChange).toHaveBeenCalledWith({ name: 'Mon3tr', role: CopilotDocV1.Role.Token })
 })
 
 it('returns the selected role, but not the previous role when choosing a group', async () => {

@@ -10,6 +10,7 @@ vi.mock('../../../Toaster', () => ({
 
 import { createStoreWrapper } from '../../../../../tests/jotai'
 import { defaultEditorState, editorAtoms } from '../editor-state'
+import { hydrateOperation, toMaaOperation } from '../reconciliation'
 import {
   AUTO_SAVE_INTERVAL,
   AUTO_SAVE_LIMIT,
@@ -45,6 +46,24 @@ describe('editorSaveAtom', () => {
     setDocumentTitle(store, 'Saved operation')
     store.set(editorSaveAtom)
     expect(() => store.set(editorSaveAtom)).toThrow(NotChangedError)
+  })
+
+  it('restores individual and grouped skill levels from a draft without exporting their memory', () => {
+    const store = createStore()
+    store.set(editorArchiveAtom, [])
+    store.set(editorAtoms.operation, {
+      ...defaultEditorState.operation,
+      opers: [{ id: 'a', name: '能天使', skillLevelMemory: { 1: { 2: 10 } } }],
+      groups: [{ id: 'g', name: 'Group', opers: [{ id: 'b', name: '能天使', skillLevelMemory: { 1: { 2: 9 } } }] }],
+    })
+
+    store.set(editorSaveAtom)
+    const restored = hydrateOperation(store.get(editorArchiveAtom)[0].v.operation)
+    const exported = toMaaOperation(restored)
+    expect(restored.opers[0].skillLevelMemory).toEqual({ 1: { 2: 10 } })
+    expect(restored.groups[0].opers[0].skillLevelMemory).toEqual({ 1: { 2: 9 } })
+    expect(exported.opers).toEqual([{ name: '能天使' }])
+    expect(exported.groups[0].opers).toEqual([{ name: '能天使' }])
   })
 
   it('stores dehydrated state and caps the archive at the save limit', () => {
