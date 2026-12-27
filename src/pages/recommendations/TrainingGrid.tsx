@@ -41,7 +41,13 @@ export const TrainingGrid = ({
     <>
       <div className={styles.grid}>
         {items.slice(0, visible).map((item) => (
-          <RecommendationCard key={item.operator.id} item={item} showStatus={showStatus} onSelect={setSelectedId} />
+          <RecommendationCard
+            key={item.operator.id}
+            item={item}
+            current={item === selected}
+            showStatus={showStatus}
+            onSelect={setSelectedId}
+          />
         ))}
       </div>
       {items.length > visible && (
@@ -65,10 +71,12 @@ export const TrainingGrid = ({
 const RecommendationCard = memo(
   ({
     item,
+    current,
     showStatus,
     onSelect,
   }: {
     item: OperatorRecommendation
+    current: boolean
     showStatus: boolean
     onSelect: (id: string) => void
   }) => {
@@ -82,7 +90,7 @@ const RecommendationCard = memo(
       translations.models.operator.role[operator.role as keyof typeof translations.models.operator.role] ??
       operator.role
     return (
-      <article aria-label={name} className={styles.card}>
+      <article aria-label={name} aria-current={current || undefined} className={styles.card}>
         <div className={styles.identity}>
           <OperatorAvatar
             id={operator.id}
