@@ -1,5 +1,6 @@
-import { Card, Elevation, Icon } from '@blueprintjs/core'
-
+import { Card } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { GripVertical } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 
@@ -10,6 +11,8 @@ import { findOperatorByName, getLocalizedOperatorName, getSkillUsageTitle } from
 import { OperatorAvatar } from '../../OperatorAvatar'
 import { SortableItemProps } from '../../dnd'
 import { CardDeleteOption, CardEditOption } from '../CardOptions'
+import s from './EditorPerformer.module.css'
+import card from '../EditorCard.module.css'
 
 interface EditorOperatorItemProps extends Partial<SortableItemProps> {
   operator: CopilotDocV1.Operator
@@ -33,25 +36,12 @@ export const EditorOperatorItem = ({
   const skillUsage = getSkillUsageTitle(operator.skillUsage as CopilotDocV1.SkillUsageType, operator.skillTimes)
 
   return (
-    <Card
-      elevation={Elevation.TWO}
-      className={clsx(
-        'flex items-start',
-        editing && 'bg-gray-100',
-        isDragging && 'opacity-30',
-        'h-[72px] w-[calc(4.5*72px)]',
-      )}
-    >
-      <Icon
-        className="cursor-grab active:cursor-grabbing p-1 -mt-1 -ml-2 mr-3 rounded-[1px]"
-        icon="drag-handle-vertical"
-        {...attributes}
-        {...listeners}
-      />
+    <Card elevation={2} className={clsx(s.operator, editing && card.editing, isDragging && s.draggingOperator)}>
+      <Icon className={clsx(card.handle, s.operatorHandle)} icon={GripVertical} {...attributes} {...listeners} />
       <OperatorAvatar id={id} size="large" />
-      <div className="ml-4 flex-grow">
-        <h3 className="font-bold leading-none mb-1">{getLocalizedOperatorName(operator.name, language)}</h3>
-        <div className="text-gray-400 text-xs">
+      <div className={s.details}>
+        <h3 className={s.operatorName}>{getLocalizedOperatorName(operator.name, language)}</h3>
+        <div className={s.skill}>
           {t.components.editor.operator.EditorOperatorItem.skill_number({
             count: operator.skill,
           })}
@@ -60,7 +50,7 @@ export const EditorOperatorItem = ({
       </div>
 
       <CardEditOption active={editing} onClick={onEdit} />
-      <CardDeleteOption className="-mr-3" onClick={onRemove} />
+      <CardDeleteOption className={s.remove} onClick={onRemove} />
     </Card>
   )
 }

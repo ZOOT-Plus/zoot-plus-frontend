@@ -1,8 +1,11 @@
+import { Callout, CalloutProps } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { CircleX, TriangleAlert } from 'lucide-react'
 import { isString } from 'lodash-es'
 import { memo, ReactNode } from 'react'
 
-import { Callout, CalloutProps, Icon } from '@blueprintjs/core'
 import { useEditorValidation } from '../core/validation'
+import s from './Validator.module.css'
 
 export const Validator = memo(() => {
   useEditorValidation()
@@ -24,10 +27,10 @@ export function IssuesDisplay({ errors, warnings, ...props }: IssuesDisplayProps
           minimal
           icon={null}
           intent="danger"
-          className="p-0 text-xs leading-5 break-words"
+          className={s.message}
           key={'e' + i + (isString(message) ? message : '')}
         >
-          <Icon size={12} icon="cross-circle" className="mr-1 align-[-2px]" />
+          <Icon size={12} icon={CircleX} className={s.icon} />
           {message}
         </Callout>
       ))}
@@ -36,10 +39,10 @@ export function IssuesDisplay({ errors, warnings, ...props }: IssuesDisplayProps
           minimal
           icon={null}
           intent="warning"
-          className="p-0 text-xs leading-5 break-words"
+          className={s.message}
           key={'w' + i + (isString(message) ? message : '')}
         >
-          <Icon size={12} icon="warning-sign" className="mr-1 align-[-2px]" />
+          <Icon size={12} icon={TriangleAlert} className={s.icon} />
           {message}
         </Callout>
       ))}

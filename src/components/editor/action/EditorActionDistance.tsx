@@ -7,6 +7,7 @@ import { useTranslation } from '../../../i18n/i18n'
 import { FieldResetButton } from '../../FieldResetButton'
 import { FormField2 } from '../../FormField'
 import { NumericInput2 } from '../NumericInput2'
+import s from './EditorActions.module.css'
 
 interface EditorActionDistanceProps extends EditorFieldProps<CopilotDocV1.Action, [number, number]> {}
 
@@ -55,12 +56,12 @@ export const EditorActionDistance = ({ name, control, rules, ...controllerProps 
       label={t.components.editor.action.EditorActionDistance.movement_distance}
       field={name}
       error={errors[name]}
-      className="mr-4"
+      className={s.parameter}
     >
-      <div className="flex">
+      <div className={s.coordinates}>
         <NumericInput2
           selectAllOnFocus
-          className="mr-2"
+          className={s.firstCoordinate}
           placeholder={t.components.editor.action.EditorActionDistance.x_distance}
           stepSize={0.5}
           onValueChange={(value) => onChange(transform.fromX(value))}

@@ -1,11 +1,11 @@
-import type { IconValue } from 'components/ui/Icon'
-import { Icon } from '@blueprintjs/core'
-
+import { Icon, IconValue } from 'components/ui/Icon'
+import { ChevronUp } from 'lucide-react'
 import clsx from 'clsx'
 import { ReactNode, useState } from 'react'
 import { FCC } from 'types'
 
 import { FactItem } from 'components/FactItem'
+import s from './EditorActions.module.css'
 
 export const EditorActionModule: FCC<{
   icon?: IconValue
@@ -20,23 +20,13 @@ export const EditorActionModule: FCC<{
       <FactItem {...props}>
         {
           <Icon
-            icon="chevron-up"
-            className={clsx(
-              'mr-2 text-zinc-500 ml-auto transition-transform cursor-pointer',
-              isCollapsed && 'rotate-180',
-            )}
+            icon={ChevronUp}
+            className={clsx(s.toggle, isCollapsed && s.collapsed)}
             onClick={() => setIsCollapsed(!isCollapsed)}
           />
         }
       </FactItem>
-      <div
-        className={clsx(
-          'overflow-hidden transition-[max-height] duration-[300ms]',
-          isCollapsed ? 'max-h-0' : 'max-h-[499px]',
-        )}
-      >
-        {children}
-      </div>
+      <div className={clsx(s.moduleContent, isCollapsed && s.collapsed)}>{children}</div>
     </>
   )
 }

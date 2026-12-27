@@ -1,6 +1,8 @@
-import { Icon as ActionIcon } from 'components/ui/Icon'
-import { Button, Icon, Menu, MenuItem, PopoverNext, Tooltip } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover, Tooltip } from 'components/ui/Popover'
+import { Info, Plus, X } from 'lucide-react'
 import clsx from 'clsx'
 import { Draft } from 'immer'
 import { PrimitiveAtom, useAtomValue, useStore } from 'jotai'
@@ -15,6 +17,7 @@ import { joinJSX } from '../../../../utils/react'
 import { NumericInput2, NumericInput2Props } from '../../../editor/NumericInput2'
 import { EditorAction, editorAtoms, useEdit } from '../../core/editor-state'
 import { CreateActionMenu } from './CreateActionMenu'
+import s from './ActionEditor.module.css'
 
 interface ActionLinkerProps {
   actionAtom: PrimitiveAtom<EditorAction>
@@ -29,25 +32,18 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
   const actionAtoms = useAtomValue(editorAtoms.actionAtoms)
   const [action, setAction] = useImmerAtom(actionAtom)
   const index = actionAtoms.indexOf(actionAtom)
-  const visibilityClasses = !showLinkerButtons && 'opacity-0 focus:opacity-100 group-hover:opacity-100'
+  const addButton = clsx(s.add, !showLinkerButtons && s.revealOnHover)
   return (
-    <div className="group flex items-center text-gray-400">
-      <div className={clsx('flex items-center', (isDragging || isSorting) && 'opacity-0')}>
+    <div className={s.linker}>
+      <div className={clsx(s.insert, (isDragging || isSorting) && s.dragging)}>
         <CreateActionMenu actionAtom={actionAtom}>
-          <Button
-            small
-            minimal
-            icon={<Icon icon="plus" className="!text-inherit" />}
-            className={clsx('h-8 !text-inherit', visibilityClasses)}
-          >
+          <Button small minimal icon={<Icon icon={Plus} />} className={addButton}>
             {t.components.editor2.ActionLinker.action}
           </Button>
         </CreateActionMenu>
-        <PopoverNext
-          animation="minimal"
-          arrow={false}
+        <Popover
           placement="right-start"
-          popoverClassName="[&>.bp6-popover-content]:!p-0 overflow-hidden"
+          compact
           content={
             <Menu>
               {(
@@ -75,11 +71,11 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
                 .map(([conditionType, { title, icon, description }]) => (
                   <MenuItem
                     key={conditionType}
-                    icon={<ActionIcon icon={icon} />}
+                    icon={icon}
                     text={title()}
                     labelElement={
                       <Tooltip content={description()}>
-                        <Icon className="!text-gray-300 dark:!text-gray-500" icon="info-sign" />
+                        <Icon className={s.info} icon={Info} />
                       </Tooltip>
                     }
                     onClick={() => {
@@ -126,15 +122,10 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
             </Menu>
           }
         >
-          <Button
-            small
-            minimal
-            icon={<Icon icon="plus" className="!text-inherit" />}
-            className={clsx('h-8 !text-inherit', visibilityClasses)}
-          >
+          <Button small minimal icon={<Icon icon={Plus} />} className={addButton}>
             {t.components.editor2.ActionLinker.condition}
           </Button>
-        </PopoverNext>
+        </Popover>
       </div>
 
       <ConditionChain actionAtom={actionAtom} index={index} />
@@ -192,8 +183,8 @@ const ConditionChain: FC<{
   }
 
   return (
-    <div className="ml-4 flex flex-wrap items-center gap-1">
-      <svg className="h-8" viewBox="0 0 40 50" fill="none" stroke="currentColor" strokeWidth="2">
+    <div className={s.chain}>
+      <svg className={s.connector} viewBox="0 0 40 50" fill="none" stroke="currentColor" strokeWidth="2">
         {index === 0 ? (
           <>
             <circle cx="6" cy="25" r="4" fill="currentColor" />
@@ -206,7 +197,7 @@ const ConditionChain: FC<{
       {joinJSX(
         conditionNodes,
         <svg
-          className="h-8"
+          className={s.connector}
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 50 50"
           stroke="currentColor"
@@ -215,7 +206,7 @@ const ConditionChain: FC<{
           <path d="M0 25h100" />
         </svg>,
       )}
-      <svg className="h-8" viewBox="50 50 50 50" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg className={s.connector} viewBox="50 50 50 50" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M90 96v-21h-90" strokeLinejoin="round" />
         <path d="M97 90l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -273,13 +264,13 @@ const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index,
   }
 
   return (
-    <div className="flex items-baseline">
-      <PopoverNext
+    <div className={s.condition}>
+      <Popover
         placement="bottom"
         content={
           <Menu>
             <MenuItem
-              icon="cross"
+              icon={X}
               intent="danger"
               text={t.common.delete}
               onClick={() => {
@@ -299,16 +290,14 @@ const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index,
           </Menu>
         }
       >
-        <Button minimal className="!px-0 !py-1 min-h-0 !font-normal !text-inherit">
+        <Button minimal className={s.conditionTitle}>
           {title}
         </Button>
-      </PopoverNext>
+      </Popover>
       <NumericInput2
         intOnly
         buttonPosition="none"
-        inputClassName={clsx(
-          'min-w-5 !p-0 !h-5 !leading-none !bg-transparent hover:!bg-gray-200 focus:!bg-gray-200 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none text-center font-semibold !text-inherit !text-[length:inherit]',
-        )}
+        inputClassName={s.value}
         style={{ width: String(displayValue).length + 0.5 + 'ch' }}
         value={displayValue}
         wheelStepSize={1}

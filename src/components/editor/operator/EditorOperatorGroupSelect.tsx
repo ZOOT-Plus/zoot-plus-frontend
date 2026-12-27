@@ -1,5 +1,5 @@
-import { MenuItem } from '@blueprintjs/core'
-
+import { MenuItem } from 'components/ui/Menu'
+import { Highlighter } from 'lucide-react'
 import { useController } from 'react-hook-form'
 
 import { useTranslation } from '../../../i18n/i18n'
@@ -37,7 +37,7 @@ export const EditorOperatorGroupSelect = ({ className, groups, ...controllerProp
           text={item.name}
           onClick={handleClick}
           onFocus={handleFocus}
-          selected={modifiers.active}
+          active={modifiers.active}
           disabled={modifiers.disabled}
         />
       )}
@@ -49,9 +49,9 @@ export const EditorOperatorGroupSelect = ({ className, groups, ...controllerProp
         <MenuItem
           key="create-new-item"
           text={t.components.editor.operator.EditorOperatorGroupSelect.create_new_group({ query })}
-          icon="text-highlight"
+          icon={Highlighter}
           onClick={handleClick}
-          selected={active}
+          active={active}
         />
       )}
       noResults={<MenuItem disabled text={t.components.editor.operator.EditorOperatorGroupSelect.no_matching_groups} />}

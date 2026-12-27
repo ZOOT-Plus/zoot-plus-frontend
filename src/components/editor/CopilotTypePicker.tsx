@@ -1,9 +1,13 @@
-import { Alert, Button, ButtonGroup, Callout, FormGroup, InputGroup, Tag } from '@blueprintjs/core'
-
+import { Alert } from 'components/ui/Dialog'
+import { Button, ButtonGroup } from 'components/ui/Button'
+import { Callout, Tag } from 'components/ui/Display'
+import { FormGroup, InputGroup } from 'components/ui/Forms'
+import { TriangleAlert } from 'lucide-react'
 import { FC, useState } from 'react'
 
 import { useTranslation } from '../../i18n/i18n'
 import { CopilotType } from '../../models/operation'
+import s from './EditorControls.module.css'
 
 interface CopilotTypePickerProps {
   type: CopilotType
@@ -21,8 +25,8 @@ export const CopilotTypePicker: FC<CopilotTypePickerProps> = ({ type, locked, on
 
   return (
     <FormGroup
-      className="mb-2"
-      contentClassName="grow"
+      className={s.typeField}
+      contentClassName={s.fieldContent}
       label={t.components.CopilotTypePicker.type_label}
       labelInfo={locked ? undefined : '*'}
     >
@@ -44,10 +48,10 @@ export const CopilotTypePicker: FC<CopilotTypePickerProps> = ({ type, locked, on
           {t.components.CopilotTypePicker.type_video}
         </Button>
       </ButtonGroup>
-      <Callout intent={locked ? 'none' : 'warning'} icon={null} className="mt-2 text-xs">
+      <Callout intent={locked ? 'none' : 'warning'} icon={null} className={s.typeNotice}>
         {locked ? (
           <span>
-            <Tag minimal className="mr-1">
+            <Tag minimal className={s.typeLabel}>
               {type === CopilotType.VIDEO
                 ? t.components.CopilotTypePicker.type_video
                 : t.components.CopilotTypePicker.type_prts}
@@ -72,8 +76,8 @@ export const VideoUrlField: FC<VideoUrlFieldProps> = ({ value, onChange }) => {
   const t = useTranslation()
   return (
     <FormGroup
-      className="mb-0"
-      contentClassName="grow"
+      className={s.videoField}
+      contentClassName={s.fieldContent}
       label={t.components.CopilotTypePicker.video_url}
       labelInfo="*"
       helperText={t.components.CopilotTypePicker.video_url_helper}
@@ -102,7 +106,7 @@ export const TypeSwitchConfirmAlert: FC<{
   return (
     <Alert
       intent="warning"
-      icon="warning-sign"
+      icon={TriangleAlert}
       cancelButtonText={t.components.Confirm.cancel}
       confirmButtonText={t.components.Confirm.confirm}
       isOpen={pendingType !== null}

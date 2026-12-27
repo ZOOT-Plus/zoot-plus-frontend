@@ -1,4 +1,7 @@
-import { Button, ButtonProps, Dialog, DialogBody, FormGroup, Switch } from '@blueprintjs/core'
+import { Button, ButtonProps } from 'components/ui/Button'
+import { Dialog, DialogBody } from 'components/ui/Dialog'
+import { FormGroup, Switch } from 'components/ui/Forms'
+import { Settings as SettingsIcon } from 'lucide-react'
 import { useAtom } from 'jotai'
 import { useState } from 'react'
 
@@ -40,7 +43,7 @@ export const Settings = (props: SettingsProps) => {
 
   return (
     <>
-      <Button icon="cog" {...props} onClick={openSettings} title={t.components.editor2.Settings.title} />
+      <Button icon={SettingsIcon} {...props} onClick={openSettings} title={t.components.editor2.Settings.title} />
 
       <Dialog isOpen={isOpen} onClose={closeSettings} title={t.components.editor2.Settings.title}>
         <DialogBody>

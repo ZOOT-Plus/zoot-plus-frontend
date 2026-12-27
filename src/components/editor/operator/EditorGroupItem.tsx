@@ -1,4 +1,6 @@
-import { Card, Elevation, Icon, NonIdealState } from '@blueprintjs/core'
+import { Card, NonIdealState } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { GripVertical } from 'lucide-react'
 import { UniqueIdentifier } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
@@ -10,6 +12,8 @@ import { useTranslation } from '../../../i18n/i18n'
 import { Sortable, SortableItemProps, useStableArray } from '../../dnd'
 import { CardDeleteOption, CardEditOption } from '../CardOptions'
 import { EditorOperatorItem } from './EditorOperatorItem'
+import s from './EditorPerformer.module.css'
+import card from '../EditorCard.module.css'
 
 export type GroupWithIdentifiedOperators = Omit<CopilotDocV1.Group, 'opers'> & {
   opers: (CopilotDocV1.Operator & { id: UniqueIdentifier })[]
@@ -43,30 +47,21 @@ export const EditorGroupItem = ({
   const operatorIds = useStableArray(group.opers?.map(getOperatorId) || [])
 
   return (
-    <Card
-      elevation={Elevation.TWO}
-      className={clsx(editing && 'bg-gray-100', isDragging && 'invisible')}
-      style={{ width: 'fit-content' }}
-    >
+    <Card elevation={2} className={clsx(s.group, editing && card.editing, isDragging && card.dragging)}>
       <SortableContext items={operatorIds} strategy={verticalListSortingStrategy}>
-        <div className="flex items-start mb-2">
-          <Icon
-            className="cursor-grab active:cursor-grabbing p-1 -mt-1 -ml-2 rounded-[1px]"
-            icon="drag-handle-vertical"
-            {...attributes}
-            {...listeners}
-          />
+        <div className={s.groupHeader}>
+          <Icon className={card.handle} icon={GripVertical} {...attributes} {...listeners} />
 
-          <h3 className="font-bold leading-none flex-grow">{group.name}</h3>
+          <h3 className={s.groupName}>{group.name}</h3>
 
           <CardEditOption active={editing} onClick={onEdit} />
-          <CardDeleteOption className="-mr-3" onClick={onRemove} />
+          <CardDeleteOption className={s.remove} onClick={onRemove} />
         </div>
 
         <ul>
           {group.opers?.map((operator, i) => (
             <Sortable
-              className="mb-2"
+              className={s.member}
               key={getOperatorId(operator)}
               id={getOperatorId(operator)}
               data={{ type: 'operator' }}

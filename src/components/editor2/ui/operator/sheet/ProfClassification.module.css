@@ -1,0 +1,94 @@
+.specialties {
+  padding: 0.5rem 1rem;
+  gap: 1rem;
+}
+.specialty,
+.profession {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.specialtyName,
+.name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.specialtyName {
+  cursor: pointer;
+  opacity: 0.5;
+  &:hover {
+    text-decoration: underline;
+    opacity: 0.9;
+  }
+  &.selected {
+    text-decoration: underline;
+    opacity: 1;
+  }
+}
+.divider {
+  margin: 0;
+}
+.professions {
+  padding-block: 0.25rem;
+}
+.profession {
+  position: relative;
+  flex-grow: 1;
+  min-width: 48px;
+  padding: 0.5rem;
+  cursor: pointer;
+}
+.marker {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: 0.25rem;
+  border-radius: 0.25rem;
+  background: black;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    background: white;
+  }
+}
+.name {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  @media (min-width: 640px) {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+}
+.icon {
+  filter: var(--ui-role-filter, invert(1));
+}
+.scroller,
+.list {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.scroller {
+  position: relative;
+}
+.list {
+  overflow: auto;
+}
+.centered {
+  justify-content: center;
+}
+.previous,
+.next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  filter: invert(1);
+  z-index: 10;
+}
+.previous {
+  left: 0;
+}
+.next {
+  right: 0;
+}

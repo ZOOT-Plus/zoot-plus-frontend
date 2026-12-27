@@ -1,4 +1,5 @@
-import { Button } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { ChevronsUpDown } from 'lucide-react'
 import { FC, Ref, useEffect, useMemo } from 'react'
 
 import { useLevels } from '../../../../apis/level'
@@ -6,6 +7,7 @@ import { i18nDefer, useTranslation } from '../../../../i18n/i18n'
 import { findLevelByStageName, hasHardMode } from '../../../../models/level'
 import { OpDifficulty } from '../../../../models/operation'
 import { DetailedSelect, DetailedSelectChoice } from '../../../editor/DetailedSelect'
+import s from './InfoEditor.module.css'
 
 interface DifficultyPickerProps {
   stageName?: string
@@ -59,7 +61,7 @@ export const DifficultyPicker: FC<DifficultyPickerProps> = ({ stageName, value, 
   }, [isValidLevel, value, onChange])
 
   return (
-    <div className="flex gap-2 items-baseline">
+    <div className={s.difficulty}>
       <DetailedSelect
         disabled={!isValidLevel}
         items={DIFFICULTIES}
@@ -67,16 +69,12 @@ export const DifficultyPicker: FC<DifficultyPickerProps> = ({ stageName, value, 
         onItemSelect={(item) => onChange(item.value as OpDifficulty, false)}
       >
         {
-          <Button
-            className="!border-gray-300 dark:!border-gray-600"
-            rightIcon="double-caret-vertical"
-            disabled={!isValidLevel}
-          >
+          <Button className={s.difficultyButton} rightIcon={ChevronsUpDown} disabled={!isValidLevel}>
             {(DIFFICULTIES.find((item) => item.value === value) ?? DIFFICULTIES[0]).title()}
           </Button>
         }
       </DetailedSelect>
-      <span className="text-xs opacity-50">
+      <span className={s.loadError}>
         {!stageName
           ? t.components.editor2.DifficultyPicker.select_level
           : !isValidLevel

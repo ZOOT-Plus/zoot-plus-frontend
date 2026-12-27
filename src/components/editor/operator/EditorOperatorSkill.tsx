@@ -1,6 +1,8 @@
-import { Button, IconName, MenuItem } from '@blueprintjs/core'
-import { Select } from '@blueprintjs/select'
-
+import { Button } from 'components/ui/Button'
+import { IconValue } from 'components/ui/Icon'
+import { MenuItem } from 'components/ui/Menu'
+import { Select } from 'components/ui/Select'
+import { ChevronsUpDown, Settings } from 'lucide-react'
 import { useMemo } from 'react'
 import { useController } from 'react-hook-form'
 
@@ -10,7 +12,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { useTranslation } from '../../../i18n/i18n'
 
 interface EditorOperatorSkillChoice {
-  icon?: IconName
+  icon?: IconValue
   title: string
   value: number | null
 }
@@ -30,28 +32,28 @@ export const EditorOperatorSkill = ({ name, control }: EditorOperatorSkillProps)
   const items = useMemo<EditorOperatorSkillChoice[]>(
     () => [
       {
-        icon: 'cog',
+        icon: Settings,
         title: t.components.editor.operator.EditorOperatorSkill.skill_number({
           count: 0,
         }),
         value: 0,
       },
       {
-        icon: 'cog',
+        icon: Settings,
         title: t.components.editor.operator.EditorOperatorSkill.skill_number({
           count: 1,
         }),
         value: 1,
       },
       {
-        icon: 'cog',
+        icon: Settings,
         title: t.components.editor.operator.EditorOperatorSkill.skill_number({
           count: 2,
         }),
         value: 2,
       },
       {
-        icon: 'cog',
+        icon: Settings,
         title: t.components.editor.operator.EditorOperatorSkill.skill_number({
           count: 3,
         }),
@@ -70,7 +72,8 @@ export const EditorOperatorSkill = ({ name, control }: EditorOperatorSkillProps)
       items={items}
       itemRenderer={(action, { handleClick, handleFocus, modifiers }) => (
         <MenuItem
-          selected={modifiers.active}
+          active={modifiers.active}
+          selected={action === selected}
           key={action.value}
           onClick={handleClick}
           onFocus={handleFocus}
@@ -82,13 +85,7 @@ export const EditorOperatorSkill = ({ name, control }: EditorOperatorSkillProps)
         onChange(item.value)
       }}
     >
-      <Button
-        icon={selected?.icon}
-        text={selected?.title}
-        rightIcon="double-caret-vertical"
-        onBlur={onBlur}
-        ref={ref}
-      />
+      <Button icon={selected?.icon} text={selected?.title} rightIcon={ChevronsUpDown} onBlur={onBlur} ref={ref} />
     </Select>
   )
 }

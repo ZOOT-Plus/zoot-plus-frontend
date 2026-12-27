@@ -1,4 +1,5 @@
-import { NonIdealState } from '@blueprintjs/core'
+import { NonIdealState } from 'components/ui/Display'
+import { Inbox } from 'lucide-react'
 import { DndContext, DragEndEvent, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
@@ -13,6 +14,7 @@ import { Sortable } from '../../dnd'
 import { EditorActionAdd, EditorActionAddProps } from './EditorActionAdd'
 import { EditorActionItem } from './EditorActionItem'
 import { validateAction } from './validation'
+import s from './EditorActions.module.css'
 
 export interface EditorActionsProps {
   control: Control<CopilotDocV1.Operation>
@@ -90,8 +92,8 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
   }
 
   return (
-    <div className="flex flex-wrap md:flex-nowrap min-h-[calc(100vh-6rem)]">
-      <div className="md:w-1/2 md:mr-8 w-full">
+    <div className={s.sequence}>
+      <div className={s.entry}>
         <EditorActionAdd
           control={control}
           editingAction={editingAction}
@@ -100,8 +102,8 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
         />
       </div>
 
-      <div className="  md:w-1/2 w-full">
-        <div className="overflow-auto h-[calc(100vh-6rem)] p-2 pt-0 pb-8 -mx-2">
+      <div className={s.list}>
+        <div className={s.scroll}>
           <DndContext
             sensors={sensors}
             onDragStart={handleDragStart}
@@ -112,7 +114,7 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
             <SortableContext items={actions.map(getId)} strategy={verticalListSortingStrategy}>
               <ul>
                 {actions.map((action, i) => (
-                  <Sortable id={getId(action)} key={getId(action)} className="mt-2">
+                  <Sortable id={getId(action)} key={getId(action)} className={s.action}>
                     {(attrs) => (
                       <EditorActionItem
                         action={action}
@@ -134,7 +136,7 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
           </DndContext>
 
           {actions.length === 0 && (
-            <NonIdealState title={t.components.editor.action.EditorActions.no_actions} className="" icon="inbox" />
+            <NonIdealState title={t.components.editor.action.EditorActions.no_actions} icon={Inbox} />
           )}
         </div>
       </div>

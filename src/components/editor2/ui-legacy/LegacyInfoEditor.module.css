@@ -1,0 +1,50 @@
+.info {
+  padding: 1rem 2rem 0;
+}
+.type {
+  margin-bottom: 0.5rem;
+}
+.field {
+  flex-grow: 1;
+}
+.hint {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.tag {
+  margin-right: 0.25rem;
+}
+.video {
+  margin-bottom: 1rem;
+}
+.url {
+  margin-bottom: 0;
+}
+.row {
+  display: flex;
+  flex-direction: column;
+}
+.stage,
+.details {
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .row {
+    flex-direction: row;
+  }
+  .stage {
+    width: 25%;
+    margin-right: 2rem;
+  }
+  .details {
+    width: 75%;
+  }
+}
+.stagePicker {
+  display: flex;
+}
+.suggest {
+  flex-grow: 1;
+  margin-right: 0.5rem;
+}

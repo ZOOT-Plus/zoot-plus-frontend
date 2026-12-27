@@ -1,5 +1,8 @@
-import { AnchorButton, Classes, MenuDivider, MenuItem, Tooltip } from '@blueprintjs/core'
-import { getCreateNewItem } from '@blueprintjs/select'
+import { AnchorButton } from 'components/ui/Button'
+import { MenuDivider, MenuItem } from 'components/ui/Menu'
+import { Tooltip } from 'components/ui/Popover'
+import { getCreateNewItem } from 'components/ui/Select'
+import { Highlighter, Share2 } from 'lucide-react'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
 import { FC, Ref, useEffect, useMemo, useState } from 'react'
@@ -17,6 +20,7 @@ import { Level, OpDifficulty } from '../../../../models/operation'
 import { formatError } from '../../../../utils/error'
 import { useDebouncedQuery } from '../../../../utils/useDebouncedQuery'
 import { Suggest } from '../../../Suggest'
+import s from './InfoEditor.module.css'
 
 interface LevelSelectProps {
   className?: string
@@ -127,7 +131,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({
   }, [selectedLevel])
 
   return (
-    <div className="flex flex-wrap gap-2 items-center">
+    <div className={s.level}>
       <Suggest<Level>
         items={levels}
         itemListPredicate={() => filteredLevels}
@@ -140,7 +144,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({
         onQueryChange={(query) => updateQuery(query, false)}
         onReset={() => onChange('')}
         disabled={isLoading}
-        className={clsx('items-stretch', isLoading && 'bp6-skeleton', className)}
+        className={clsx(s.suggest, isLoading && 'skeleton', className)}
         itemsEqual={(a, b) => a.stageId === b.stageId}
         itemDisabled={(item) => item.stageId === 'header'} // 避免 header 被选中为 active
         itemRenderer={(item, { handleClick, handleFocus, modifiers }) =>
@@ -150,7 +154,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({
             <MenuItem
               roleStructure="listoption"
               key={item.stageId}
-              className={clsx(modifiers.active && Classes.ACTIVE)}
+              active={modifiers.active}
               text={`${item.catThree} ${item.name}`}
               onClick={handleClick}
               onFocus={handleFocus}
@@ -178,9 +182,9 @@ export const LevelSelect: FC<LevelSelectProps> = ({
           <MenuItem
             key="create-new-item"
             roleStructure="listoption"
-            className={clsx(active && Classes.ACTIVE)}
+            active={active}
             text={`使用自定义关卡名 "${query}"`}
-            icon="text-highlight"
+            icon={Highlighter}
             onClick={handleClick}
             selected={!!selectedLevel && isCustomLevel(selectedLevel)}
           />
@@ -203,7 +207,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({
         <AnchorButton
           minimal
           large
-          icon="share"
+          icon={Share2}
           target="_blank"
           rel="noopener noreferrer"
           href={prtsMapUrl}
@@ -211,7 +215,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({
         />
       </Tooltip>
       {fetchError && (
-        <span className="text-xs opacity-50">
+        <span className={s.loadError}>
           {t.components.editor2.LevelSelect.load_error({
             error: formatError(fetchError),
           })}

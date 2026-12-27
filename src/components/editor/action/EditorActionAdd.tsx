@@ -1,5 +1,7 @@
-import { FilePenLine, Pencil, Plus, Timer } from 'lucide-react'
-import { Button, Callout, Card, Checkbox, TextArea } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { Callout, Card } from 'components/ui/Display'
+import { Checkbox, TextArea } from 'components/ui/Forms'
+import { FilePenLine, Pencil, Plus, Timer, X } from 'lucide-react'
 import { DevTool } from '@hookform/devtools'
 
 import { useEffect, useMemo } from 'react'
@@ -33,6 +35,8 @@ import { EditorActionDistance } from './EditorActionDistance'
 import { EditorActionModule } from './EditorActionModule'
 import { EditorActionRect } from './EditorActionRect'
 import { EditorActionSwipeParams } from './EditorActionSwipeParams'
+import s from './EditorActions.module.css'
+import card from '../EditorCard.module.css'
 
 export interface EditorActionAddProps {
   control: Control<CopilotDocV1.Operation>
@@ -222,18 +226,18 @@ export const EditorActionAdd = ({
 
   return (
     <form onSubmit={onSubmit}>
-      <Card className="mb-2 pb-8 pt-4 overflow-auto">
-        <div className="flex items-center mb-4">
-          <CardTitle className="mb-0" icon={isNew ? Plus : Pencil}>
+      <Card className={s.form}>
+        <div className={card.formHeader}>
+          <CardTitle className={card.formTitle} icon={isNew ? Plus : Pencil}>
             <span>
               {isNew ? t.components.editor.action.EditorActionAdd.add : t.components.editor.action.EditorActionAdd.edit}
               {t.components.editor.action.EditorActionAdd.action}
             </span>
           </CardTitle>
 
-          <div className="flex-1" />
+          <div className={card.spacer} />
 
-          <FormSubmitButton control={control} icon={isNew ? 'add' : 'edit'}>
+          <FormSubmitButton control={control} icon={isNew ? Plus : Pencil}>
             {isNew ? t.components.editor.action.EditorActionAdd.add : t.components.editor.action.EditorActionAdd.save}
           </FormSubmitButton>
 
@@ -245,8 +249,8 @@ export const EditorActionAdd = ({
 
         {import.meta.env.DEV && <DevTool control={control} />}
 
-        <div className="flex flex-col lg:flex-row">
-          <div className="flex flex-1">
+        <div className={s.typeRow}>
+          <div className={s.type}>
             <FormField2
               label={t.components.editor.action.EditorActionAdd.action_type}
               field="type"
@@ -263,7 +267,7 @@ export const EditorActionAdd = ({
           type === 'Retreat' ||
           type === 'SkillUsage' ||
           type === 'BulletTime') && (
-          <div className="flex">
+          <div className={s.parameterRow}>
             <FormField2<CopilotDocV1.ActionDeploy | CopilotDocV1.ActionSkillOrRetreatOrBulletTime>
               label={t.components.editor.action.EditorActionAdd.operator_group_name}
               description={t.components.editor.action.EditorActionAdd.select_operator_description}
@@ -298,7 +302,7 @@ export const EditorActionAdd = ({
         )}
 
         {(type === 'Deploy' || type === 'Skill' || type === 'Retreat' || type === 'BulletTime') && (
-          <div className="flex">
+          <div className={s.parameterRow}>
             <EditorActionOperatorLocation
               shouldUnregister
               actionType={type}
@@ -311,8 +315,8 @@ export const EditorActionAdd = ({
 
         {type === 'Click' && (
           <>
-            <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.click_hint}</Callout>
-            <div className="flex flex-col">
+            <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.click_hint}</Callout>
+            <div className={s.bounds}>
               <EditorActionOperatorLocation
                 shouldUnregister
                 actionType={type}
@@ -332,8 +336,8 @@ export const EditorActionAdd = ({
 
         {type === 'SetUnitLocation' && (
           <>
-            <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.set_unit_location_hint}</Callout>
-            <div className="flex">
+            <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.set_unit_location_hint}</Callout>
+            <div className={s.parameterRow}>
               <FormField2<CopilotDocV1.ActionSetUnitLocation>
                 label={t.components.editor.action.EditorActionAdd.operator_group_name}
                 field="name"
@@ -352,7 +356,7 @@ export const EditorActionAdd = ({
                 />
               </FormField2>
             </div>
-            <div className="flex">
+            <div className={s.parameterRow}>
               <EditorActionOperatorLocation
                 shouldUnregister
                 actionType={type}
@@ -366,8 +370,8 @@ export const EditorActionAdd = ({
 
         {type === 'Swipe' && (
           <>
-            <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.swipe_hint}</Callout>
-            <div className="flex flex-col">
+            <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.swipe_hint}</Callout>
+            <div className={s.bounds}>
               <EditorActionRect
                 shouldUnregister
                 label={t.components.editor.action.EditorActionAdd.swipe_begin}
@@ -383,20 +387,20 @@ export const EditorActionAdd = ({
                 name="end"
               />
             </div>
-            <div className="flex mt-2">
+            <div className={s.swipe}>
               <EditorActionSwipeParams control={control} />
             </div>
           </>
         )}
 
         {type === 'Deploy' && (
-          <div className="flex">
+          <div className={s.parameterRow}>
             <EditorActionOperatorDirection shouldUnregister control={control} name="direction" />
           </div>
         )}
 
         {type === 'SkillUsage' && (
-          <div className="flex gap-2">
+          <div className={s.skillUsage}>
             <FormField2
               label={t.components.editor.action.EditorActionAdd.skill_usage}
               field="skillUsage"
@@ -428,7 +432,7 @@ export const EditorActionAdd = ({
         {type === 'MoveCamera' && (
           <>
             <Callout>{t.components.editor.action.EditorActionAdd.camera_movement_hint}</Callout>
-            <div className="flex items-center mt-2">
+            <div className={s.camera}>
               <EditorActionDistance shouldUnregister control={control} name="distance" />
               <Controller
                 control={control}
@@ -445,34 +449,34 @@ export const EditorActionAdd = ({
           </>
         )}
 
-        <div className="h-px w-full bg-gray-200 mt-4 mb-6" />
+        <div className={card.separator} />
 
         <EditorActionModule
           title={t.components.editor.action.EditorActionAdd.execution_conditions}
           icon={Timer}
-          className="font-bold"
+          className={s.moduleTitle}
         >
-          <div className="flex flex-wrap">
+          <div className={s.conditions}>
             <EditorActionExecPredicateKills control={control} />
             <EditorActionExecPredicateCooling control={control} />
           </div>
-          <div className="flex flex-wrap">
+          <div className={s.conditions}>
             <EditorActionExecPredicateCosts control={control} />
             <EditorActionExecPredicateCostChange control={control} />
           </div>
-          <div className="flex flex-wrap">
+          <div className={s.conditions}>
             <EditorActionPreDelay control={control} />
             <EditorActionRearDelay control={control} />
           </div>
         </EditorActionModule>
-        <div className="h-px w-full bg-gray-200 mt-4 mb-6" />
+        <div className={card.separator} />
 
         <EditorActionModule
           title={t.components.editor.action.EditorActionAdd.log}
           icon={FilePenLine}
-          className="font-bold"
+          className={s.moduleTitle}
         >
-          <div className="flex flex-col w-full">
+          <div className={s.log}>
             <EditorActionDocColor shouldUnregister control={control} name="docColor" />
 
             <FormField
@@ -497,13 +501,13 @@ export const EditorActionAdd = ({
           </div>
         </EditorActionModule>
 
-        <div className="mt-4 flex">
-          <FormSubmitButton control={control} icon={isNew ? 'add' : 'edit'}>
+        <div className={s.submit}>
+          <FormSubmitButton control={control} icon={isNew ? Plus : Pencil}>
             {isNew ? t.components.editor.action.EditorActionAdd.add : t.components.editor.action.EditorActionAdd.save}
           </FormSubmitButton>
 
           {!isNew && (
-            <Button icon="cross" className="ml-2" onClick={onCancel}>
+            <Button icon={X} className={card.cancel} onClick={onCancel}>
               {t.components.editor.action.EditorActionAdd.cancel_edit}
             </Button>
           )}

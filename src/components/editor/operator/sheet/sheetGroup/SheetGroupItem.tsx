@@ -1,6 +1,10 @@
-import { Alert, Button, Card, Collapse, Icon, Intent, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
-
-import clsx from 'clsx'
+import { Alert, Collapse } from 'components/ui/Dialog'
+import { Button } from 'components/ui/Button'
+import { Card } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
+import { ArrowLeft, Check, Star, TriangleAlert, Users } from 'lucide-react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { FC, ReactNode, useRef, useState } from 'react'
 
@@ -16,6 +20,7 @@ import { useSheet } from '../SheetProvider'
 import { CollapseButton, SheetGroupOperatorSelectProp } from './CollapseButton'
 import { OperatorInGroupItem, OperatorInGroupItemProp } from './OperatorInGroupItem'
 import { SheetOperatorEditor } from './SheetOperatorEditor'
+import s from '../SheetGroup.module.css'
 
 export interface GroupItemProps extends SheetGroupOperatorSelectProp, GroupListModifyProp {
   exist: boolean
@@ -51,7 +56,7 @@ const GroupTitle = ({ groupTitle, renameSubmit }: { renameSubmit?: (newName: str
     <>
       <Alert
         onConfirm={editContinue}
-        intent={Intent.DANGER}
+        intent={'danger'}
         onCancel={editCancel}
         confirmButtonText={t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.cancel}
         cancelButtonText={t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.confirm}
@@ -60,7 +65,7 @@ const GroupTitle = ({ groupTitle, renameSubmit }: { renameSubmit?: (newName: str
         <p>{t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.unsaved_changes}</p>
       </Alert>
       <form
-        className="flex items-center"
+        className={s.rename}
         onSubmit={(event) => {
           event.preventDefault()
           ignoreBlur.current = true
@@ -69,11 +74,11 @@ const GroupTitle = ({ groupTitle, renameSubmit }: { renameSubmit?: (newName: str
           editCancel()
         }}
       >
-        <div className="flex items-center w-full">
-          <Icon icon="people" />
+        <div className={s.title}>
+          <Icon icon={Users} />
           <input
             title={t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.edit_group_name}
-            className={clsx('ml-1 w-full bg-transparent text-xs', !renameSubmit && 'placeholder:text-current')}
+            className={s.nameInput}
             autoComplete="off"
             disabled={!renameSubmit}
             onFocus={() => setNameEditState(true)}
@@ -84,7 +89,7 @@ const GroupTitle = ({ groupTitle, renameSubmit }: { renameSubmit?: (newName: str
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
           />
-          {nameEditState && <Button minimal icon="tick" type="submit" onMouseDown={(e) => e.preventDefault()} />}
+          {nameEditState && <Button minimal icon={Check} type="submit" onMouseDown={(e) => e.preventDefault()} />}
         </div>
       </form>
     </>
@@ -107,16 +112,16 @@ export const SheetGroupItem: FC<SheetGroupItemProp> = ({ groupInfo, itemType }) 
   const [operatorCollapse, setOperatorCollapse] = useState(defaultOperatorCollapseOpen)
 
   return (
-    <Card interactive={!selected} className="mt-1 mx-0.5">
-      <div className="flex items-center justify-between">
+    <Card interactive={!selected} className={s.group}>
+      <div className={s.groupHeader}>
         <GroupTitle groupTitle={groupInfo.name} renameSubmit={onGroupNameChange} />
-        <div className="flex items-center">
+        <div className={s.actions}>
           <CollapseButton isCollapse={operatorCollapse} onClick={() => setOperatorCollapse((prev) => !prev)} />
           {ActionList}
         </div>
       </div>
       <Collapse isOpen={operatorCollapse}>
-        <div className="w-full pt-1">
+        <div className={s.members}>
           {groupInfo.opers?.length
             ? groupInfo.opers?.map((item) => (
                 <OperatorInGroupItem
@@ -194,7 +199,7 @@ const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp
           <>
             <Button
               minimal
-              icon="arrow-left"
+              icon={ArrowLeft}
               title={t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.use_recommended_group}
               onClick={() => submitGroupInSheet({ name, opers })}
             />
@@ -224,7 +229,7 @@ const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp
             <Button
               minimal
               disabled={!!selected}
-              icon={selected && equal ? 'tick' : 'arrow-left'}
+              icon={selected && equal ? Check : ArrowLeft}
               title={
                 selected
                   ? equal
@@ -270,13 +275,13 @@ const GroupPinOption: FC<GroupPinOptionProp> = ({ pinned, onPinChange, isDuplica
       : t.components.editor.operator.sheet.sheetGroup.SheetGroupItem.add_to_favorites
 
   return (
-    <PopoverNext
+    <Popover
       disabled={!pinned && !isDuplicate}
       content={
-        <Menu className="p-0">
+        <Menu className={s.pinMenu}>
           <MenuItem
             text={pinText}
-            icon={pinned ? 'star' : isDuplicate ? 'warning-sign' : 'star-empty'}
+            icon={pinned ? <Icon icon={Star} filled /> : isDuplicate ? TriangleAlert : Star}
             onClick={onPinChange}
           />
         </Menu>
@@ -284,10 +289,10 @@ const GroupPinOption: FC<GroupPinOptionProp> = ({ pinned, onPinChange, isDuplica
     >
       <Button
         minimal
-        icon={pinned ? 'star' : 'star-empty'}
+        icon={pinned ? <Icon icon={Star} filled /> : Star}
         title={pinText}
         onClick={pinned || isDuplicate ? undefined : onPinChange}
       />
-    </PopoverNext>
+    </Popover>
   )
 }

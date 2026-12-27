@@ -36,7 +36,7 @@
       background: var(--ui-pressed);
     }
 
-    &[data-intent]:not([data-intent='none']) {
+    &:not([data-intent='none']) {
       color: white;
       border-color: transparent;
       background: var(--intent-bg);

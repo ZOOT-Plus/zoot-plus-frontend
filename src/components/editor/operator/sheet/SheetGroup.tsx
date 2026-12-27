@@ -1,5 +1,8 @@
-import { Button, Divider, H6, InputGroup, Intent } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Divider, H6 } from 'components/ui/Display'
+import { InputGroup } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { Check, Plus, RotateCcw, Settings, Star, ThumbsUp, Users } from 'lucide-react'
 import { useAtomValue } from 'jotai'
 import { FC, useMemo, useState } from 'react'
 
@@ -13,6 +16,7 @@ import { SheetContainerSkeleton, SheetContainerSkeletonProps } from './SheetCont
 import { GroupNoData } from './SheetNoneData'
 import { useSheet } from './SheetProvider'
 import { SheetGroupItem, SheetGroupItemProp } from './sheetGroup/SheetGroupItem'
+import s from './SheetGroup.module.css'
 
 export interface SheetGroupProps {}
 
@@ -34,7 +38,7 @@ const EditorGroupName: FC = () => {
     if (!name) {
       AppToaster.show({
         message: t.components.editor.operator.sheet.SheetGroup.group_name_empty,
-        intent: Intent.DANGER,
+        intent: 'danger',
       })
     } else {
       if (submitGroupInSheet({ name })) setGroupName('')
@@ -42,7 +46,7 @@ const EditorGroupName: FC = () => {
   }
 
   return (
-    <div className="flex px-3 items-center">
+    <div className={s.newGroup}>
       <InputGroup
         type="text"
         value={groupName}
@@ -50,16 +54,16 @@ const EditorGroupName: FC = () => {
         onChange={(e) => setGroupName(e.target.value)}
         fill
       />
-      <div className="flex items-center">
+      <div className={s.actions}>
         <Button
           minimal
-          icon="tick"
+          icon={Check}
           title={t.components.editor.operator.sheet.SheetGroup.add}
           onClick={addGroupHandle}
         />
         <Button
           minimal
-          icon="reset"
+          icon={RotateCcw}
           title={t.components.editor.operator.sheet.SheetGroup.reset}
           onClick={() => setGroupName('')}
         />
@@ -98,26 +102,26 @@ const SheetGroup: FC<SheetGroupProps> = () => {
 
   return (
     <>
-      <div className="flex px-1">
-        <div className="flex-1 sticky top-0 h-screen flex flex-col">
-          <div className="grow overflow-y-auto">
+      <div className={s.columns}>
+        <div className={s.configured}>
+          <div className={s.scroll}>
             <SheetContainerSkeleton
               title={t.components.editor.operator.sheet.SheetGroup.add_operator_group}
-              icon="add"
+              icon={Plus}
               mini
-              className="sticky top-0 z-10 backdrop-blur-lg py-1"
+              className={s.header}
             >
               <EditorGroupName />
             </SheetContainerSkeleton>
             <SheetGroupItemsWithSkeleton
               title={t.components.editor.operator.sheet.SheetGroup.configured_groups}
-              icon="cog"
+              icon={Settings}
               mini
               groups={existedGroups}
               itemType="selected"
             />
             {!!existedGroups.length && (
-              <H6 className="my-2 text-center">
+              <H6 className={s.count}>
                 {t.components.editor.operator.sheet.SheetGroup.group_count({
                   count: existedGroups.length,
                 })}
@@ -126,17 +130,17 @@ const SheetGroup: FC<SheetGroupProps> = () => {
           </div>
         </div>
         <Divider />
-        <div className="flex-1">
+        <div className={s.suggestions}>
           <SheetGroupItemsWithSkeleton
             title={t.components.editor.operator.sheet.SheetGroup.recommended_groups}
-            icon="thumbs-up"
+            icon={ThumbsUp}
             mini
             groups={defaultGroup}
             itemType="recommend"
           />
           <SheetGroupItemsWithSkeleton
             title={t.components.editor.operator.sheet.SheetGroup.favorite_groups}
-            icon="star"
+            icon={<Icon icon={Star} filled />}
             mini
             groups={favGroups}
             itemType="fav"
@@ -150,7 +154,7 @@ const SheetGroup: FC<SheetGroupProps> = () => {
 export const SheetGroupContainer: FC<SheetGroupProps> = () => {
   const t = useTranslation()
   return (
-    <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetGroup.set_operator_groups} icon="people">
+    <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetGroup.set_operator_groups} icon={Users}>
       <SheetGroup />
     </SheetContainerSkeleton>
   )

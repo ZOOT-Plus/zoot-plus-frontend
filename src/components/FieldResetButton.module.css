@@ -1,0 +1,8 @@
+.reset {
+  visibility: hidden;
+  pointer-events: none;
+  [data-input-group]:hover &:enabled {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}

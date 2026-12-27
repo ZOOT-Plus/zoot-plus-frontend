@@ -1,0 +1,20 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  margin-top: -3.5rem;
+  padding-top: 3.5rem;
+
+  @media (min-width: 768px) {
+    height: 100vh;
+  }
+}
+
+.workspace {
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.details {
+  height: 100%;
+  overflow: auto;
+}

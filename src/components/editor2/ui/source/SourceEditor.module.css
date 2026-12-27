@@ -1,0 +1,74 @@
+.drawer {
+  max-width: 800px;
+}
+.timeout {
+  max-width: 24rem;
+  margin-block: 0.5rem;
+}
+.title {
+  margin-left: 0.5rem;
+}
+.spacer {
+  flex: 1 1 0%;
+}
+.tool {
+  margin-right: 1rem;
+}
+.workspace {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 0.5rem;
+  padding: 0.5rem 2rem;
+  background: var(--ui-page);
+}
+.summary {
+  cursor: pointer;
+}
+.issues {
+  padding: 0;
+}
+.source {
+  flex-grow: 1;
+  padding: 0.25rem;
+  resize: none;
+  border: 1px solid #e5e7eb;
+  background: var(--ui-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  &:focus {
+    outline: 2px solid #d8b4fe;
+  }
+}
+.workspace,
+.source {
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    background: #0f172a;
+    color: var(--ui-on-primary);
+  }
+  .drawer & {
+    :global(html[data-theme='high-contrast']) & {
+      background: var(--ui-surface);
+      color: var(--ui-muted);
+      border-bottom: 1px solid var(--ui-hover);
+      box-shadow: none;
+    }
+  }
+}
+.idle [data-progress] {
+  transition: none;
+}
+.countdown [data-progress] {
+  transition: stroke-dashoffset var(--countdown) linear;
+}
+.recovery {
+  max-width: 1280px;
+  height: 100vh;
+  margin: 1rem auto 0;
+  display: flex;
+  flex-direction: column;
+}
+.recoveryCard {
+  padding: 0;
+  flex-grow: 1;
+  overflow: hidden;
+}

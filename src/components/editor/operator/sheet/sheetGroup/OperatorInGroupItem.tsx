@@ -1,5 +1,4 @@
-import { Card } from '@blueprintjs/core'
-
+import { Card } from 'components/ui/Display'
 import { FC } from 'react'
 
 import { useLocalizedOperatorName } from 'models/operator'
@@ -7,6 +6,7 @@ import { useLocalizedOperatorName } from 'models/operator'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
 import { Operator } from '../../EditorSheet'
 import { SkillAboutTrigger } from '../SheetOperatorSkillAbout'
+import s from '../SheetGroup.module.css'
 
 export interface OperatorInGroupItemProp {
   operatorInfo: Operator
@@ -17,11 +17,11 @@ export const OperatorInGroupItem: FC<OperatorInGroupItemProp> = ({
   onOperatorSkillChange,
   operatorInfo: { name, ...restField },
 }) => (
-  <Card className="flex items-center mb-1 w-full h-full justify-between">
+  <Card className={s.member}>
     <>
-      <div className="flex items-center">
+      <div className={s.identity}>
         <OperatorAvatar identity={{ name, role: restField.role }} name={name} size="large" />
-        <p className="font-bold leading-none text-center truncate ml-2 mr-auto">{useLocalizedOperatorName(name)}</p>
+        <p className={s.memberName}>{useLocalizedOperatorName(name)}</p>
       </div>
       {!!onOperatorSkillChange && (
         <SkillAboutTrigger operator={{ name, ...restField }} onSkillChange={onOperatorSkillChange} />

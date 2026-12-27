@@ -1,5 +1,5 @@
-import { Icon as ActionIcon } from 'components/ui/Icon'
-import { Button } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { Plus } from 'lucide-react'
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
@@ -17,6 +17,7 @@ import { AtomRenderer } from '../AtomRenderer'
 import { OperatorSelect } from '../operator/OperatorSelect'
 import { ActionItem } from './ActionItem'
 import { CreateActionMenu } from './CreateActionMenu'
+import s from './ActionEditor.module.css'
 
 interface ActionEditorProps {
   className?: string
@@ -52,15 +53,12 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
   }
 
   return (
-    <div
-      className={clsx('px-4 grow min-h-0 pb-4', className)}
-      onMouseDownCapture={() => toggleSelectorPanel && setSelectorMode('map')}
-    >
-      <header className="sticky top-14 z-10 flex flex-wrap items-center gap-2 bg-zinc-50 py-2 md:top-0 dark:bg-[#2f343c] [.high-contrast-theme_&]:!bg-[#18181c]">
-        <h3 className="text-lg font-bold">
+    <div className={clsx(s.editor, className)} onMouseDownCapture={() => toggleSelectorPanel && setSelectorMode('map')}>
+      <header className={s.header}>
+        <h3 className={s.title}>
           {t.components.editor2.ActionEditor.action_sequence} ({actionAtoms.length})
         </h3>
-        <div className="ml-auto flex flex-wrap justify-end gap-1 [&_.bp6-button]:!px-2 max-lg:[&_.bp6-icon]:hidden">
+        <div className={s.toolbar}>
           {[CopilotDocV1.Type.Deploy, CopilotDocV1.Type.Skill, CopilotDocV1.Type.Retreat].map((type) => {
             const info = findActionType(type)
             return (
@@ -74,7 +72,7 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
                   ref={type === CopilotDocV1.Type.Deploy ? deployButton : undefined}
                   outlined
                   aria-label={info.title()}
-                  icon={<ActionIcon icon={info.icon} />}
+                  icon={info.icon}
                 >
                   {info.shortTitle()}
                 </Button>
@@ -82,7 +80,7 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
             )
           })}
           <CreateActionMenu>
-            <Button outlined icon="plus" intent="primary">
+            <Button outlined icon={Plus} intent="primary">
               {t.components.editor2.ActionEditor.add_action}
             </Button>
           </CreateActionMenu>
@@ -90,7 +88,7 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
       </header>
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext items={actionIds}>
-          <ul className="flex flex-col" ref={listRef}>
+          <ul className={s.sequence} ref={listRef}>
             {actionAtoms.map((actionAtom, index) => (
               <AtomRenderer
                 key={actionAtom.toString()}

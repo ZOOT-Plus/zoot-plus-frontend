@@ -1,5 +1,4 @@
-import { Tag } from '@blueprintjs/core'
-
+import { Tag } from 'components/ui/Display'
 import { useTranslation } from '../../../../../i18n/i18n'
 import {
   DEFAULTPROFID,
@@ -8,6 +7,7 @@ import {
   defaultRarityFilter,
   useOperatorFilterProvider,
 } from '../../../../editor/operator/sheet/sheetOperator/SheetOperatorFilterProvider'
+import s from './SheetList.module.css'
 
 export const OperatorFilterSummary = () => {
   const labels = useTranslation().components.editor2.OperatorFilterSummary
@@ -55,10 +55,10 @@ export const OperatorFilterSummary = () => {
   }
 
   return (
-    <div className="operator-filter-summary sticky -top-4 z-20 mb-2 flex min-h-8 flex-wrap items-center justify-end gap-1 border-y border-gray-200 bg-zinc-50 py-4 dark:border-gray-700 dark:bg-[#2f343c]">
-      <span className="text-xs font-semibold text-gray-500">{labels.current}</span>
+    <div className={s.filters}>
+      <span className={s.label}>{labels.current}</span>
       {filters.map(({ key, label, onRemove }) => (
-        <Tag key={key} className="dark:!bg-slate-700 dark:!text-slate-100" minimal onRemove={onRemove}>
+        <Tag key={key} className={s.tag} minimal onRemove={onRemove}>
           {label}
         </Tag>
       ))}

@@ -1,38 +1,27 @@
-import { Suggest as BlueprintSuggest, SuggestProps as BlueprintSuggestProps } from '@blueprintjs/select'
+import { useEffect } from 'react'
+import type { ControllerFieldState } from 'react-hook-form'
 
-import { noop } from 'lodash-es'
-import { useEffect, useRef } from 'react'
-import { ControllerFieldState } from 'react-hook-form'
-
-import { UseDebouncedQueryParams, useDebouncedQuery } from '../utils/useDebouncedQuery'
+import { type UseDebouncedQueryParams, useDebouncedQuery } from '../utils/useDebouncedQuery'
 import { FieldResetButton } from './FieldResetButton'
+import { Suggest as Picker, type SuggestProps } from './ui/Select'
 
-interface SuggestProps<T> extends Omit<BlueprintSuggestProps<T>, 'onQueryChange'>, UseDebouncedQueryParams {
-  query?: string // controlled query, optional
+interface DebouncedSuggestProps<T> extends SuggestProps<T>, UseDebouncedQueryParams {
   fieldState?: ControllerFieldState
   onReset?: () => void
 }
 
-export const Suggest = <T,>({
+export function Suggest<T>({
   debounceTime = 100,
   fieldState,
   query: externalQuery,
   onQueryChange,
   onDebouncedQueryChange,
   onReset,
-
   itemListPredicate,
   selectedItem,
   inputProps,
-  ...suggestProps
-}: SuggestProps<T>) => {
-  // 禁用掉 focus 自动选中输入框文字的功能
-  // https://github.com/palantir/blueprint/blob/b41f668461e63e2c20caf54a3248181fe01161c4/packages/select/src/components/suggest/suggest2.tsx#L229
-  const ref = useRef<BlueprintSuggest<T>>(null)
-  if (ref.current && ref.current['selectText'] !== noop) {
-    ref.current['selectText'] = noop
-  }
-
+  ...props
+}: DebouncedSuggestProps<T>) {
   const { query, debouncedQuery, updateQuery } = useDebouncedQuery({
     query: externalQuery,
     debounceTime,
@@ -41,33 +30,20 @@ export const Suggest = <T,>({
   })
 
   useEffect(() => {
-    if (fieldState && !fieldState.isTouched) {
-      updateQuery('', true)
-    }
+    if (fieldState && !fieldState.isTouched) updateQuery('', true)
   }, [fieldState, updateQuery])
 
   return (
-    <BlueprintSuggest<T>
-      ref={ref}
+    <Picker
+      {...props}
       query={query}
-      onQueryChange={(query) => updateQuery(query, false)}
+      onQueryChange={(value) => updateQuery(value, false)}
       selectedItem={selectedItem}
-      itemListPredicate={itemListPredicate ? (query, items) => itemListPredicate(debouncedQuery, items) : undefined}
+      itemListPredicate={itemListPredicate && ((_, items) => itemListPredicate(debouncedQuery, items))}
       inputProps={{
-        onKeyDown: (event) => {
-          // prevent form submission
-          if (event.key === 'Enter') {
-            event.preventDefault()
-          }
-        },
         rightElement: (
           <FieldResetButton
-            disabled={
-              !(
-                // enabled =
-                (fieldState ? fieldState.isDirty : onReset ? query || selectedItem !== null : false)
-              )
-            }
+            disabled={fieldState ? !fieldState.isDirty : !(onReset && (query || selectedItem !== null))}
             onReset={() => {
               updateQuery('', true)
               onReset?.()
@@ -76,10 +52,6 @@ export const Suggest = <T,>({
         ),
         ...inputProps,
       }}
-      popoverProps={{
-        placement: 'bottom-start',
-      }}
-      {...suggestProps}
     />
   )
 }

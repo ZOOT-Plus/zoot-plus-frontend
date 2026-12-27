@@ -1,5 +1,5 @@
-import { Button } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { ChevronsUpDown, Slash } from 'lucide-react'
 import { useController } from 'react-hook-form'
 
 import { DetailedSelect, DetailedSelectChoice, DetailedSelectItem } from 'components/editor/DetailedSelect'
@@ -37,7 +37,7 @@ export const EditorOperatorSkillUsage = <T extends CopilotDocV1.Operator | Copil
       value={selectedAction?.value}
     >
       <Button
-        icon={selectedAction?.icon || 'slash'}
+        icon={selectedAction?.icon || Slash}
         text={
           selectedAction
             ? typeof selectedAction.title === 'function'
@@ -45,7 +45,7 @@ export const EditorOperatorSkillUsage = <T extends CopilotDocV1.Operator | Copil
               : selectedAction.title
             : t.components.editor.operator.EditorOperatorSkillUsage.select_skill_usage
         }
-        rightIcon="double-caret-vertical"
+        rightIcon={ChevronsUpDown}
         onBlur={onBlur}
         ref={ref}
       />

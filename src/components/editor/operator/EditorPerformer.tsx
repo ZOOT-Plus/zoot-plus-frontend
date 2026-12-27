@@ -1,5 +1,6 @@
-import { User as UserIcon, Users } from 'lucide-react'
-import { Callout, Icon, NonIdealState } from '@blueprintjs/core'
+import { Callout, NonIdealState } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Info, User as UserIcon, Users } from 'lucide-react'
 import {
   Active,
   DndContext,
@@ -29,6 +30,7 @@ import { EditorGroupItem } from './EditorGroupItem'
 import { EditorOperatorItem } from './EditorOperatorItem'
 import { EditorPerformerAdd, EditorPerformerAddProps, PerformerType } from './EditorPerformerAdd'
 import { EditorSheetTrigger } from './EditorSheet'
+import s from './EditorPerformer.module.css'
 
 export interface EditorPerformerProps {
   control: Control<CopilotDocV1.Operation>
@@ -143,8 +145,8 @@ const AdditionalOperatorsFromActions: FC<AdditionalOperatorsFromActionsProps> = 
   }
 
   return (
-    <Callout className="flex items-center py-2 mb-2" icon={null} intent="primary">
-      <Icon icon="info-sign" className="mr-1" />
+    <Callout className={s.additional} icon={null} intent="primary">
+      <Icon icon={Info} className={s.info} />
       {t.components.editor.operator.EditorPerformer.ungrouped_operators}: {additionalOperatorsFromActions.join(', ')}
     </Callout>
   )
@@ -562,9 +564,9 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
   return (
     <>
-      <div className="flex flex-wrap md:flex-nowrap">
-        <div className="w-full md:w-1/3 md:mr-8 flex flex-col pb-8">
-          <div className="mb-2">
+      <div className={s.layout}>
+        <div className={s.entry}>
+          <div className={s.quickEdit}>
             <EditorSheetTrigger
               submitOperator={submitOperator}
               submitGroup={submitGroup}
@@ -588,9 +590,9 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
             submitGroup={submitGroup}
           />
         </div>
-        <div className="w-full md:w-2/3 pb-8">
+        <div className={s.roster}>
           <AdditionalOperatorsFromActions control={control} operators={operators} groups={groups} />
-          <div className="mt-2 relative">
+          <div className={s.board}>
             <DndContext
               sensors={sensors}
               onDragStart={handleDragStart}
@@ -602,7 +604,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                 <FactItem
                   title={t.components.editor.operator.EditorPerformer.operators}
                   icon={UserIcon}
-                  className="font-bold"
+                  className={s.sectionTitle}
                 />
 
                 {operators.length === 0 && (
@@ -610,10 +612,10 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                 )}
 
                 <SortableContext items={operatorIds} strategy={verticalListSortingStrategy}>
-                  <ul className="flex flex-wrap">
+                  <ul className={s.list}>
                     {operators.map((operator) => (
                       <Sortable
-                        className="mt-2 mr-2"
+                        className={s.operatorSlot}
                         key={getId(operator)}
                         id={getId(operator)}
                         data={{ type: 'operator' }}
@@ -642,20 +644,20 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
               <FactItem
                 title={t.components.editor.operator.EditorPerformer.operator_groups}
                 icon={Users}
-                className="font-bold mt-8"
+                className={s.groupsTitle}
               />
 
               {groups.length === 0 && (
                 // extra div container: NonIdealState is using height: 100% which causes unexpected overflow
-                <div className="relative">
+                <div className={s.emptyGroups}>
                   <NonIdealState title={t.components.editor.operator.EditorPerformer.no_operator_groups} />
                 </div>
               )}
 
               <SortableContext items={groupIds} strategy={verticalListSortingStrategy}>
-                <ul className="flex flex-wrap">
+                <ul className={s.list}>
                   {groups.map((group) => (
-                    <Sortable className="mt-4 mr-4" key={getId(group)} id={getId(group)} data={{ type: 'group' }}>
+                    <Sortable className={s.groupSlot} key={getId(group)} id={getId(group)} data={{ type: 'group' }}>
                       {(attrs) => (
                         <EditorGroupItem
                           group={group}

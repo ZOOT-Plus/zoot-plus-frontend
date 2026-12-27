@@ -1,5 +1,6 @@
-import { Divider, H4, H5, Icon } from '@blueprintjs/core'
-
+import { Divider, H4, H5 } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
 import { FC, HTMLAttributes, ImgHTMLAttributes, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -8,6 +9,7 @@ import {
   DEFAULTSUBPROFID,
   useOperatorFilterProvider,
 } from 'components/editor/operator/sheet/sheetOperator/SheetOperatorFilterProvider'
+import s from './ProfClassification.module.css'
 
 export interface ProfClassification {}
 
@@ -20,14 +22,11 @@ export const ProfClassification: FC<ProfClassification> = () => {
 
   return (
     <div>
-      <UlWithArrow className="px-4 py-2 gap-4 " key={selectedProf[0]}>
+      <UlWithArrow className={s.specialties} key={selectedProf[0]}>
         {subProfs.map((subProf) => (
-          <li key={subProf.id} className="flex items-center justify-center">
+          <li key={subProf.id} className={s.specialty}>
             <H4
-              className={clsx(
-                'truncate cursor-pointer opacity-50 hover:underline hover:opacity-90 m-0',
-                selectedProf.includes(subProf.id) && '!opacity-100 underline',
-              )}
+              className={clsx(s.specialtyName, selectedProf.includes(subProf.id) && s.selected)}
               onClick={() =>
                 setProfFilter(({ selectedProf, ...rest }) => ({
                   selectedProf: [selectedProf[0], subProf.id],
@@ -40,8 +39,8 @@ export const ProfClassification: FC<ProfClassification> = () => {
           </li>
         ))}
       </UlWithArrow>
-      <Divider className="m-0" />
-      <UlWithArrow className="py-1">
+      <Divider className={s.divider} />
+      <UlWithArrow className={s.professions}>
         {formattedProfessions.map((prof) => (
           <ProfIcon
             key={prof.id}
@@ -70,23 +69,12 @@ interface ProfIconProp extends ImgHTMLAttributes<HTMLImageElement> {
 
 const ProfIcon: FC<ProfIconProp> = ({ name, profId, selected, onProfClick, ...restImgProps }) => {
   return (
-    <li
-      className="grow cursor-pointer relative flex justify-center items-center p-2 min-w-[48px]"
-      title={name}
-      role="presentation"
-      onClick={onProfClick}
-    >
-      {selected && <div className="w-full h-1 bg-black dark:bg-white absolute bottom-full left-0 rounded" />}
+    <li className={s.profession} title={name} role="presentation" onClick={onProfClick}>
+      {selected && <div className={s.marker} />}
       {(Object.values(DEFAULTPROFID) as string[]).includes(profId) ? (
-        <H5 className="!text-xs sm:!text-base truncate m-0">{name}</H5>
+        <H5 className={s.name}>{name}</H5>
       ) : (
-        <img
-          {...restImgProps}
-          className="invert dark:invert-0"
-          src={'/assets/prof-icons/' + profId + '.png'}
-          alt=""
-          title={name}
-        />
+        <img {...restImgProps} className={s.icon} src={'/assets/prof-icons/' + profId + '.png'} alt="" title={name} />
       )}
     </li>
   )
@@ -130,14 +118,10 @@ const UlWithArrow: FC<UlWithArrowProp> = ({ className, ...ulProps }) => {
   }, [])
 
   return (
-    <div className="flex items-center relative w-full">
-      {showLeft && <Icon icon="chevron-left" className="absolute left-0 top-1/2 -translate-y-1/2 invert z-10" />}
-      <ul
-        {...ulProps}
-        ref={containerRef}
-        className={clsx('flex overflow-auto items-center w-full', !isOverflow && 'justify-center', className)}
-      />
-      {showRight && <Icon icon="chevron-right" className="absolute right-0 top-1/2 -translate-y-1/2 invert z-10" />}
+    <div className={s.scroller}>
+      {showLeft && <Icon icon={ChevronLeft} className={s.previous} />}
+      <ul {...ulProps} ref={containerRef} className={clsx(s.list, !isOverflow && s.centered, className)} />
+      {showRight && <Icon icon={ChevronRight} className={s.next} />}
     </div>
   )
 }

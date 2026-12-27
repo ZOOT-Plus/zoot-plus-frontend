@@ -1,6 +1,6 @@
-import clsx from 'clsx'
 import { KeyboardEvent, ReactNode } from 'react'
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from 'react-resizable-panels'
+import s from './EditorSplit.module.css'
 
 // v2 added 15px (touch) or 5px (mouse) on each side of the 4px divider.
 const resizeTargetMinimumSize = { coarse: 34, fine: 14 }
@@ -56,16 +56,12 @@ export function EditorSplit({ orientation, children }: EditorSplitProps) {
       <Panel
         id={first}
         panelRef={panelRef}
-        className={horizontal ? undefined : 'panel-shadow relative'}
+        className={horizontal ? undefined : 'panel-shadow'}
         style={{ overflow: 'hidden' }}
       >
         {children[0]}
       </Panel>
-      <Separator
-        className={clsx(horizontal ? 'w-1' : 'h-1', 'bg-white dark:bg-[#383e47]')}
-        disableDoubleClick
-        onKeyDownCapture={resize}
-      />
+      <Separator className={horizontal ? s.columnDivider : s.rowDivider} disableDoubleClick onKeyDownCapture={resize} />
       <Panel id={second} className="panel-shadow" style={{ overflow: 'hidden' }}>
         {children[1]}
       </Panel>

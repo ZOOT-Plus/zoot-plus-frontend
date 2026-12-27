@@ -1,10 +1,11 @@
-import { Button, ButtonProps } from '@blueprintjs/core'
-
+import { Button, ButtonProps } from 'components/ui/Button'
+import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { FC } from 'react'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { Group, Operator } from '../../EditorSheet'
 import { GroupListModifyProp } from '../SheetGroup'
+import s from '../SheetGroup.module.css'
 
 export interface SheetGroupOperatorSelectProp {
   existedOperator?: Operator[]
@@ -24,14 +25,14 @@ export const CollapseButton: FC<CollapseButtonProps> = ({ isCollapse, onClick, d
 
   return (
     <Button
-      icon={isCollapse ? 'collapse-all' : 'expand-all'}
+      icon={isCollapse ? ChevronsDownUp : ChevronsUpDown}
       title={
         isCollapse
           ? t.components.editor.operator.sheet.sheetGroup.CollapseButton.collapse
           : t.components.editor.operator.sheet.sheetGroup.CollapseButton.expand
       }
       minimal
-      className="cursor-pointer ml-1"
+      className={s.toggle}
       disabled={disabled}
       onClick={onClick}
     />

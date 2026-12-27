@@ -1,5 +1,9 @@
-import { Button, Card, Classes, Collapse, H6, Icon, Intent, PopoverNext } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Card, H6 } from 'components/ui/Display'
+import { Collapse } from 'components/ui/Dialog'
+import { Icon } from 'components/ui/Icon'
+import { Popover } from 'components/ui/Popover'
+import { ArrowUpLeft, MousePointerClick, Plus, User as UserIcon, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import { Dispatch, FC, FormEvent, ReactNode, SetStateAction, useState } from 'react'
@@ -13,6 +17,8 @@ import { SheetContainerSkeleton, SheetContainerSkeletonProps } from '../SheetCon
 import { OperatorNoData } from '../SheetNoneData'
 import { useSheet } from '../SheetProvider'
 import { CollapseButton } from './CollapseButton'
+import s from '../SheetGroup.module.css'
+import sheet from '../EditorSheet.module.css'
 
 export type SheetOperatorEditorProp = Group
 
@@ -20,19 +26,19 @@ export const SheetOperatorEditor: FC<SheetOperatorEditorProp> = ({ ...SheetOpera
   const t = useTranslation()
 
   return (
-    <PopoverNext
-      className="w-full"
+    <Popover
+      className={s.editorTrigger}
       content={<SheetOperatorEditorForm {...SheetOperatorEditorFormProps} />}
       placement="top"
     >
       <Card
-        className="flex items-center justify-center"
+        className={s.addMember}
         interactive
         title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.edit_operator_info}
       >
-        <Icon icon="plus" size={30} />
+        <Icon icon={Plus} size={30} />
       </Card>
-    </PopoverNext>
+    </Popover>
   )
 }
 
@@ -52,19 +58,19 @@ const SheetOperatorEditorForm: FC<Group> = ({ _id, name, opers = [] }) => {
   return (
     <SheetContainerSkeleton
       title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.select_operator}
-      icon="select"
+      icon={MousePointerClick}
     >
-      <form className="mt-3" onSubmit={onSubmit}>
-        <div className="max-h-96 overflow-y-auto overflow-x-hidden">
+      <form className={s.editor} onSubmit={onSubmit}>
+        <div className={s.editorScroll}>
           <OperatorSelectorSkeleton
-            icon="person"
+            icon={UserIcon}
             title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.selected_operators}
             collapseDisabled={!opers.length}
           >
             <OperatorSelectorItem {...{ selectedOperators, setSelectedOperators, opers }} />
           </OperatorSelectorSkeleton>
           <OperatorSelectorSkeleton
-            icon="person"
+            icon={UserIcon}
             title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.unselected_operators}
             collapseDisabled={!existedOperators.length}
           >
@@ -77,17 +83,17 @@ const SheetOperatorEditorForm: FC<Group> = ({ _id, name, opers = [] }) => {
             />
           </OperatorSelectorSkeleton>
           <OperatorSelectorSkeleton
-            icon="people"
+            icon={Users}
             title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.operators_in_other_groups}
             collapseDisabled={!otherGroups?.length}
           >
             {otherGroups.map(({ _id, name: otherGroupName, opers }) => (
               <div key={_id}>
-                <div className="flex flex-row-reverse items-center">
-                  <H6 className="p-0 m-0">{otherGroupName}</H6>
+                <div className={s.otherGroup}>
+                  <H6 className={s.otherGroupName}>{otherGroupName}</H6>
                   <Button
                     minimal
-                    icon="arrow-top-left"
+                    icon={ArrowUpLeft}
                     title={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.select_all}
                     onClick={() =>
                       setSelectedOperators((prev) => [
@@ -108,37 +114,37 @@ const SheetOperatorEditorForm: FC<Group> = ({ _id, name, opers = [] }) => {
             ))}
           </OperatorSelectorSkeleton>
         </div>
-        <div className="flex p-0.5">
+        <div className={s.editorActions}>
           <Button
             text={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.confirm}
-            className={Classes.POPOVER_DISMISS}
+            data-dismiss-popover=""
             type="submit"
           />
-          <PopoverNext
-            captureDismiss
+          <Popover
             content={
-              <div className="flex items-center">
+              <div className={s.resetPrompt}>
                 <p>{t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.unsaved_data_warning}</p>
                 <Button
                   type="reset"
                   text={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.continue}
                   onClick={onReset}
-                  className={clsx(Classes.POPOVER_DISMISS, 'mx-1')}
+                  className={s.confirmReset}
+                  data-dismiss-popover=""
                 />
                 <Button
                   text={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.cancel}
-                  className={Classes.POPOVER_DISMISS}
+                  data-dismiss-popover=""
                 />
               </div>
             }
             placement="top"
           >
             <Button
-              intent={Intent.DANGER}
-              className="ml-1"
+              intent={'danger'}
+              className={s.reset}
               text={t.components.editor.operator.sheet.sheetGroup.SheetOperatorEditor.reset}
             />
-          </PopoverNext>
+          </Popover>
         </div>
       </form>
     </SheetContainerSkeleton>
@@ -153,7 +159,7 @@ const OperatorSelectorItem: FC<{
   const language = useAtomValue(languageAtom)
 
   return (
-    <div className="flex flex-wrap">
+    <div className={s.options}>
       {opers?.map((operator) => {
         const { name, _id } = operator
         const selected = selectedOperators.some((item) => item._id === _id)
@@ -161,18 +167,14 @@ const OperatorSelectorItem: FC<{
           <Card
             key={_id}
             interactive={!selected}
-            className={clsx(
-              selected && 'scale-90 bg-gray-200',
-              'w-1/4 p-0.5 flex flex-col items-center cursor-pointer',
-            )}
+            className={clsx(sheet.operator, s.option)}
+            data-selected={selected || undefined}
             onClick={() => {
               setSelectedOperators((prev) => (selected ? prev.filter((item) => item._id !== _id) : [...prev, operator]))
             }}
           >
             <OperatorAvatar identity={operator} name={name} size="large" />
-            <p className="mt-1 font-bold leading-tight text-center break-words">
-              {getLocalizedOperatorName(name, language)}
-            </p>
+            <p className={sheet.operatorName}>{getLocalizedOperatorName(name, language)}</p>
           </Card>
         )
       })}
@@ -192,7 +194,7 @@ const OperatorSelectorSkeleton: FC<{
     <SheetContainerSkeleton
       {...sheetContainerSkeletonProps}
       mini
-      className="w-96"
+      className={s.selector}
       rightOptions={
         <CollapseButton isCollapse={isOpen} onClick={() => setIsOpen((prev) => !prev)} disabled={collapseDisabled} />
       }
@@ -200,7 +202,7 @@ const OperatorSelectorSkeleton: FC<{
       {collapseDisabled ? (
         <OperatorNoData />
       ) : (
-        <Collapse isOpen={isOpen} className="m-0.5">
+        <Collapse isOpen={isOpen} className={s.selectorBody}>
           {children}
         </Collapse>
       )}

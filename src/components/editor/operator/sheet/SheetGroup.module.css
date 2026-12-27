@@ -1,0 +1,170 @@
+.columns {
+  display: flex;
+  padding-inline: 0.25rem;
+}
+
+.configured,
+.suggestions {
+  flex: 1;
+}
+
+.configured {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.scroll {
+  flex-grow: 1;
+  overflow-y: auto;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-block: 0.25rem;
+  backdrop-filter: blur(16px);
+}
+
+.newGroup,
+.actions,
+.rename,
+.title,
+.groupHeader,
+.member,
+.identity,
+.addMember,
+.otherGroup,
+.resetPrompt {
+  display: flex;
+  align-items: center;
+}
+
+.newGroup {
+  padding-inline: 0.75rem;
+}
+
+.count {
+  margin-block: 0.5rem;
+  text-align: center;
+}
+
+.group {
+  margin: 0.25rem 0.125rem 0;
+}
+
+.groupHeader,
+.member {
+  justify-content: space-between;
+}
+
+.title {
+  width: 100%;
+}
+
+.nameInput {
+  width: 100%;
+  margin-left: 0.25rem;
+  background-color: transparent;
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  &::placeholder {
+    color: #9ca3af;
+    opacity: 1;
+  }
+
+  &:disabled::placeholder {
+    color: currentColor;
+  }
+}
+
+.toggle {
+  margin-left: 0.25rem;
+}
+
+.pinMenu {
+  padding: 0;
+}
+
+.members {
+  width: 100%;
+  padding-top: 0.25rem;
+}
+
+.member {
+  margin-bottom: 0.25rem;
+  width: 100%;
+  height: 100%;
+}
+
+.memberName {
+  margin-left: 0.5rem;
+  margin-right: auto;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorTrigger {
+  width: 100%;
+}
+
+.addMember {
+  justify-content: center;
+}
+
+.editor {
+  margin-top: 0.75rem;
+}
+
+.editorScroll {
+  max-height: 24rem;
+  overflow: hidden auto;
+}
+
+.otherGroup {
+  flex-direction: row-reverse;
+}
+
+.otherGroupName {
+  padding: 0;
+  margin: 0;
+}
+
+.editorActions {
+  display: flex;
+  padding: 0.125rem;
+}
+
+.confirmReset {
+  margin-inline: 0.25rem;
+}
+
+.reset {
+  margin-left: 0.25rem;
+}
+
+.selector {
+  width: 24rem;
+}
+
+.selectorBody {
+  margin: 0.125rem;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.option {
+  width: 25%;
+  padding-inline: 0.125rem;
+}

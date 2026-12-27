@@ -1,5 +1,4 @@
-import { InputGroup } from '@blueprintjs/core'
-
+import { InputGroup } from 'components/ui/Forms'
 import { useEffect } from 'react'
 import { useController } from 'react-hook-form'
 
@@ -13,6 +12,7 @@ import { FieldResetButton } from '../../FieldResetButton'
 import { FormField2 } from '../../FormField'
 import { useFloatingMap } from '../floatingMap/FloatingMapContext'
 import { MAP_ORIGIN, TileClickMessage } from '../floatingMap/connection'
+import s from './EditorActions.module.css'
 
 interface EditorActionOperatorLocationProps extends EditorFieldProps<CopilotDocV1.Action, [number, number]> {
   actionType: CopilotDocV1.Type
@@ -100,17 +100,17 @@ export const EditorActionOperatorLocation = ({
       asterisk={isRequired}
       error={errors[name]}
       description={t.components.editor.action.EditorActionOperatorLocation.map_location_description}
-      className="mr-4"
+      className={s.parameter}
       FormGroupProps={{
         helperText: t.components.editor.action.EditorActionOperatorLocation.click_on_map,
       }}
     >
-      <div className="flex">
+      <div className={s.coordinates}>
         <InputGroup
           onChange={(v) => onChange(transform.fromX(castInteger(v.target.value)))}
           value={value?.[0]?.toString() ?? ''}
           placeholder={t.components.editor.action.EditorActionOperatorLocation.x_coordinate}
-          className="mr-2"
+          className={s.firstCoordinate}
           rightElement={
             <FieldResetButton disabled={value?.[0] === undefined} onReset={() => reset(transform.fromX(undefined))} />
           }

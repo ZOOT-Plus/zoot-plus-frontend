@@ -1,0 +1,72 @@
+.operator {
+  display: flex;
+  align-items: flex-start;
+  height: 72px;
+  width: 324px;
+}
+.group {
+  width: fit-content;
+}
+.editing {
+  background: #f3f4f6;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    background: #374151;
+  }
+}
+.draggingOperator {
+  opacity: 0.3;
+}
+.draggingGroup {
+  visibility: hidden;
+}
+.operatorHandle,
+.groupHandle {
+  cursor: grab;
+  padding: 0.25rem;
+  margin: -0.25rem 0 0 -0.5rem;
+  border-radius: 1px;
+  &:active {
+    cursor: grabbing;
+  }
+}
+.operatorHandle {
+  margin-right: 0.75rem;
+}
+.details {
+  margin-left: 1rem;
+  flex-grow: 1;
+  min-width: 0;
+}
+.name,
+.groupName {
+  font-weight: 700;
+  line-height: 1;
+}
+.name {
+  margin-bottom: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skill {
+  color: #9ca3af;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.cardAction {
+  margin-block: -0.5rem;
+}
+.groupHeader {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+.groupName {
+  flex-grow: 1;
+}
+.member {
+  margin-bottom: 0.5rem;
+}
+.menu {
+  padding: 0;
+}

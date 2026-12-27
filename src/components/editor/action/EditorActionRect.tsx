@@ -6,6 +6,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { useTranslation } from '../../../i18n/i18n'
 import { FormField2 } from '../../FormField'
 import { NumericInput2 } from '../NumericInput2'
+import s from './EditorActions.module.css'
 
 interface EditorActionRectProps extends EditorFieldProps<CopilotDocV1.Action, [number, number, number, number]> {
   label: string
@@ -71,8 +72,8 @@ export const EditorActionRect = ({
   ]
 
   return (
-    <FormField2 label={label} asterisk={required} field={name} error={errors[name]} className="mr-4">
-      <div className="flex gap-1">
+    <FormField2 label={label} asterisk={required} field={name} error={errors[name]} className={s.parameter}>
+      <div className={s.rectangle}>
         {[0, 1, 2, 3].map((index) => (
           <NumericInput2
             key={index}
@@ -80,11 +81,7 @@ export const EditorActionRect = ({
             intOnly
             min={0}
             buttonPosition="none"
-            // blueprint.less 对 .bp6-numeric-input 的 input 削掉右圆角右边框以贴合自带 stepper，
-            // 本组件无 stepper，用 important 恢复完整圆角
-            inputClassName="!rounded-r-md"
-            // Blueprint 输入框组的 width:100% 压过 Tailwind 宽度类，须用内联样式定宽
-            style={{ width: 72 }}
+            inputClassName={s.pixelInput}
             placeholder={placeholders[index]}
             stepSize={1}
             onValueChange={(v) => update(index, Number.isNaN(v) ? undefined : v)}

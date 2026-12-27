@@ -1,15 +1,22 @@
+import { Button, ButtonProps } from 'components/ui/Button'
+import { Callout, H2, Tag } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
 import {
-  Button,
-  ButtonProps,
-  Callout,
-  H2,
-  Icon,
-  Menu,
-  MenuDivider,
-  MenuItem,
-  PopoverNext,
-  Tag,
-} from '@blueprintjs/core'
+  Check,
+  CircleX,
+  Clock,
+  Eye,
+  Folders,
+  History as HistoryIcon,
+  ListFilter,
+  Redo2,
+  Save,
+  TriangleAlert,
+  Undo2,
+  Upload,
+} from 'lucide-react'
 import clsx from 'clsx'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { FC, useRef, useState } from 'react'
@@ -28,6 +35,7 @@ import { getLabeledPath } from '../core/schema'
 import { Settings } from './settings/Settings'
 import { SourceEditorButton } from './source/SourceEditor'
 import { IssuesDisplay } from './Validator'
+import s from './EditorToolbar.module.css'
 
 interface EditorToolbarProps extends SubmitButtonProps {
   subtitle?: string
@@ -38,28 +46,28 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({ subtitle, submitAction, 
   const { isLG } = useCurrentSize()
   const buttonProps = {
     minimal: true,
-    className: isLG ? undefined : 'min-w-10 h-10',
+    className: isLG ? undefined : s.toolButton,
   } satisfies ButtonProps
 
   return (
-    <div className="px-4 md:px-8 flex items-center flex-wrap [&_.bp6-button-text]:leading-none bg-white dark:bg-[#383e47]">
-      <Icon icon="properties" />
-      <div className="ml-2 flex items-baseline">
-        <H2 className="!text-base mb-0">{t.components.editor2.EditorToolbar.title}</H2>
-        <Tag minimal className="ml-1" intent="warning">
+    <div className={s.toolbar}>
+      <Icon icon={ListFilter} />
+      <div className={s.heading}>
+        <H2 className={s.title}>{t.components.editor2.EditorToolbar.title}</H2>
+        <Tag minimal className={s.beta} intent="warning">
           Beta
         </Tag>
-        {subtitle && <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">{subtitle}</span>}
+        {subtitle && <span className={s.subtitle}>{subtitle}</span>}
       </div>
-      <div className="grow py-1 flex flex-wrap items-center justify-end">
-        <span className="grow" />
+      <div className={s.actions}>
+        <span className={s.spacer} />
         <Settings {...buttonProps} />
         <AutoSaveButton {...buttonProps} />
         <HistoryButtons {...buttonProps} />
         <ErrorVisibleButton {...buttonProps} />
         <ErrorButton {...buttonProps} />
         <SourceEditorButton {...buttonProps} />
-        <span className="grow max-w-4" />
+        <span className={s.submitSpacer} />
         <SubmitButton submitAction={submitAction} onSubmit={onSubmit} />
       </div>
     </div>
@@ -102,8 +110,8 @@ const SubmitButton = ({ submitAction, onSubmit, className, ...buttonProps }: Sub
       large
       {...buttonProps}
       intent={status === 'success' ? 'success' : status === 'error' ? 'danger' : 'primary'}
-      className={clsx('w-40', className)}
-      icon={status === 'success' ? 'tick' : 'upload'}
+      className={clsx(s.submit, className)}
+      icon={status === 'success' ? Check : Upload}
       loading={submitting}
       text={submitAction}
       onClick={handleSubmit}
@@ -119,18 +127,18 @@ const AutoSaveButton = (buttonProps: ButtonProps) => {
   const setEditorState = useSetAtom(editorAtoms.editor)
   const [isOpen, setIsOpen] = useState(false)
   return (
-    <PopoverNext
+    <Popover
       content={
         isOpen ? (
           <>
-            <Callout intent="primary" icon={null} className="p-0 pl-2 flex items-center gap-2">
+            <Callout intent="primary" icon={null} className={s.autoSave}>
               {t.components.editor2.EditorToolbar.auto_save_interval({
                 count: AUTO_SAVE_INTERVAL / 1000 / 60,
                 records: archive.length,
                 limit: AUTO_SAVE_LIMIT,
               })}
               <Button
-                icon="floppy-disk"
+                icon={Save}
                 intent="primary"
                 onClick={() => {
                   try {
@@ -148,11 +156,11 @@ const AutoSaveButton = (buttonProps: ButtonProps) => {
                 {t.components.editor2.EditorToolbar.save_now}
               </Button>
             </Callout>
-            <Menu className="mt-2 p-0">
+            <Menu className={s.archive}>
               {archive.map((record) => (
                 <MenuItem
                   multiline
-                  icon="time"
+                  icon={Clock}
                   text={record.v.operation.doc.title || t.components.editor2.EditorToolbar.untitled}
                   label={formatRelativeTime(record.t)}
                   key={record.t}
@@ -180,8 +188,8 @@ const AutoSaveButton = (buttonProps: ButtonProps) => {
       onOpening={() => setIsOpen(true)}
       onClosed={() => setIsOpen(false)}
     >
-      <Button {...buttonProps} icon="projects" title={t.components.editor2.EditorToolbar.auto_save} />
-    </PopoverNext>
+      <Button {...buttonProps} icon={Folders} title={t.components.editor2.EditorToolbar.auto_save} />
+    </Popover>
   )
 }
 
@@ -194,24 +202,24 @@ const HistoryButtons = (buttonProps: ButtonProps) => {
     <>
       <Button
         {...buttonProps}
-        icon="undo"
+        icon={Undo2}
         title={t.components.editor2.EditorToolbar.undo}
         disabled={!canUndo}
         onClick={undo}
       />
       <Button
         {...buttonProps}
-        icon="redo"
+        icon={Redo2}
         title={t.components.editor2.EditorToolbar.redo}
         disabled={!canRedo}
         onClick={redo}
       />
-      <PopoverNext
+      <Popover
         content={
           isOpen ? (
             <Menu>
               <MenuDivider
-                className="pb-2 border-b"
+                className={s.menuTitle}
                 title={t.components.editor2.EditorToolbar.undo_history_header({
                   limit: history.limit,
                 })}
@@ -221,9 +229,9 @@ const HistoryButtons = (buttonProps: ButtonProps) => {
                 return (
                   <MenuItem
                     key={index}
-                    className={clsx(index === 0 && 'italic', index === history.index ? 'font-bold' : undefined)}
+                    className={clsx(index === 0 && s.initialRecord, index === history.index && s.currentRecord)}
                     text={index + 1 + '. ' + (record.action === 'init' ? t.actions.editor2.init : record.desc)}
-                    labelElement={<RelativeTime className="ml-4 text-xs" moment={record.time} />}
+                    labelElement={<RelativeTime className={s.timestamp} moment={record.time} />}
                     onClick={() => checkout(index)}
                   />
                 )
@@ -239,12 +247,12 @@ const HistoryButtons = (buttonProps: ButtonProps) => {
       >
         <Button
           {...buttonProps}
-          icon="history"
-          className={clsx('tabular-nums', buttonProps.className)}
+          icon={HistoryIcon}
+          className={clsx(s.history, buttonProps.className)}
           title={t.components.editor2.EditorToolbar.undo_history}
           text={history.index + 1 + '/' + history.stack.length}
         />
-      </PopoverNext>
+      </Popover>
     </>
   )
 }
@@ -259,14 +267,14 @@ const ErrorButton = (buttonProps: ButtonProps) => {
   const allErrors = [...globalErrors, ...Object.values(entityErrors).flat()]
   const allWarnings = [...globalWarnings, ...Object.values(entityWarnings).flat()]
   return (
-    <PopoverNext
+    <Popover
       content={
         isOpen ? (
           <>
-            <MenuDivider className="pb-2 border-b" title={t.components.editor2.EditorToolbar.errors_header} />
-            <div className="min-w-64 max-w-[min(800px,100vw)] max-h-96 overflow-y-auto">
+            <MenuDivider className={s.menuTitle} title={t.components.editor2.EditorToolbar.errors_header} />
+            <div className={s.issues}>
               {allErrors.length === 0 && allWarnings.length === 0 && (
-                <p className="p-2 text-xs">{t.components.editor2.EditorToolbar.no_errors}</p>
+                <p className={s.empty}>{t.components.editor2.EditorToolbar.no_errors}</p>
               )}
               <IssuesDisplay
                 minimal
@@ -294,14 +302,14 @@ const ErrorButton = (buttonProps: ButtonProps) => {
       onClosed={() => setIsOpen(false)}
     >
       <Button {...buttonProps} title={t.components.editor2.EditorToolbar.errors_header}>
-        <div className="tabular-nums flex items-center gap-1">
-          <Icon icon="cross-circle" className="!mr-0" intent={allErrors.length > 0 ? 'danger' : 'none'} />
+        <div className={s.issueCounts}>
+          <Icon icon={CircleX} className={s.errorIcon} intent={allErrors.length > 0 ? 'danger' : 'none'} />
           {allErrors.length}
-          <Icon icon="warning-sign" intent={allWarnings.length > 0 ? 'warning' : 'none'} />
+          <Icon icon={TriangleAlert} intent={allWarnings.length > 0 ? 'warning' : 'none'} />
           {allWarnings.length}
         </div>
       </Button>
-    </PopoverNext>
+    </Popover>
   )
 }
 
@@ -311,7 +319,7 @@ const ErrorVisibleButton = (buttonProps: ButtonProps) => {
   return (
     <Button
       {...buttonProps}
-      icon="eye-open"
+      icon={Eye}
       active={visible}
       onClick={() => setVisible(!visible)}
       title={t.components.editor2.EditorToolbar.show_errors}

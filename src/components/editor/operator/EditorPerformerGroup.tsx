@@ -1,6 +1,7 @@
-import { Plus, Info } from 'lucide-react'
-import { Button, Callout, InputGroup } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Callout } from 'components/ui/Display'
+import { InputGroup } from 'components/ui/Forms'
+import { Info, Pencil, Plus, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { SubmitHandler, UseFormSetError, useForm } from 'react-hook-form'
 
@@ -13,6 +14,8 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { FactItem } from '../../FactItem'
+import s from './EditorPerformer.module.css'
+import card from '../EditorCard.module.css'
 
 export interface EditorPerformerGroupProps {
   group?: CopilotDocV1.Group
@@ -51,12 +54,12 @@ export const EditorPerformerGroup = ({ group, submit, onCancel, categorySelector
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <div className="flex items-center mb-4">
-        <CardTitle className="mb-0" icon={Plus}>
+      <div className={card.formHeader}>
+        <CardTitle className={card.formTitle} icon={Plus}>
           {categorySelector}
         </CardTitle>
 
-        <div className="flex-1" />
+        <div className={card.spacer} />
 
         <EditorResetButton
           reset={reset}
@@ -64,12 +67,12 @@ export const EditorPerformerGroup = ({ group, submit, onCancel, categorySelector
         />
       </div>
 
-      <Callout className="mb-4">
+      <Callout className={s.groupHint}>
         <FactItem
           dense
           icon={Info}
           title={t.components.editor.operator.EditorPerformerGroup.what_is_group}
-          className="font-bold"
+          className={s.sectionTitle}
         />
         <div>{t.components.editor.operator.EditorPerformerGroup.group_explanation}</div>
       </Callout>
@@ -94,15 +97,15 @@ export const EditorPerformerGroup = ({ group, submit, onCancel, categorySelector
         }}
       />
 
-      <div className="flex">
-        <FormSubmitButton control={control} icon={isNew ? 'add' : 'edit'}>
+      <div className={s.submit}>
+        <FormSubmitButton control={control} icon={isNew ? Plus : Pencil}>
           {isNew
             ? t.components.editor.operator.EditorPerformerGroup.add
             : t.components.editor.operator.EditorPerformerGroup.save}
         </FormSubmitButton>
 
         {!isNew && (
-          <Button icon="cross" className="ml-2" onClick={onCancel}>
+          <Button icon={X} className={card.cancel} onClick={onCancel}>
             {t.components.editor.operator.EditorPerformerGroup.cancel_edit}
           </Button>
         )}

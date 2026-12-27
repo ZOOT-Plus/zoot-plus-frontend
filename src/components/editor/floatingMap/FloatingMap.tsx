@@ -1,5 +1,6 @@
-import { Button, Card, NonIdealState, Spinner } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Card, NonIdealState, Spinner } from 'components/ui/Display'
+import { ChevronDown, ChevronUp, ScanLine } from 'lucide-react'
 import clsx from 'clsx'
 import { clamp, isNil } from 'lodash-es'
 import { useCallback, useEffect, useState } from 'react'
@@ -12,6 +13,7 @@ import { sendMessage, useMessage } from '../../../utils/messenger'
 import { useLazyStorage } from '../../../utils/useLazyStorage'
 import { useFloatingMap } from './FloatingMapContext'
 import { CheckMapMessage, ErrorMessage, MAP_ORIGIN, MapReadyMessage, SetMapStateMessage, getMapUrl } from './connection'
+import s from './FloatingMap.module.css'
 
 interface FloatingMapConfig {
   show: boolean
@@ -24,8 +26,6 @@ interface FloatingMapConfig {
 
 const UID = 'floating-map'
 const STORAGE_KEY = `zoot-plus-${UID}`
-
-const HEADER_CLASS = 'floating-map-header'
 
 const HEADER_HEIGHT = 36
 const ASPECT_RATIO = 16 / 9
@@ -155,11 +155,11 @@ export function FloatingMap() {
   )
 
   return createPortal(
-    <div className="fixed z-30 inset-0 pointer-events-none">
+    <div className={s.overlay}>
       {config.show ? (
         <Rnd
-          className="pointer-events-auto"
-          dragHandleClassName={HEADER_CLASS}
+          className={s.window}
+          dragHandleClassName={s.header}
           bounds="window"
           minWidth={MIN_WIDTH}
           minHeight={MIN_HEIGHT}
@@ -172,13 +172,13 @@ export function FloatingMap() {
           onResizeStart={onResizeStartHandler}
           onResizeStop={onResizeStopHandler}
         >
-          <Card className="h-full !p-0 flex flex-col overflow-hidden" elevation={3}>
+          <Card className={s.panel} elevation={3}>
             <FloatingMapHeader config={config} setConfig={setConfig} />
             {level ? (
-              <div className="relative flex-grow">
+              <div className={s.viewport}>
                 <iframe
                   title={UID}
-                  className="w-full h-full"
+                  className={s.map}
                   src={getMapUrl(level)}
                   onLoad={(e) => {
                     setIframeWindow((e.target as HTMLIFrameElement).contentWindow)
@@ -186,8 +186,8 @@ export function FloatingMap() {
                 />
                 {mapStatus === MapStatus.Loading && (
                   <NonIdealState
-                    className="absolute inset-0 bg-gray-900/50 [&_*]:!text-white"
-                    icon={<Spinner className="[&_.bp6-spinner-head]:stroke-current" />}
+                    className={s.loading}
+                    icon={<Spinner />}
                     description={
                       iframeWindow ? undefined : t.components.editor.floatingMap.FloatingMap.waiting_connection
                     }
@@ -195,15 +195,12 @@ export function FloatingMap() {
                 )}
               </div>
             ) : (
-              <NonIdealState
-                icon="area-of-interest"
-                title={t.components.editor.floatingMap.FloatingMap.no_stage_selected}
-              />
+              <NonIdealState icon={ScanLine} title={t.components.editor.floatingMap.FloatingMap.no_stage_selected} />
             )}
           </Card>
         </Rnd>
       ) : (
-        <Card className="absolute !p-0 overflow-hidden pointer-events-auto left-4 bottom-4" elevation={2}>
+        <Card className={s.minimized} elevation={2}>
           <FloatingMapHeader config={config} setConfig={setConfig} />
         </Card>
       )}
@@ -232,25 +229,17 @@ function FloatingMapHeader({
   }
 
   return (
-    <div
-      className={clsx(
-        className,
-        HEADER_CLASS,
-        'flex items-center text-xs bg-gray-200 dark:bg-slate-500',
-        config.show ? 'cursor-move' : 'cursor-default',
-      )}
-      style={{ height: HEADER_HEIGHT }}
-    >
+    <div className={clsx(s.header, config.show && s.draggable, className)} style={{ height: HEADER_HEIGHT }}>
       <Button
         minimal
         style={{ height: HEADER_HEIGHT }}
-        className="px-4"
+        className={s.toggle}
         title={
           config.show
             ? t.components.editor.floatingMap.FloatingMap.hide_map
             : t.components.editor.floatingMap.FloatingMap.show_map
         }
-        icon={config.show ? 'caret-down' : 'caret-up'}
+        icon={config.show ? ChevronDown : ChevronUp}
         onClick={() => setConfig({ ...config, show: !config.show })}
       >
         {t.components.editor.floatingMap.FloatingMap.map}

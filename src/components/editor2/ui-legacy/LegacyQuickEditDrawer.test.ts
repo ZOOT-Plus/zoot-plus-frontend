@@ -99,7 +99,9 @@ it('applies a different favorite in place and unpins only the clicked record', a
   fireEvent.click(screen.getByText(sheet.sheetOperator.ProfClassificationWithFilters.selected))
   expect(screen.getAllByText(getLocalizedOperatorName(first.name))).toHaveLength(1)
   fireEvent.click(screen.getByTitle(sheet.sheetOperator.ProfClassificationWithFilters.favorites))
-  fireEvent.click(document.querySelector('[data-icon="pin"]')!)
+  fireEvent.click(
+    screen.getAllByRole('button', { name: sheet.sheetOperator.SheetOperatorItem.remove_from_favorites })[0],
+  )
   fireEvent.click(await screen.findByText(sheet.sheetOperator.SheetOperatorItem.remove_from_favorites))
   expect(store.get(favOperatorAtom)).toEqual([second])
   expect(store.get(editorAtoms.operators)).toEqual([{ ...second, id }])

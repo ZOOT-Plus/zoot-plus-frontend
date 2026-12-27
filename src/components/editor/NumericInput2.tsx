@@ -1,155 +1,265 @@
-import { HTMLInputProps, NumericInput, NumericInputProps } from '@blueprintjs/core'
-
 import clsx from 'clsx'
-import { clamp, noop } from 'lodash-es'
-import { WheelEventHandler, useCallback, useEffect, useRef, useState } from 'react'
+import { clamp, round } from 'lodash-es'
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 
-// v6 起 NumericInputProps.size 是 Blueprint 的 Size 变体，与 HTMLInputProps.size(number) 冲突，
-// 交叉后会塌成 never，这里从 HTML props 中剔除 size，保留 Blueprint 的 size 语义。
-type MixedNumericInputProps = Omit<HTMLInputProps, 'size'> & NumericInputProps
+import { useEffectEvent } from '../../utils/react'
+import { Button } from '../ui/Button'
+import { InputGroup, type InputGroupProps } from '../ui/Forms'
+import s from '../ui/Forms.module.css'
 
-export interface NumericInput2Props extends MixedNumericInputProps {
+export interface NumericInput2Props extends Omit<InputGroupProps, 'type' | 'value' | 'defaultValue' | 'min' | 'max'> {
+  value?: string | number
+  defaultValue?: string | number
+  min?: number
+  max?: number
   intOnly?: boolean
-  onWheelFocused?: (e: React.WheelEvent<HTMLInputElement>) => void
+  buttonPosition?: 'right' | 'none'
+  stepSize?: number
+  minorStepSize?: number | null
+  majorStepSize?: number | null
   wheelStepSize?: number
-
-  /**
-   * 当用户输入非数字字符时，是否触发 onValueChange 并传入 NaN 作为数值。
-   * 该选项不影响清空输入框的行为，清空输入框时始终会触发 onValueChange 并传入 NaN。
-   * @default false
-   */
+  selectAllOnFocus?: boolean
+  clampValueOnBlur?: boolean
+  allowNumericCharactersOnly?: boolean
+  /** Also report non-numeric text (e.g. the level placeholder). Clearing always reports NaN. */
   emitNaNString?: boolean
+  onValueChange?: (value: number, text: string, input: HTMLInputElement | null) => void
+  onWheelFocused?: (event: WheelEvent) => void
 }
 
-export const NumericInput2 = ({
-  intOnly,
+function numericText(text: string) {
+  return text.normalize('NFKC').replace(/[^0-9eE+.-]/g, '')
+}
+
+export function NumericInput2({
+  value,
+  defaultValue = '',
+  onValueChange,
   min,
   max,
-  minorStepSize,
-  emitNaNString,
-  value,
-  onValueChange,
-  onFocus,
-  onBlur,
-  onWheelFocused,
+  intOnly,
+  stepSize = 1,
+  minorStepSize = 0.1,
+  majorStepSize = 10,
+  buttonPosition = 'right',
   wheelStepSize,
-  inputClassName,
+  onWheelFocused,
+  selectAllOnFocus,
+  clampValueOnBlur,
+  allowNumericCharactersOnly = true,
+  emitNaNString,
+  className,
+  onChange,
+  onBlur,
+  onFocus,
+  onKeyDown,
+  onCompositionStart,
+  onCompositionEnd,
+  onKeyPress,
   ...props
-}: NumericInput2Props) => {
-  const allowNegative = min === undefined || min < 0
-  const handleWheelRegistered = useRef(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [endsWithDot, setEndsWithDot] = useState(false)
+}: NumericInput2Props) {
+  const id = useId()
+  const input = useRef<HTMLInputElement>(null)
+  const [local, setLocal] = useState(defaultValue)
+  const [composition, setComposition] = useState<string>()
+  // A numeric parent echoes 1 for both "1." and "1.00"; keep the fraction editable until blur.
+  const [decimal, setDecimal] = useState<string>()
+  const current = value ?? local
+  const text = String(current) === 'NaN' ? '' : String(current)
+  const editing = decimal && (text === '' ? decimal === '.' : Number(decimal) === Number(text))
+  const display = composition ?? (editing ? decimal : text)
+  const locked = props.disabled || props.readOnly
+  const wheel = wheelStepSize !== undefined || !!onWheelFocused
+  const minor = minorStepSize === null ? null : Math.max(0.001, minorStepSize)
+  const precision = String(minor ?? stepSize).split('.')[1]?.length ?? 0
+  const bounded = (num: number) => clamp(round(num, precision), min ?? -Infinity, max ?? Infinity)
 
-  if (minorStepSize && minorStepSize < 0.001) {
-    // not yet fixed in current version: https://github.com/palantir/blueprint/issues/4497
-    if (import.meta.env.DEV) console.warn('minorStepSize cannot be smaller than 0.001')
+  function change(raw: string) {
+    const cleaned = allowNumericCharactersOnly ? numericText(raw) : raw
+    const unsigned = cleaned.replaceAll('-', '')
+    const dots = unsigned.split('.').length - 1
+    if (dots > 1 || (intOnly && dots)) return
 
-    minorStepSize = 0.001
-  }
-
-  const handleWheelImpl = useRef<WheelEventHandler<HTMLInputElement>>(noop)
-  handleWheelImpl.current = (e) => {
-    onWheelFocused?.(e)
-    if (wheelStepSize) {
-      e.preventDefault()
-      const newValue = clamp(
-        (Number(value) || 0) - Math.sign(e.deltaY) * wheelStepSize,
-        min ?? -Number.MAX_VALUE,
-        max ?? Number.MAX_VALUE,
-      )
-      if (newValue !== value) {
-        onValueChange?.(newValue, String(newValue), e.currentTarget)
-      }
+    // A minus anywhere toggles the sign, regardless of cursor position.
+    const negative = (min === undefined || min < 0) && (cleaned.length - unsigned.length) % 2 === 1
+    const parsed = parseFloat(unsigned)
+    const number = negative ? -parsed : parsed
+    if (!Number.isFinite(number)) {
+      if (unsigned === '.') setDecimal('.')
+      if (unsigned !== '' && !emitNaNString) return
+      if (value === undefined) setLocal(unsigned)
+      if (!unsigned) setDecimal(undefined)
+      onValueChange?.(NaN, unsigned, input.current)
+      return
     }
+
+    const next = intOnly ? ~~number : number
+    setDecimal(
+      dots && (unsigned.endsWith('.') || unsigned.endsWith('0')) ? (negative ? '-' : '') + unsigned : undefined,
+    )
+    if (value === undefined) setLocal(next)
+    onValueChange?.(next, unsigned, input.current)
   }
 
-  const handleWheel: WheelEventHandler<HTMLInputElement> = useCallback((e) => {
-    handleWheelImpl.current(e)
+  function delta(direction: number, event: MouseEvent | KeyboardEvent) {
+    if (event.shiftKey && majorStepSize !== null) return direction * majorStepSize
+    if (event.altKey && minor !== null) return direction * minor
+    return direction * stepSize
+  }
+
+  const step = useEffectEvent((amount: number) => {
+    if (locked || !Number.isFinite(Number(text))) return false
+    const next = bounded(Number(text) + amount)
+    if (String(next) === display) return false
+    change(String(next))
+    return true
+  })
+
+  const handleWheel = useEffectEvent((event: WheelEvent) => {
+    if (locked) return
+    onWheelFocused?.(event)
+    if (wheelStepSize) {
+      event.preventDefault()
+      const next = clamp(
+        (Number(text) || 0) - Math.sign(event.deltaY) * wheelStepSize,
+        min ?? -Infinity,
+        max ?? Infinity,
+      )
+      if (String(next) !== text) change(String(next))
+    }
+  })
+
+  const repeatTimer = useRef<number>()
+  const stopRepeating = useCallback(function stop() {
+    window.clearTimeout(repeatTimer.current)
+    window.removeEventListener('mouseup', stop)
+    window.removeEventListener('blur', stop)
   }, [])
 
   useEffect(() => {
-    if (handleWheelRegistered.current) {
-      inputRef.current?.removeEventListener('wheel', handleWheel as any)
-      handleWheelRegistered.current = false
+    const element = input.current
+    return () => {
+      stopRepeating()
+      element?.removeEventListener('wheel', handleWheel)
     }
-  }, [handleWheel])
+  }, [stopRepeating])
+
+  function startRepeating(event: MouseEvent, direction: number) {
+    event.preventDefault()
+    input.current?.focus({ preventScroll: true })
+    const amount = delta(direction, event)
+    stopRepeating()
+    if (!step(amount)) return
+    const repeat = () => {
+      if (step(amount)) repeatTimer.current = window.setTimeout(repeat, 100)
+      else stopRepeating()
+    }
+    repeatTimer.current = window.setTimeout(repeat, 400)
+    window.addEventListener('mouseup', stopRepeating)
+    window.addEventListener('blur', stopRepeating)
+  }
+
+  function stepButton(direction: number, limit: number | undefined) {
+    return (
+      <Button
+        type="button"
+        tabIndex={-1}
+        aria-label={direction > 0 ? 'increment' : 'decrement'}
+        aria-controls={props.id ?? id}
+        disabled={locked || (limit !== undefined && text !== '' && direction * Number(text) >= direction * limit)}
+        icon={direction > 0 ? ChevronUp : ChevronDown}
+        intent={props.intent}
+        onMouseDown={(event) => startRepeating(event, direction)}
+        onClick={(event) => {
+          if (event.detail === 0) step(delta(direction, event))
+        }}
+      />
+    )
+  }
 
   return (
-    <NumericInput
-      allowNumericCharactersOnly
-      min={min}
-      max={max}
-      minorStepSize={minorStepSize}
-      inputClassName={clsx(
-        (wheelStepSize !== undefined || onWheelFocused !== undefined) && 'focus:cursor-ns-resize',
-        inputClassName,
-      )}
-      inputRef={inputRef}
-      value={endsWithDot ? value + '.' : value}
-      onFocus={(e) => {
-        onFocus?.(e)
-        if ((onWheelFocused || wheelStepSize !== undefined) && !handleWheelRegistered.current) {
-          handleWheelRegistered.current = true
-          e.currentTarget.addEventListener('wheel', handleWheel as any, {
-            passive: false,
-          })
-        }
-      }}
-      onBlur={(e) => {
-        setEndsWithDot(false)
-        if (handleWheelRegistered.current) {
-          e.currentTarget.removeEventListener('wheel', handleWheel as any)
-          handleWheelRegistered.current = false
-        }
-        // 与 onFocus 一致：先做内部清理再回调调用方。
-        // v1 传入 onBlur 的字段（距离 / 矩形 / 技能次数）因此也会执行上面的清理
-        onBlur?.(e)
-      }}
-      onButtonClick={(num, str) => onValueChange?.(num, str, inputRef.current)}
-      onValueChange={(num, str, inputEl) => {
-        // count hyphens to determine the sign, so that user can toggle the sign
-        // by pressing hyphen key, regardless of the cursor position
-        let hyphens = 0
-
-        str = str.replace(/-/g, () => {
-          hyphens++
-          return ''
-        })
-
-        const dots = str.split('.').length - 1
-
-        if (dots > 1 || (dots === 1 && intOnly)) {
-          return
-        }
-
-        setEndsWithDot(str.endsWith('.'))
-
-        if (str === '') {
-          onValueChange?.(NaN, str, inputEl)
-          return
-        }
-
-        num = parseFloat(str)
-
-        if (Number.isNaN(num) || !Number.isFinite(num)) {
-          if (emitNaNString) {
-            onValueChange?.(NaN, str, inputEl)
+    <div
+      className={clsx(s.number, props.fill && s.fill, className)}
+      data-buttons={buttonPosition}
+      data-size={props.large ? 'large' : props.size}
+      data-wheel={wheel || undefined}
+    >
+      <InputGroup
+        autoComplete="off"
+        role={allowNumericCharactersOnly ? 'spinbutton' : undefined}
+        {...props}
+        id={props.id ?? id}
+        ref={input}
+        min={min}
+        max={max}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={Number.isFinite(Number(text)) ? Number(text) : undefined}
+        value={display}
+        onFocus={(event) => {
+          if (selectAllOnFocus) event.currentTarget.select()
+          if (wheel) event.currentTarget.addEventListener('wheel', handleWheel, { passive: false })
+          onFocus?.(event)
+        }}
+        onBlur={(event) => {
+          event.currentTarget.removeEventListener('wheel', handleWheel)
+          setDecimal(undefined)
+          if (clampValueOnBlur && !locked) {
+            const raw = event.currentTarget.value
+            change(raw && Number.isFinite(Number(raw)) ? String(bounded(Number(raw))) : '')
           }
-          return
-        }
-
-        if (allowNegative && hyphens % 2 === 1) {
-          num = -num
-        }
-
-        if (intOnly) {
-          num = ~~num
-        }
-
-        onValueChange?.(num, str, inputEl)
-      }}
-      {...props}
-    />
+          onBlur?.(event)
+        }}
+        onCompositionStart={(event) => {
+          setComposition(event.currentTarget.value)
+          onCompositionStart?.(event)
+        }}
+        onCompositionEnd={(event) => {
+          setComposition(undefined)
+          change(event.currentTarget.value)
+          onCompositionEnd?.(event)
+        }}
+        onChange={(event) => {
+          onChange?.(event)
+          if (composition !== undefined) setComposition(event.currentTarget.value)
+          else change(event.currentTarget.value)
+        }}
+        onKeyPress={(event) => {
+          // Keep keydown available to editor shortcuts, even for non-numeric keys.
+          if (
+            allowNumericCharactersOnly &&
+            !event.nativeEvent.isComposing &&
+            composition === undefined &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            event.key.length === 1 &&
+            !numericText(event.key)
+          ) {
+            event.preventDefault()
+          }
+          onKeyPress?.(event)
+        }}
+        onKeyDown={(event) => {
+          if (locked) return
+          if (
+            !event.nativeEvent.isComposing &&
+            composition === undefined &&
+            (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+          ) {
+            event.preventDefault()
+            step(delta(event.key === 'ArrowUp' ? 1 : -1, event))
+          }
+          onKeyDown?.(event)
+        }}
+      />
+      {buttonPosition === 'right' && (
+        <div className={s.steps}>
+          {stepButton(1, max)}
+          {stepButton(-1, min)}
+        </div>
+      )}
+    </div>
   )
 }

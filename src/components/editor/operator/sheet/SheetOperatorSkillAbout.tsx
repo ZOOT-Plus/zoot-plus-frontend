@@ -1,5 +1,7 @@
-import { Button, Classes, Icon, PopoverNext, Tooltip } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Icon } from 'components/ui/Icon'
+import { Popover, Tooltip } from 'components/ui/Popover'
+import { CircleHelp, Info } from 'lucide-react'
 import clsx from 'clsx'
 import { useForm } from 'react-hook-form'
 
@@ -13,6 +15,7 @@ import { EditorOperatorSkill } from '../EditorOperatorSkill'
 import { EditorOperatorSkillTimes } from '../EditorOperatorSkillTimes'
 import { EditorOperatorSkillUsage } from '../EditorOperatorSkillUsage'
 import { Operator } from '../EditorSheet'
+import s from './SheetOperator.module.css'
 
 const needSkillTimeType = CopilotDocV1.SkillUsageType.ReadyToUseTimes
 
@@ -52,12 +55,12 @@ export const SkillAboutTrigger = ({ operator, onSkillChange }: SkillAboutProps) 
       )}
     >
       <div onClick={(e) => e.stopPropagation()} role="presentation">
-        <div className="flex flex-wrap">
+        <div className={s.skills}>
           <FormField2
             label={t.components.editor.operator.sheet.SheetOperatorSkillAbout.skill}
             field="skill"
             error={errors.skill}
-            className="mr-1"
+            className={s.skillField}
           >
             <EditorOperatorSkill control={control} name="skill" />
           </FormField2>
@@ -80,24 +83,24 @@ export const SkillAboutTrigger = ({ operator, onSkillChange }: SkillAboutProps) 
           </FormField2>
         )}
       </div>
-      <div className="flex items-center">
+      <div className={s.skillActions}>
         <Button
           text={t.components.editor.operator.sheet.SheetOperatorSkillAbout.confirm}
           type="submit"
-          className={Classes.POPOVER_DISMISS}
+          data-dismiss-popover=""
         />
         <Tooltip
           content={t.components.editor.operator.sheet.SheetOperatorSkillAbout.default_settings_tooltip}
-          className="ml-1"
+          className={s.help}
         >
-          <Icon icon="help" />
+          <Icon icon={CircleHelp} />
         </Tooltip>
       </div>
     </form>
   )
   const SkillAboutTrigger = (
-    <div className={clsx('flex mt-1 text-gray-500 items-center text-xs', operator && 'hover:text-black')}>
-      {!operator?.skill && <Icon icon="info-sign" size={12} className="flex items-center mr-1" />}
+    <div className={clsx(s.status, operator && s.editable)}>
+      {!operator?.skill && <Icon icon={Info} size={12} className={s.info} />}
       <p>
         {operator?.skill
           ? t.models.operator.skill_number({ count: operator.skill })
@@ -105,11 +108,7 @@ export const SkillAboutTrigger = ({ operator, onSkillChange }: SkillAboutProps) 
         {operator?.skillUsage !== undefined && ' ·'}
       </p>
       {operator?.skillUsage !== undefined && (
-        <Icon
-          icon={skillDic.find((item) => item.value === operator.skillUsage)?.icon}
-          className="flex items-center ml-1"
-          size={12}
-        />
+        <Icon icon={skillDic.find((item) => item.value === operator.skillUsage)?.icon} className={s.usage} size={12} />
       )}
       {operator?.skillTimes && <p>×{operator.skillTimes}</p>}
     </div>
@@ -121,11 +120,11 @@ export const SkillAboutTrigger = ({ operator, onSkillChange }: SkillAboutProps) 
         if (operator) e.stopPropagation()
       }}
       role="presentation"
-      className="cursor-pointer"
+      className={s.skillTrigger}
     >
-      <PopoverNext content={SkillAboutForm} disabled={!operator}>
+      <Popover content={SkillAboutForm} disabled={!operator}>
         {SkillAboutTrigger}
-      </PopoverNext>
+      </Popover>
     </div>
   )
 }

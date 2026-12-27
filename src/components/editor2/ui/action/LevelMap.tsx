@@ -1,5 +1,5 @@
-import { NonIdealState, Spinner } from '@blueprintjs/core'
-
+import { NonIdealState, Spinner } from 'components/ui/Display'
+import { ScanLine } from 'lucide-react'
 import clsx from 'clsx'
 import { produce } from 'immer'
 import { Getter, atom, useAtom, useAtomValue } from 'jotai'
@@ -19,6 +19,7 @@ import {
   getMapUrl,
 } from '../../../editor/floatingMap/connection'
 import { editorAtoms } from '../../core/editor-state'
+import s from './LevelMap.module.css'
 
 interface LevelMapProps {
   className?: string
@@ -140,11 +141,11 @@ export const LevelMap: FC<LevelMapProps> = memo(({ className }) => {
   }
 
   return (
-    <div className={clsx('relative flex-grow', className)}>
+    <div className={clsx(s.map, className)}>
       {level && (
         <iframe
           title="Theresa Map"
-          className="w-full h-full"
+          className={s.frame}
           src={getMapUrl(level)}
           onLoad={(e) => {
             setIframeWindow(e.currentTarget.contentWindow)
@@ -154,10 +155,8 @@ export const LevelMap: FC<LevelMapProps> = memo(({ className }) => {
       )}
       {(mapStatus === 'idle' || mapStatus === 'loading') && (
         <NonIdealState
-          className="absolute inset-0"
-          icon={
-            mapStatus === 'loading' ? <Spinner className="[&_.bp6-spinner-head]:stroke-current" /> : 'area-of-interest'
-          }
+          className={s.status}
+          icon={mapStatus === 'loading' ? <Spinner className={s.spinner} /> : ScanLine}
           description={mapStatus === 'idle' ? t.components.editor2.LevelMap.select_level : undefined}
         />
       )}

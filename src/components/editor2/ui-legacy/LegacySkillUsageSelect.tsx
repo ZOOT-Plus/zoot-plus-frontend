@@ -1,4 +1,5 @@
-import { Button } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { ChevronsUpDown, Slash } from 'lucide-react'
 import { FC } from 'react'
 
 import { useTranslation } from '../../../i18n/i18n'
@@ -26,7 +27,7 @@ export const LegacySkillUsageSelect: FC<LegacySkillUsageSelectProps> = ({ value,
       onItemSelect={(item) => onChange(item.value as CopilotDocV1.SkillUsageType)}
     >
       <Button
-        icon={selected?.icon || 'slash'}
+        icon={selected?.icon || Slash}
         text={
           selected
             ? typeof selected.title === 'function'
@@ -34,7 +35,7 @@ export const LegacySkillUsageSelect: FC<LegacySkillUsageSelectProps> = ({ value,
               : selected.title
             : t.components.editor.operator.EditorOperatorSkillUsage.select_skill_usage
         }
-        rightIcon="double-caret-vertical"
+        rightIcon={ChevronsUpDown}
       />
     </DetailedSelect>
   )

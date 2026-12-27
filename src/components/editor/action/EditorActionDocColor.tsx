@@ -1,6 +1,8 @@
-import { Button, Icon, MenuItem } from '@blueprintjs/core'
-import { Select } from '@blueprintjs/select'
-
+import { Button } from 'components/ui/Button'
+import { Icon } from 'components/ui/Icon'
+import { MenuItem } from 'components/ui/Menu'
+import { Select } from 'components/ui/Select'
+import { ChevronsUpDown, Circle } from 'lucide-react'
 import { useController } from 'react-hook-form'
 import { SetOptional } from 'type-fest'
 
@@ -10,6 +12,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { actionDocColors } from 'models/operator'
 
 import { useTranslation } from '../../../i18n/i18n'
+import s from './EditorActions.module.css'
 
 interface EditorActionDocColorProps extends SetOptional<EditorFieldProps<CopilotDocV1.Action, string>, 'name'> {}
 
@@ -40,13 +43,14 @@ export const EditorActionDocColor = ({ name = 'docColor', control, ...controller
         items={actionDocColors}
         itemRenderer={(color, { handleClick, handleFocus, modifiers }) => (
           <MenuItem
-            selected={modifiers.active}
+            active={modifiers.active}
+            selected={color === selected}
             key={color.value}
             onClick={handleClick}
             onFocus={handleFocus}
             text={
               <span>
-                <Icon icon="full-circle" color={color?.value} className="mr-2" />
+                <Icon icon={Circle} filled color={color?.value} className={s.swatch} />
                 <span style={{ color: color?.value }}>{color?.title()}</span>
               </span>
             }
@@ -57,8 +61,8 @@ export const EditorActionDocColor = ({ name = 'docColor', control, ...controller
         }}
         resetOnSelect={true}
       >
-        <Button rightIcon="double-caret-vertical" onBlur={onBlur} ref={ref}>
-          <Icon icon="full-circle" color={selected?.value} />
+        <Button rightIcon={ChevronsUpDown} onBlur={onBlur} ref={ref}>
+          <Icon icon={Circle} filled color={selected?.value} />
           <span style={{ color: selected?.value }}>{selected?.title()}</span>
         </Button>
       </Select>

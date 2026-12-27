@@ -1,4 +1,9 @@
-import { Button, Card, Elevation, Icon, Menu, MenuItem, NonIdealState, PopoverNext } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { Card, NonIdealState } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
+import { GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
 import { FC } from 'react'
@@ -9,6 +14,7 @@ import { getSkillUsageTitle, useLocalizedOperatorName } from '../../../models/op
 import { OperatorAvatar } from '../../OperatorAvatar'
 import { Sortable, SortableItemProps } from '../../dnd'
 import { EditorGroup, EditorOperator } from '../core/editor-state'
+import s from './LegacyPerformerCards.module.css'
 
 interface LegacyOperatorCardProps extends Partial<SortableItemProps> {
   operator: EditorOperator
@@ -31,35 +37,23 @@ export const LegacyOperatorCard: FC<LegacyOperatorCardProps> = ({
   const skillUsage = getSkillUsageTitle(operator.skillUsage ?? CopilotDocV1.SkillUsageType.None, operator.skillTimes)
 
   return (
-    <Card
-      elevation={Elevation.TWO}
-      className={clsx(
-        editing && 'bg-gray-100 dark:bg-gray-700',
-        isDragging && 'opacity-30',
-        'flex items-start h-[72px] w-[calc(4.5*72px)]',
-      )}
-    >
-      <Icon
-        className="cursor-grab active:cursor-grabbing p-1 -mt-1 -ml-2 mr-3 rounded-[1px]"
-        icon="drag-handle-vertical"
-        {...attributes}
-        {...listeners}
-      />
+    <Card elevation={2} className={clsx(s.operator, editing && s.editing, isDragging && s.draggingOperator)}>
+      <Icon className={s.operatorHandle} icon={GripVertical} {...attributes} {...listeners} />
       <OperatorAvatar identity={operator} size="large" />
-      <div className="ml-4 flex-grow min-w-0">
-        <h3 className="font-bold leading-none mb-1 truncate">
+      <div className={s.details}>
+        <h3 className={s.name}>
           {name}
           {operator.role && ` (${t.models.operator.role[operator.role] || operator.role})`}
         </h3>
-        <div className="text-gray-400 text-xs">
+        <div className={s.skill}>
           {t.components.editor.operator.EditorOperatorItem.skill_number({ count: operator.skill ?? 0 })}: {skillUsage}
         </div>
       </div>
       <Button
         minimal
-        icon="edit"
+        icon={Pencil}
         title={t.components.editor.CardOptions.edit}
-        className={clsx('-my-2', editing && 'text-primary')}
+        className={s.cardAction}
         onClick={onEdit}
       />
       <DeleteOption onClick={onRemove} />
@@ -92,27 +86,18 @@ export const LegacyGroupCard: FC<LegacyGroupCardProps> = ({
   const t = useTranslation()
 
   return (
-    <Card
-      elevation={Elevation.TWO}
-      className={clsx(editing && 'bg-gray-100 dark:bg-gray-700', isDragging && 'invisible')}
-      style={{ width: 'fit-content' }}
-    >
-      <div className="flex items-start mb-2">
-        <Icon
-          className="cursor-grab active:cursor-grabbing p-1 -mt-1 -ml-2 rounded-[1px]"
-          icon="drag-handle-vertical"
-          {...attributes}
-          {...listeners}
-        />
-        <h3 className="font-bold leading-none flex-grow">{group.name}</h3>
-        <Button minimal icon="edit" title={t.components.editor.CardOptions.edit} onClick={onEdit} />
+    <Card elevation={2} className={clsx(s.group, editing && s.editing, isDragging && s.draggingGroup)}>
+      <div className={s.groupHeader}>
+        <Icon className={s.groupHandle} icon={GripVertical} {...attributes} {...listeners} />
+        <h3 className={s.groupName}>{group.name}</h3>
+        <Button minimal icon={Pencil} title={t.components.editor.CardOptions.edit} onClick={onEdit} />
         <DeleteOption onClick={onRemove} />
       </div>
       <SortableContext items={group.opers.map(({ id }) => id)}>
         <ul>
           {group.opers.map((operator) => (
             <Sortable
-              className="mb-2"
+              className={s.member}
               key={operator.id}
               id={operator.id}
               data={{ type: 'operator', container: group.id }}
@@ -140,15 +125,15 @@ export const LegacyGroupCard: FC<LegacyGroupCardProps> = ({
 const DeleteOption: FC<{ onClick?: () => void }> = ({ onClick }) => {
   const t = useTranslation()
   return (
-    <PopoverNext
+    <Popover
       placement="right"
       content={
-        <Menu className="p-0">
-          <MenuItem intent="danger" text={t.components.editor.CardOptions.delete} icon="trash" onClick={onClick} />
+        <Menu className={s.menu}>
+          <MenuItem intent="danger" text={t.components.editor.CardOptions.delete} icon={Trash2} onClick={onClick} />
         </Menu>
       }
     >
-      <Button minimal icon="trash" title={t.components.editor.CardOptions.delete} className="-my-2" />
-    </PopoverNext>
+      <Button minimal icon={Trash2} title={t.components.editor.CardOptions.delete} className={s.cardAction} />
+    </Popover>
   )
 }

@@ -1,25 +1,14 @@
-import {
-  Button,
-  ButtonProps,
-  Callout,
-  Card,
-  Classes,
-  Drawer,
-  DrawerSize,
-  FormGroup,
-  H4,
-  H6,
-  Icon,
-  IconSize,
-  PopoverNext,
-  Spinner,
-} from '@blueprintjs/core'
-
+import { Button, ButtonProps } from 'components/ui/Button'
+import { Callout, Card, H4, H6, Spinner } from 'components/ui/Display'
+import { Drawer } from 'components/ui/Dialog'
+import { FormGroup } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { Popover } from 'components/ui/Popover'
+import { Ban, Braces, Check, ChevronDown, CircleAlert, SquarePen, TriangleAlert } from 'lucide-react'
 import { useAtom, useStore } from 'jotai'
 import { debounce, noop } from 'lodash-es'
 import { FC, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 
-import clsx from 'clsx'
 import { useTranslation } from '../../../../i18n/i18n'
 import { formatError } from '../../../../utils/error'
 import { Confirm } from '../../../Confirm'
@@ -32,6 +21,7 @@ import { toMaaOperation } from '../../core/reconciliation'
 import { ParsedOperation } from '../../core/schema'
 import { formatSourceErrors, parseSourceText, SourceEditorSubmitter, useSourceEditorSync } from '../../core/source'
 import { IssuesDisplay } from '../Validator'
+import s from './SourceEditor.module.css'
 
 interface SourceEditorHandle {
   requestClose: () => 'unsaved' | void
@@ -79,14 +69,12 @@ const SourceEditor = forwardRef<SourceEditorHandle>((_, ref) => {
       initialText={text}
       onChange={handleChange}
       toolbar={
-        <PopoverNext
-          animation="minimal"
-          arrow={false}
+        <Popover
           placement="bottom-start"
-          onClosing={commitTimeout}
+          onClose={commitTimeout}
           content={
             <FormGroup
-              className="max-w-96 my-2"
+              className={s.timeout}
               label={t.components.editor2.SourceEditor.auto_sync_timeout}
               helperText={t.components.editor2.SourceEditor.auto_sync_note}
             >
@@ -107,24 +95,24 @@ const SourceEditor = forwardRef<SourceEditorHandle>((_, ref) => {
           }
         >
           <Button
-            className="mr-4"
+            className={s.tool}
             icon={
               autoSyncEnabled ? (
                 syncState === 'pending' ? (
                   <CountdownSpinner countdown={config.sourceEditorSyncTimeout} ref={syncCountdownRef} />
                 ) : syncState === 'failed' ? (
-                  <Icon intent="warning" icon="warning-sign" />
+                  <Icon intent="warning" icon={TriangleAlert} />
                 ) : (
-                  <Icon intent="success" icon="tick" />
+                  <Icon intent="success" icon={Check} />
                 )
               ) : (
-                <Icon icon="disable" />
+                <Icon icon={Ban} />
               )
             }
             text={t.components.editor2.SourceEditor.auto_sync}
-            endIcon="caret-down"
+            rightIcon={ChevronDown}
           />
-        </PopoverNext>
+        </Popover>
       }
     />
   )
@@ -185,13 +173,13 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
       <DrawerLayout
         title={
           <>
-            <Icon icon="manually-entered-data" />
-            <span className="ml-2">{t.components.editor.source.SourceEditorHeader.edit_json}</span>
-            <div className="flex-1" />
+            <Icon icon={SquarePen} />
+            <span className={s.title}>{t.components.editor.source.SourceEditorHeader.edit_json}</span>
+            <div className={s.spacer} />
             {toolbar}
             <Button
-              className="mr-4"
-              icon="curly-braces"
+              className={s.tool}
+              icon={Braces}
               text={t.components.editor2.SourceEditor.format_json}
               onClick={() => {
                 try {
@@ -209,7 +197,7 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
           </>
         }
       >
-        <div className="px-8 py-2 flex-grow flex flex-col gap-2 bg-zinc-50 dark:bg-slate-900 dark:text-white">
+        <div className={s.workspace}>
           <Callout
             title={
               errors.length || warnings.length
@@ -220,20 +208,16 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
           >
             {errors.length > 0 || warnings.length > 0 ? (
               <details open>
-                <summary className="cursor-pointer">
+                <summary className={s.summary}>
                   {t.components.editor2.SourceEditor.error_count({
                     count: errors.length + warnings.length,
                   })}
                 </summary>
-                <IssuesDisplay minimal className="!p-0" errors={errors} warnings={warnings} />
+                <IssuesDisplay minimal className={s.issues} errors={errors} warnings={warnings} />
               </details>
             ) : null}
           </Callout>
-          <textarea
-            className="p-1 flex-grow bg-white border text-xm font-mono resize-none focus:outline focus:outline-2 focus:outline-purple-300 dark:bg-slate-900 dark:text-white"
-            value={text}
-            onChange={(e) => handleChange(e.target.value)}
-          />
+          <textarea className={s.source} value={text} onChange={(e) => handleChange(e.target.value)} />
         </div>
       </DrawerLayout>
     )
@@ -268,13 +252,8 @@ const CountdownSpinner = memo(
 
     return (
       <Spinner
-        size={IconSize.STANDARD}
-        className={clsx(
-          Classes.ICON,
-          phase === 'idle'
-            ? '[&_.bp6-spinner-head]:transition-none'
-            : '[&_.bp6-spinner-head]:[transition:stroke-dashoffset_var(--countdown)_linear]',
-        )}
+        size={16}
+        className={phase === 'idle' ? s.idle : s.countdown}
         style={{
           ['--countdown' as string]: `${countdown}ms`,
         }}
@@ -297,7 +276,7 @@ export const SourceEditorButton: FC<SourceEditorButtonProps> = memo(({ className
     <>
       <Button
         className={className}
-        icon="manually-entered-data"
+        icon={SquarePen}
         text={t.components.editor2.SourceEditor.edit_json}
         {...buttonProps}
         onClick={() => setIsOpen(true)}
@@ -308,8 +287,8 @@ export const SourceEditorButton: FC<SourceEditorButtonProps> = memo(({ className
         onConfirm={() => setIsOpen(false)}
         trigger={({ handleClick }) => (
           <Drawer
-            className="max-w-[800px]"
-            size={DrawerSize.LARGE}
+            className={s.drawer}
+            size={'90%'}
             isOpen={isOpen}
             onClose={async () => {
               const result = sourceEditorRef.current?.requestClose()
@@ -383,23 +362,23 @@ export const SourceEditorForRecovery: FC<{ input: string; onRecover: (parsed: Pa
   }
 
   return (
-    <div className="max-w-screen-xl h-screen mx-auto mt-4 flex flex-col">
+    <div className={s.recovery}>
       <H4>{t.components.editor2.SourceEditor.recovery_note}</H4>
-      <Card className="!p-0 grow overflow-hidden">
+      <Card className={s.recoveryCard}>
         <SourceEditorWorkspace
           ref={workspaceRef}
           initialText={input}
           onChange={handleChange}
           toolbar={
             <Button
-              className="mr-4"
+              className={s.tool}
               icon={
                 validationState === 'pending' ? (
                   <CountdownSpinner countdown={RECOVERY_VALIDATION_DELAY} ref={validationCountdownRef} />
                 ) : validationState === 'failed' ? (
-                  <Icon intent="danger" icon="error" />
+                  <Icon intent="danger" icon={CircleAlert} />
                 ) : (
-                  <Icon intent="success" icon="tick" />
+                  <Icon intent="success" icon={Check} />
                 )
               }
               intent={validationState === 'idle' ? 'success' : undefined}

@@ -1,0 +1,36 @@
+.switcher {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  display: flex;
+  border-radius: 0.5rem;
+  box-shadow:
+    0 1px 3px #0000001a,
+    0 1px 2px -1px #0000001a;
+  color: #e5e7eb;
+  background: linear-gradient(90deg, currentColor 33%, #a855f7 33% 66%, currentColor 66%) 0% 0% / 150%;
+  transition: background-position 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.operatorMode {
+  background-position: 100%;
+}
+.modeButton {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+}
+.selected {
+  color: var(--ui-on-primary);
+}
+.panel {
+  position: absolute;
+  inset: 0;
+}
+.inactive {
+  visibility: hidden;
+}
+.map {
+  height: 100%;
+}

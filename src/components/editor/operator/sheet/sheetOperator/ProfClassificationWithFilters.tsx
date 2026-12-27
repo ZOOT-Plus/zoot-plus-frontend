@@ -1,5 +1,7 @@
-import { Button, Divider, H4, H5, PopoverNext } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Divider, H4, H5 } from 'components/ui/Display'
+import { Popover } from 'components/ui/Popover'
+import { ListFilter } from 'lucide-react'
 import clsx from 'clsx'
 import { FC, ImgHTMLAttributes, useEffect } from 'react'
 
@@ -12,6 +14,7 @@ import {
 import { OperatorBackToTop } from './toolBox/OperatorBackToTop'
 import { OperatorMutipleSelect } from './toolBox/OperatorMutipleSelect'
 import { OperatorRaritySelect } from './toolBox/OperatorRaritySelect'
+import s from './ProfClassificationWithFilters.module.css'
 
 export interface ProfClassificationWithFiltersProp {
   toTop: () => void
@@ -31,24 +34,24 @@ export const ProfClassificationWithFilters: FC<ProfClassificationWithFiltersProp
   }, [selectedProf, setPaginationFilter, toTop])
 
   const ToolBox = (
-    <div className="flex flex-col absolute bottom-0">
-      <PopoverNext
+    <div className={s.tools}>
+      <Popover
         content={
           <>
             <OperatorRaritySelect />
           </>
         }
       >
-        <Button minimal icon="filter-list" />
-      </PopoverNext>
+        <Button minimal icon={ListFilter} />
+      </Popover>
       <OperatorMutipleSelect />
       <OperatorBackToTop {...{ toTop }} />
     </div>
   )
 
   return (
-    <div className="flex flex-row-reverse relative h-full">
-      <ul className="h-full flex flex-col w-6 sm:w-12">
+    <div className={s.filters}>
+      <ul className={s.professions}>
         {formattedProfessions.map((prof) => (
           <ProfIcon
             key={prof.id}
@@ -64,16 +67,16 @@ export const ProfClassificationWithFilters: FC<ProfClassificationWithFiltersProp
           />
         ))}
       </ul>
-      <Divider className="mr-0" />
-      <div className="h-full flex flex-col justify-center items-end absolute right-full sm:relative sm:left-0">
+      <Divider className={s.divider} />
+      <div className={s.branches}>
         <ul>
           {subProfs.map((subProf) => (
             <li key={subProf.id}>
               <H4
                 className={clsx(
-                  'truncate cursor-pointer my-3 opacity-50 hover:underline hover:opacity-90',
-                  selectedProf.includes(subProf.id) && '!opacity-100 underline',
-                  subProf.name.length > 3 && '!text-base',
+                  s.branch,
+                  selectedProf.includes(subProf.id) && s.selected,
+                  subProf.name.length > 3 && s.longLabel,
                 )}
                 onClick={() =>
                   setProfFilter(({ selectedProf, ...rest }) => ({
@@ -102,24 +105,13 @@ interface ProfIconProp extends ImgHTMLAttributes<HTMLImageElement> {
 
 const ProfIcon: FC<ProfIconProp> = ({ name, profId, selected, onProfClick, ...restImgProps }) => {
   return (
-    <li
-      className="grow cursor-pointer relative flex justify-center items-center"
-      title={name}
-      role="presentation"
-      onClick={onProfClick}
-    >
+    <li className={s.profession} title={name} role="presentation" onClick={onProfClick}>
       {(Object.values(DEFAULTPROFID) as string[]).includes(profId) ? (
-        <H5 className="!text-xs sm:!text-base truncate">{name}</H5>
+        <H5 className={s.label}>{name}</H5>
       ) : (
-        <img
-          {...restImgProps}
-          className="invert dark:invert-0"
-          src={'/assets/prof-icons/' + profId + '.png'}
-          alt=""
-          title={name}
-        />
+        <img {...restImgProps} className={s.icon} src={'/assets/prof-icons/' + profId + '.png'} alt="" title={name} />
       )}
-      {selected && <div className="h-full w-1 bg-black dark:bg-white absolute top-0 right-full rounded" />}
+      {selected && <div className={s.marker} />}
     </li>
   )
 }

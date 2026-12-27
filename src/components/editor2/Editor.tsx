@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import { FC, memo } from 'react'
 
@@ -15,6 +14,7 @@ import { InfoEditor } from './ui/info/InfoEditor'
 import { OperatorEditor } from './ui/operator/OperatorEditor'
 import { SelectorPanel } from './ui/SelectorPanel'
 import { Validator } from './ui/Validator'
+import s from './Editor.module.css'
 
 interface OperationEditorProps {
   subtitle?: string
@@ -31,10 +31,10 @@ export const OperationEditor: FC<OperationEditorProps> = memo(({ subtitle, submi
   const isVideo = metadata.type === CopilotType.VIDEO
 
   return (
-    <div className="-mt-14 pt-14 md:h-screen flex flex-col">
+    <div className={s.editor}>
       <Validator />
       <EditorToolbar subtitle={subtitle} submitAction={submitAction} onSubmit={onSubmit} />
-      <div className={clsx('grow min-h-0')}>
+      <div className={s.workspace}>
         {legacyUI ? (
           <LegacyEditor />
         ) : isMD ? (
@@ -49,7 +49,7 @@ export const OperationEditor: FC<OperationEditorProps> = memo(({ subtitle, submi
               <SelectorPanel />
               <OperatorEditor />
             </EditorSplit>
-            <div className="h-full overflow-auto">
+            <div className={s.details}>
               <InfoEditor />
               {!isVideo && <ActionEditor />}
             </div>

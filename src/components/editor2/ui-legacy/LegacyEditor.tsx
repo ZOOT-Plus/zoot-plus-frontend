@@ -11,6 +11,7 @@ import { editorAtoms } from '../core/editor-state'
 import { LegacyActionEditor } from './LegacyActionEditor'
 import { LegacyInfoEditor } from './LegacyInfoEditor'
 import { LegacyPerformerEditor } from './LegacyPerformerEditor'
+import s from './LegacyEditor.module.css'
 
 export const LegacyEditor: FC = () => (
   <FloatingMapContext>
@@ -37,10 +38,10 @@ const LegacyEditorBody: FC = () => {
   const isVideo = metadata.type === CopilotType.VIDEO
 
   return (
-    <div className="h-full min-h-0 panel-shadow">
-      <div className="h-full overflow-y-auto">
+    <div className={`panel-shadow ${s.editor}`}>
+      <div className={s.scroll}>
         <LegacyInfoEditor />
-        <div className="mx-8 my-4 h-px bg-gray-200 dark:bg-gray-600" />
+        <div className={s.divider} />
         <LegacyPerformerEditor />
         {!isVideo && <LegacyActionEditor />}
       </div>

@@ -1,7 +1,5 @@
-import { createElement } from 'react'
-import { Icon } from 'components/ui/Icon'
+import { IconValue } from 'components/ui/Icon'
 import {
-  type LucideIcon,
   Antenna,
   ArrowLeftRight,
   Camera,
@@ -26,7 +24,7 @@ import { CopilotDocV1 } from './copilot.schema'
 
 interface ActionType {
   type: 'choice'
-  icon: LucideIcon
+  icon: IconValue
   accent: string
   accentText: string
   accentBg: string
@@ -199,7 +197,7 @@ const ACTION_TYPES: ActionType[] = [
 export const ACTION_TYPES_BY_GROUP = groupBy(ACTION_TYPES, (item) => item.group.toString())
 export const ACTION_TYPE_ITEMS = Object.values(ACTION_TYPES_BY_GROUP).flatMap((items) => [
   { type: 'header' as const, header: items[0].group },
-  ...items.map((item) => ({ ...item, icon: createElement(Icon, { icon: item.icon }) })),
+  ...items,
 ])
 
 export const validTypesFollowingBulletTime = [
@@ -237,7 +235,7 @@ export type ActionConditionType =
 
 export const ACTION_CONDITIONS: Record<
   ActionConditionType,
-  { title: () => string; icon: LucideIcon; description: () => string }
+  { title: () => string; icon: IconValue; description: () => string }
 > = {
   // 注意这里 intermediatePreDelay/intermediatePostDelay 和动作里 preDelay/rearDelay 的含义是反过来的！！！
   // 主要是便于设计 UI 和易于让用户理解

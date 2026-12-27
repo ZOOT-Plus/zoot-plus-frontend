@@ -1,5 +1,9 @@
-import { FormGroup, FormGroupProps, Icon, PopoverInteractionKind, Tooltip } from '@blueprintjs/core'
+import { FormGroup, FormGroupProps } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { Tooltip } from 'components/ui/Popover'
+import { CircleHelp } from 'lucide-react'
 import { FC, ReactNode } from 'react'
+import s from './LegacyEditor.module.css'
 
 interface LegacyFormGroupProps extends Omit<FormGroupProps, 'label'> {
   label: ReactNode
@@ -13,13 +17,13 @@ export const LegacyFormGroup: FC<LegacyFormGroupProps> = ({ label, description, 
         {label}
         {description && (
           <Tooltip
-            className="!inline-block !mt-0"
-            interactionKind={PopoverInteractionKind.HOVER}
+            className={s.help}
+
             content={
-              typeof description === 'string' ? <div className="max-w-sm">{description}</div> : <>{description}</>
+              typeof description === 'string' ? <div className={s.description}>{description}</div> : <>{description}</>
             }
           >
-            <Icon className="ml-1 text-slate-600 dark:text-slate-100" icon="help" />
+            <Icon className={s.helpIcon} icon={CircleHelp} />
           </Tooltip>
         )}
       </span>

@@ -1,0 +1,21 @@
+.search {
+  width: 18rem;
+  max-width: 85vw;
+}
+.option {
+  padding-block: 0;
+  align-items: center;
+}
+.operator {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.operator .avatar {
+  width: 2rem;
+  height: 2rem;
+  line-height: 0.75rem;
+}
+.groupIcon {
+  vertical-align: middle;
+}

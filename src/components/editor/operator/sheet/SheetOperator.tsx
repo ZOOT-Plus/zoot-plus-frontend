@@ -1,3 +1,4 @@
+import { User } from 'lucide-react'
 import { FC, useCallback, useRef } from 'react'
 
 import { useTranslation } from '../../../../i18n/i18n'
@@ -8,6 +9,7 @@ import { ProfClassificationWithFilters } from './sheetOperator/ProfClassificatio
 import { OperatorFilterProvider, useOperatorFilterProvider } from './sheetOperator/SheetOperatorFilterProvider'
 import { SheetOperatorItem } from './sheetOperator/SheetOperatorItem'
 import { ShowMore } from './sheetOperator/ShowMore'
+import s from './SheetOperator.module.css'
 
 export interface SheetOperatorProps {}
 
@@ -21,16 +23,13 @@ const SheetOperator: FC<SheetOperatorProps> = () => {
   } = useOperatorFilterProvider()
 
   return (
-    <div className="flex h-full">
-      <div className="flex-auto px-1" ref={operatorScrollRef}>
+    <div className={s.layout}>
+      <div className={s.results} ref={operatorScrollRef}>
         {operatorFilteredData.length ? (
           <>
-            <div
-              key="operatorContainer"
-              className="flex flex-wrap items-start content-start overscroll-contain relative"
-            >
+            <div key="operatorContainer" className={s.grid}>
               {operatorFilteredData.map(({ operator, favoriteId }, index) => (
-                <div className="flex items-center flex-0 w-32 h-32" key={favoriteId ?? index}>
+                <div className={s.cell} key={favoriteId ?? index}>
                   <SheetOperatorItem config={operator} favoriteId={favoriteId} />
                 </div>
               ))}
@@ -41,7 +40,7 @@ const SheetOperator: FC<SheetOperatorProps> = () => {
           <OperatorNoData />
         )}
       </div>
-      <div className="h-screen sticky top-0 sticky flex flex-col">
+      <div className={s.filters}>
         <ProfClassificationWithFilters {...{ toTop }} />
       </div>
     </div>
@@ -52,7 +51,7 @@ export const SheetOperatorContainer = (sheetOperatorProp: SheetOperatorProps) =>
   const t = useTranslation()
   const { existedOperators, isSelected } = useSheet()
   return (
-    <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetOperator.select_operator} icon="person">
+    <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetOperator.select_operator} icon={User}>
       <OperatorFilterProvider existedOperators={existedOperators} isSelected={isSelected}>
         <SheetOperator {...sheetOperatorProp} />
       </OperatorFilterProvider>

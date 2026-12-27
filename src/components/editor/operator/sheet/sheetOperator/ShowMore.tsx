@@ -1,9 +1,9 @@
-import { H6 } from '@blueprintjs/core'
-
+import { H6 } from 'components/ui/Display'
 import { FC, useEffect } from 'react'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { defaultPagination, useOperatorFilterProvider } from './SheetOperatorFilterProvider'
+import s from '../SheetOperator.module.css'
 
 export interface ShowMoreProp {
   toTop: () => void
@@ -25,24 +25,21 @@ export const ShowMore: FC<ShowMoreProp> = ({ toTop }) => {
   }, [current, toTop])
 
   return (
-    <div className="flex items-center justify-center pt-3 cursor-default">
+    <div className={s.pagination}>
       {lastIndex >= dataTotal ? (
         <>
           <H6>
             {t.components.editor.operator.sheet.sheetOperator.ShowMore.showing_all_operators({ total: dataTotal })}
           </H6>
           {dataTotal > size && (
-            <H6
-              className="ml-1 cursor-pointer text-sm text-gray-500 hover:text-inherit hover:underline"
-              onClick={() => setPagination(defaultPagination)}
-            >
+            <H6 className={s.collapse} onClick={() => setPagination(defaultPagination)}>
               {t.components.editor.operator.sheet.sheetOperator.ShowMore.collapse}
             </H6>
           )}
         </>
       ) : (
         <H6
-          className="cursor-pointer mx-auto text-sm text-gray-500 hover:text-inherit hover:underline"
+          className={s.more}
           onClick={() =>
             setPagination(({ current, ...rest }) => ({
               ...rest,

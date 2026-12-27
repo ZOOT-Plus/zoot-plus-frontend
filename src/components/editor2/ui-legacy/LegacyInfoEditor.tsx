@@ -1,19 +1,10 @@
-import {
-  Alert,
-  AnchorButton,
-  Button,
-  ButtonGroup,
-  Callout,
-  FormGroup,
-  H4,
-  InputGroup,
-  MenuItem,
-  Radio,
-  RadioGroup,
-  Tag,
-  TextArea,
-  Tooltip,
-} from '@blueprintjs/core'
+import { Alert } from 'components/ui/Dialog'
+import { AnchorButton, Button, ButtonGroup } from 'components/ui/Button'
+import { Callout, H4, Tag } from 'components/ui/Display'
+import { FormGroup, InputGroup, Radio, RadioGroup, TextArea } from 'components/ui/Forms'
+import { MenuItem } from 'components/ui/Menu'
+import { Tooltip } from 'components/ui/Popover'
+import { Highlighter, Share2, TriangleAlert } from 'lucide-react'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
 import { useAtomValue } from 'jotai'
@@ -37,6 +28,7 @@ import { formatError } from '../../../utils/error'
 import { Suggest } from '../../Suggest'
 import { useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
 import { editorAtoms, useEdit } from '../core/editor-state'
+import s from './LegacyInfoEditor.module.css'
 
 export const LegacyInfoEditor: FC = () => {
   const [info, setInfo] = useImmerAtom(editorAtoms.operationBase)
@@ -79,11 +71,11 @@ export const LegacyInfoEditor: FC = () => {
   }
 
   return (
-    <section className="px-8 pt-4">
+    <section className={s.info}>
       <H4>{t.components.editor.OperationEditor.job_metadata}</H4>
       <FormGroup
-        className="mb-2"
-        contentClassName="grow"
+        className={s.type}
+        contentClassName={s.field}
         label={t.components.CopilotTypePicker.type_label}
         labelInfo={metadata.typeLocked ? undefined : '*'}
       >
@@ -105,10 +97,10 @@ export const LegacyInfoEditor: FC = () => {
             {t.components.CopilotTypePicker.type_video}
           </Button>
         </ButtonGroup>
-        <Callout intent={metadata.typeLocked ? 'none' : 'warning'} icon={null} className="mt-2 text-xs">
+        <Callout intent={metadata.typeLocked ? 'none' : 'warning'} icon={null} className={s.hint}>
           {metadata.typeLocked ? (
             <span>
-              <Tag minimal className="mr-1">
+              <Tag minimal className={s.tag}>
                 {metadata.type === CopilotType.VIDEO
                   ? t.components.CopilotTypePicker.type_video
                   : t.components.CopilotTypePicker.type_prts}
@@ -121,10 +113,10 @@ export const LegacyInfoEditor: FC = () => {
         </Callout>
       </FormGroup>
       {metadata.type === CopilotType.VIDEO && (
-        <div className="mb-4">
+        <div className={s.video}>
           <FormGroup
-            className="mb-0"
-            contentClassName="grow"
+            className={s.url}
+            contentClassName={s.field}
             label={t.components.CopilotTypePicker.video_url}
             labelInfo="*"
             helperText={t.components.CopilotTypePicker.video_url_helper}
@@ -145,8 +137,8 @@ export const LegacyInfoEditor: FC = () => {
           </FormGroup>
         </div>
       )}
-      <div className="flex flex-col md:flex-row">
-        <div className="w-full md:w-1/4 md:mr-8">
+      <div className={s.row}>
+        <div className={s.stage}>
           <LegacyStageNameInput
             value={info.stageName ?? ''}
             difficulty={info.difficulty ?? OpDifficulty.UNKNOWN}
@@ -165,7 +157,7 @@ export const LegacyInfoEditor: FC = () => {
             }
           />
         </div>
-        <div className="w-full md:w-3/4">
+        <div className={s.details}>
           <FormGroup label={t.components.editor.OperationEditor.job_title} labelInfo="*">
             <InputGroup
               large
@@ -188,8 +180,8 @@ export const LegacyInfoEditor: FC = () => {
           </FormGroup>
         </div>
       </div>
-      <div className="flex flex-col md:flex-row">
-        <div className="w-full md:w-1/4 md:mr-8">
+      <div className={s.row}>
+        <div className={s.stage}>
           <LegacyDifficultyPicker
             stageName={info.stageName ?? ''}
             value={info.difficulty ?? OpDifficulty.UNKNOWN}
@@ -203,7 +195,7 @@ export const LegacyInfoEditor: FC = () => {
             }
           />
         </div>
-        <div className="w-full md:w-3/4">
+        <div className={s.details}>
           <FormGroup label={t.components.editor.OperationEditor.job_description}>
             <TextArea
               fill
@@ -249,7 +241,7 @@ export const LegacyInfoEditor: FC = () => {
       </FormGroup>
       <Alert
         intent="warning"
-        icon="warning-sign"
+        icon={TriangleAlert}
         cancelButtonText={t.components.Confirm.cancel}
         confirmButtonText={t.components.Confirm.confirm}
         isOpen={pendingType !== null}
@@ -304,12 +296,12 @@ const LegacyStageNameInput: FC<LegacyStageNameInputProps> = ({ value, difficulty
             ].map((text) => <p key={text}>{text}</p>)
       }
     >
-      <div className="flex">
+      <div className={s.stagePicker}>
         <Suggest<Level>
           items={levels}
           itemListPredicate={(query) => (query ? fuse.search(query).map((result) => result.item) : levels)}
           onReset={() => onChange('')}
-          className={clsx('flex-grow mr-2', isLoading && 'bp6-skeleton')}
+          className={clsx(s.suggest, isLoading && 'skeleton')}
           disabled={isLoading}
           itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
             <MenuItem
@@ -317,7 +309,7 @@ const LegacyStageNameInput: FC<LegacyStageNameInputProps> = ({ value, difficulty
               text={`${item.catThree} ${item.name}`}
               onClick={handleClick}
               onFocus={handleFocus}
-              selected={modifiers.active}
+              active={modifiers.active}
               disabled={modifiers.disabled}
             />
           )}
@@ -334,15 +326,15 @@ const LegacyStageNameInput: FC<LegacyStageNameInputProps> = ({ value, difficulty
             <MenuItem
               key="create-new-item"
               text={t.components.editor.OperationEditor.use_custom_stage({ query })}
-              icon="text-highlight"
+              icon={Highlighter}
               onClick={handleClick}
-              selected={active}
+              active={active}
             />
           )}
           inputProps={{ placeholder: t.components.editor.OperationEditor.stage, large: true }}
         />
         <Tooltip placement="top" content={t.components.editor.OperationEditor.view_in_prts_map}>
-          <AnchorButton large icon="share" target="_blank" href={mapUrl} disabled={!mapUrl} />
+          <AnchorButton large icon={Share2} target="_blank" href={mapUrl} disabled={!mapUrl} />
         </Tooltip>
       </div>
     </FormGroup>

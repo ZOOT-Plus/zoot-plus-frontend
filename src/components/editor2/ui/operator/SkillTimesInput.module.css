@@ -1,0 +1,9 @@
+.times {
+  display: inline-flex;
+}
+.count {
+  padding: 0;
+  width: 2rem;
+  text-align: center;
+  font-weight: 600;
+}

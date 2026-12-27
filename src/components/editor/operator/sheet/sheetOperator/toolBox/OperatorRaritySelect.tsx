@@ -1,13 +1,13 @@
-import { Button, Divider, H5 } from '@blueprintjs/core'
-
-import clsx from 'clsx'
+import { Button } from 'components/ui/Button'
+import { Divider, H5 } from 'components/ui/Display'
+import { ArrowDown, ArrowUp, RotateCcw, Star } from 'lucide-react'
+import { Icon } from 'components/ui/Icon'
 import { debounce } from 'lodash-es'
 import { FC } from 'react'
 
 import { useTranslation } from '../../../../../../i18n/i18n'
 import { defaultRarityFilter, useOperatorFilterProvider } from '../SheetOperatorFilterProvider'
-
-const selectClass = 'scale-90'
+import s from '../ProfClassificationWithFilters.module.css'
 
 export interface OperatorRaritySelectProp {}
 
@@ -19,18 +19,18 @@ export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
 
   return (
     <>
-      <div className="flex items-center">
-        <H5 className="m-0 mr-1">
+      <div className={s.rarityHeader}>
+        <H5 className={s.rarityTitle}>
           {t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect.display_by_rarity}
         </H5>
         <Button
-          icon="reset"
+          icon={RotateCcw}
           minimal
           title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect.reset_selection}
           onClick={() => setRarityFilter(defaultRarityFilter)}
         />
       </div>
-      <div className="flex my-1">
+      <div className={s.rarities}>
         {defaultRarityFilter.selectedRarity.map((rarityIndex) => {
           const isSelect = selectedRarity.includes(rarityIndex)
           return (
@@ -39,8 +39,7 @@ export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
               active={isSelect}
               text={rarityIndex}
               minimal
-              className={clsx(isSelect && selectClass)}
-              rightIcon="star"
+              rightIcon={<Icon icon={Star} filled />}
               onClick={debounce(
                 () =>
                   setRarityFilter(({ selectedRarity, ...rest }) => ({
@@ -55,11 +54,10 @@ export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
           )
         })}
       </div>
-      <div className="flex">
+      <div className={s.sort}>
         <Button
           minimal
-          icon="arrow-up"
-          className={clsx(!reverse && selectClass)}
+          icon={ArrowUp}
           active={!reverse}
           onClick={() =>
             setRarityFilter((prev) => ({
@@ -71,8 +69,7 @@ export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
         />
         <Button
           minimal
-          icon="arrow-down"
-          className={clsx(reverse && selectClass)}
+          icon={ArrowDown}
           active={reverse}
           onClick={() =>
             setRarityFilter((prev) => ({
@@ -84,7 +81,6 @@ export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
         />
       </div>
       <Divider />
-      {/* <Button text="确认" className={POPOVER2_DISMISS} onClick={submitFilter} /> */}
     </>
   )
 }

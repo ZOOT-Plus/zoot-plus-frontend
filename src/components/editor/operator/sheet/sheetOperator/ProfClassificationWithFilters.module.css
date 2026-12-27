@@ -1,0 +1,134 @@
+.filters {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  height: 100%;
+}
+
+.professions,
+.branches {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.professions {
+  width: 1.5rem;
+}
+
+.profession {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-grow: 1;
+  cursor: pointer;
+}
+
+.icon {
+  filter: var(--ui-role-filter, invert(1));
+}
+
+.label,
+.branch {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  height: 100%;
+  width: 0.25rem;
+  background-color: #000;
+  border-radius: 0.25rem;
+}
+
+:global(html[data-theme='dark']) .marker,
+:global(html[data-theme='high-contrast']) .marker {
+  background-color: var(--ui-on-primary);
+}
+
+.divider {
+  margin-right: 0;
+}
+
+.branches {
+  position: absolute;
+  right: 100%;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.branch {
+  cursor: pointer;
+  margin-block: 0.75rem;
+  opacity: 0.5;
+
+  &:hover {
+    text-decoration: underline;
+    opacity: 0.9;
+  }
+
+  &.selected {
+    opacity: 1;
+    text-decoration: underline;
+  }
+}
+
+.longLabel {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .professions {
+    width: 3rem;
+  }
+
+  .label {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .branches {
+    position: relative;
+    left: 0;
+  }
+}
+
+.tools {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rarityHeader {
+  display: flex;
+  align-items: center;
+}
+
+.rarityTitle {
+  margin: 0 0.25rem 0 0;
+}
+
+.rarities,
+.sort {
+  display: flex;
+
+  & > [data-active] {
+    transform: scale(0.9);
+  }
+}
+
+.rarities {
+  margin-block: 0.25rem;
+}

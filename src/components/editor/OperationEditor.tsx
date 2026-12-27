@@ -1,16 +1,10 @@
-import {
-  AnchorButton,
-  Button,
-  ButtonGroup,
-  Callout,
-  H4,
-  Icon,
-  InputGroup,
-  MenuItem,
-  TextArea,
-  Tooltip,
-} from '@blueprintjs/core'
-
+import { AnchorButton, Button, ButtonGroup } from 'components/ui/Button'
+import { Callout, H4 } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { InputGroup, TextArea } from 'components/ui/Forms'
+import { MenuItem } from 'components/ui/Menu'
+import { Tooltip } from 'components/ui/Popover'
+import { CircleAlert, FileText, Highlighter, Share2 } from 'lucide-react'
 import { useLevels } from 'apis/level'
 import clsx from 'clsx'
 import Fuse from 'fuse.js'
@@ -41,6 +35,8 @@ import { EditorActions } from './action/EditorActions'
 import { FloatingMap } from './floatingMap/FloatingMap'
 import { FloatingMapContext, useFloatingMap } from './floatingMap/FloatingMapContext'
 import { EditorPerformer, EditorPerformerProps } from './operator/EditorPerformer'
+import s from './OperationEditor.module.css'
+import card from './EditorCard.module.css'
 
 export const StageNameInput: FC<{
   control: Control<CopilotDocV1.Operation, object>
@@ -116,13 +112,13 @@ export const StageNameInput: FC<{
         ),
       }}
     >
-      <div className="flex">
+      <div className={s.stageInput}>
         <Suggest<Level>
           items={levels}
           itemListPredicate={(query) => (query ? fuse.search(query).map((el) => el.item) : levels)}
           fieldState={fieldState}
           onReset={() => onChange('')}
-          className={clsx('flex-grow mr-2', isLoading && 'bp6-skeleton')}
+          className={clsx(s.stageSearch, isLoading && 'skeleton')}
           disabled={isLoading}
           itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
             <MenuItem
@@ -130,7 +126,7 @@ export const StageNameInput: FC<{
               text={`${item.catThree} ${item.name}`}
               onClick={handleClick}
               onFocus={handleFocus}
-              selected={modifiers.active}
+              active={modifiers.active}
               disabled={modifiers.disabled}
             />
           )}
@@ -149,9 +145,9 @@ export const StageNameInput: FC<{
               text={t.components.editor.OperationEditor.use_custom_stage({
                 query,
               })}
-              icon="text-highlight"
+              icon={Highlighter}
               onClick={handleClick}
-              selected={active}
+              active={active}
             />
           )}
           inputProps={{
@@ -161,7 +157,7 @@ export const StageNameInput: FC<{
           }}
         />
         <Tooltip placement="top" content={t.components.editor.OperationEditor.view_in_prts_map}>
-          <AnchorButton large icon="share" target="_blank" href={prtsMapUrl} disabled={!prtsMapUrl} />
+          <AnchorButton large icon={Share2} target="_blank" href={prtsMapUrl} disabled={!prtsMapUrl} />
         </Tooltip>
       </div>
     </FormField2>
@@ -284,36 +280,41 @@ export const OperationEditor: FC<OperationEditorProps> = ({
 
   return (
     <FloatingMapContext>
-      <section className="flex flex-col relative h-full pt-4 pb-16">
-        <div className="px-8 text-lg font-medium flex items-center flex-wrap w-full">
-          <Icon icon="document" />
-          <span className="ml-2 mr-4">{t.components.editor.OperationEditor.job_editor}</span>
-          <div className="flex-1" />
+      <section className={s.editor}>
+        <div className={s.toolbar}>
+          <Icon icon={FileText} />
+          <span className={s.title}>{t.components.editor.OperationEditor.job_editor}</span>
+          <div className={s.spacer} />
 
           {toolbar}
         </div>
 
         {globalError && (
-          <Callout className="mt-4" intent="danger" icon="error" title={t.components.editor.OperationEditor.error}>
+          <Callout
+            className={s.error}
+            intent="danger"
+            icon={CircleAlert}
+            title={t.components.editor.OperationEditor.error}
+          >
             {globalError.split('\n').map((line) => (
               <p key={line}>{line}</p>
             ))}
           </Callout>
         )}
 
-        <div className="px-8 mr-0.5">
+        <div className={s.content}>
           <H4>{t.components.editor.OperationEditor.job_metadata}</H4>
           <CopilotTypePicker type={type} locked={typeLocked} onChange={onChangeType} />
           {type === CopilotType.VIDEO && (
-            <div className="mb-4">
+            <div className={s.video}>
               <VideoUrlField value={videoUrl} onChange={onChangeVideoUrl} />
             </div>
           )}
-          <div className="flex flex-col md:flex-row">
-            <div className="w-full md:w-1/4 md:mr-8">
+          <div className={s.metadata}>
+            <div className={s.stage}>
               <StageNameInput control={control} />
             </div>
-            <div className="w-full md:w-3/4">
+            <div className={s.description}>
               <FormField
                 label={t.components.editor.OperationEditor.job_title}
                 field="doc.title"
@@ -337,11 +338,11 @@ export const OperationEditor: FC<OperationEditorProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row">
-            <div className="w-full md:w-1/4 md:mr-8">
+          <div className={s.metadata}>
+            <div className={s.stage}>
               <DifficultyPicker control={control} />
             </div>
-            <div className="w-full md:w-3/4">
+            <div className={s.description}>
               <FormField
                 label={t.components.editor.OperationEditor.job_description}
                 field="doc.details"
@@ -365,16 +366,16 @@ export const OperationEditor: FC<OperationEditorProps> = ({
             </div>
           </div>
 
-          <div className="h-[1px] w-full bg-gray-200 mt-4 mb-6" />
+          <div className={card.separator} />
 
-          <div className="flex flex-col min-h-[calc(100vh-6rem)]">
-            <div className="w-full flex flex-col pb-8">
+          <div className={s.sequence}>
+            <div className={s.performers}>
               <EditorPerformerPanel control={control} getValues={getValues} />
             </div>
             {type === CopilotType.PRTS && (
-              <div className="w-full pb-8">
+              <div className={s.actions}>
                 <H4>{t.components.editor.OperationEditor.action_sequence}</H4>
-                <HelperText className="mb-4">
+                <HelperText className={s.sectionIntro}>
                   <span>{t.components.editor.OperationEditor.drag_to_reorder}</span>
                 </HelperText>
                 <EditorActions control={control} />
@@ -402,15 +403,11 @@ const EditorPerformerPanel: FC<EditorPerformerProps> = (props) => {
   return (
     <>
       <H4>{t.components.editor.OperationEditor.operators_and_groups}</H4>
-      <HelperText className="mb-4">
+      <HelperText className={s.sectionIntro}>
         <span>{t.components.editor.OperationEditor.drag_to_reorder_operators}</span>
         <span>
           {t.components.editor.OperationEditor.drag_too_fast_issue}
-          <Button
-            minimal
-            className="!inline !p-0 !min-h-0 ![font-size:inherit] !leading-none !align-baseline underline"
-            onClick={() => setReload(true)}
-          >
+          <Button minimal className={s.refresh} onClick={() => setReload(true)}>
             {t.components.editor.OperationEditor.refresh_ui}
           </Button>
           {t.components.editor.OperationEditor.to_fix_no_data_loss}

@@ -1,5 +1,5 @@
-import { Button } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Triangle } from 'lucide-react'
 import { FC } from 'react'
 
 import { useTranslation } from '../../../../../../i18n/i18n'
@@ -18,7 +18,7 @@ export const OperatorBackToTop: FC<OperatorBackToTopProp> = ({ toTop }) => {
   return (
     <Button
       minimal
-      icon="symbol-triangle-up"
+      icon={Triangle}
       disabled={current < 2}
       title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorBackToTop.back_to_top}
       onClick={() => {

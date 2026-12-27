@@ -1,0 +1,112 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-inline: 1rem;
+  background: var(--ui-surface);
+  & [data-label] {
+    line-height: 1;
+  }
+  @media (min-width: 768px) {
+    padding-inline: 2rem;
+  }
+  :global(html[data-theme='dark']) & {
+    background: var(--ui-nav);
+  }
+  :global(html[data-theme='high-contrast']) & {
+    border-bottom: 1px solid #38383b;
+    color: var(--ui-muted);
+  }
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  margin-left: 0.5rem;
+}
+.title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  margin-bottom: 0;
+}
+.beta {
+  margin-left: 0.25rem;
+}
+.subtitle {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: #6b7280;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    color: #9ca3af;
+  }
+}
+.actions {
+  flex-grow: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  padding-block: 0.25rem;
+}
+.spacer,
+.submitSpacer {
+  flex-grow: 1;
+}
+.submitSpacer {
+  max-width: 1rem;
+}
+.toolButton {
+  min-width: 2.5rem;
+  height: 2.5rem;
+}
+.submit {
+  width: 10rem;
+}
+.autoSave {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0 0 0.5rem;
+}
+.archive {
+  margin-top: 0.5rem;
+  padding: 0;
+}
+.menuTitle {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+.initialRecord {
+  font-style: italic;
+}
+.currentRecord {
+  font-weight: 700;
+}
+.timestamp {
+  margin-left: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.history,
+.issueCounts {
+  font-variant-numeric: tabular-nums;
+}
+.issues {
+  min-width: 16rem;
+  max-width: min(800px, 100vw);
+  max-height: 24rem;
+  overflow-y: auto;
+}
+.empty {
+  padding: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.issueCounts {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.errorIcon {
+  margin-right: 0;
+}

@@ -1,5 +1,7 @@
-import { Icon as ActionIcon } from 'components/ui/Icon'
-import { Icon, Menu, MenuDivider, MenuItem, PopoverNext, Tooltip } from '@blueprintjs/core'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
+import { Popover, Tooltip } from 'components/ui/Popover'
+import { Info } from 'lucide-react'
 import { PrimitiveAtom } from 'jotai'
 import { ReactElement } from 'react'
 
@@ -7,6 +9,7 @@ import { ACTION_TYPES_BY_GROUP } from '../../../../models/types'
 import { joinJSX } from '../../../../utils/react'
 import { EditorAction } from '../../core/editor-state'
 import { useAddAction } from '../../core/models/action'
+import s from './ActionEditor.module.css'
 
 interface CreateActionMenuProps {
   actionAtom?: PrimitiveAtom<EditorAction>
@@ -16,11 +19,9 @@ interface CreateActionMenuProps {
 export const CreateActionMenu = ({ actionAtom, children }: CreateActionMenuProps) => {
   const addAction = useAddAction(actionAtom)
   return (
-    <PopoverNext
-      animation="minimal"
-      arrow={false}
+    <Popover
       placement={actionAtom ? 'right-start' : 'bottom-end'}
-      popoverClassName="[&>.bp6-popover-content]:!p-0 overflow-hidden"
+      compact
       content={
         <Menu>
           {joinJSX(
@@ -28,11 +29,11 @@ export const CreateActionMenu = ({ actionAtom, children }: CreateActionMenuProps
               actionTypes.map(({ title, description, icon, value }) => (
                 <MenuItem
                   key={value}
-                  icon={<ActionIcon icon={icon} />}
+                  icon={icon}
                   text={title()}
                   labelElement={
                     <Tooltip content={description()}>
-                      <Icon className="!text-gray-300 dark:!text-gray-500" icon="info-sign" />
+                      <Icon className={s.info} icon={Info} />
                     </Tooltip>
                   }
                   onClick={() => addAction(value)}
@@ -45,6 +46,6 @@ export const CreateActionMenu = ({ actionAtom, children }: CreateActionMenuProps
       }
     >
       {children}
-    </PopoverNext>
+    </Popover>
   )
 }

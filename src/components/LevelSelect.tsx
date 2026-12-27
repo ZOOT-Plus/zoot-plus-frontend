@@ -12,7 +12,7 @@ import { useTranslation } from '../i18n/i18n'
 import { createCustomLevel, isCustomLevel, isHardMode } from '../models/level'
 import { Level } from '../models/operation'
 import { useDebouncedQuery } from '../utils/useDebouncedQuery'
-import { Select } from './ResettableSelect'
+import { Select } from './Select'
 
 interface LevelSelectProps {
   className?: string

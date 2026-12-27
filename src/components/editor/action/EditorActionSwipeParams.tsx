@@ -1,5 +1,8 @@
-import { Button, Checkbox, Icon, PopoverInteractionKind, Tooltip } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Checkbox } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { Tooltip } from 'components/ui/Popover'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsUpDown, CircleHelp } from 'lucide-react'
 import { Control, useController } from 'react-hook-form'
 
 import { DetailedSelect, DetailedSelectChoice } from 'components/editor/DetailedSelect'
@@ -9,6 +12,7 @@ import { CopilotDocV1 } from 'models/copilot.schema'
 import { useTranslation } from '../../../i18n/i18n'
 import { findOperatorDirection } from '../../../models/operator'
 import { NumericInput2 } from '../NumericInput2'
+import s from './EditorActions.module.css'
 
 // Swipe 的可选参数：duration / extra_swipe / slope_in / slope_out / with_pause / high_resolution_swipe_fix，
 // 语义与 MAA 协议一致，全部留空即不导出、由 MAA 取默认值
@@ -36,13 +40,13 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
 
   const extraSwipeItems: DetailedSelectChoice[] = [
     { type: 'choice', value: 0, title: t.components.editor.action.EditorActionSwipeParams.extra_swipe_disabled },
-    { type: 'choice', value: 1, icon: 'arrow-up', title: findOperatorDirection(CopilotDocV1.Direction.Up).title() },
-    { type: 'choice', value: 2, icon: 'arrow-down', title: findOperatorDirection(CopilotDocV1.Direction.Down).title() },
-    { type: 'choice', value: 3, icon: 'arrow-left', title: findOperatorDirection(CopilotDocV1.Direction.Left).title() },
+    { type: 'choice', value: 1, icon: ArrowUp, title: findOperatorDirection(CopilotDocV1.Direction.Up).title() },
+    { type: 'choice', value: 2, icon: ArrowDown, title: findOperatorDirection(CopilotDocV1.Direction.Down).title() },
+    { type: 'choice', value: 3, icon: ArrowLeft, title: findOperatorDirection(CopilotDocV1.Direction.Left).title() },
     {
       type: 'choice',
       value: 4,
-      icon: 'arrow-right',
+      icon: ArrowRight,
       title: findOperatorDirection(CopilotDocV1.Direction.Right).title(),
     },
   ]
@@ -53,16 +57,16 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
     min: 0,
     stepSize: 1,
     buttonPosition: 'none' as const,
-    // blueprint.less 对 .bp6-numeric-input 的 input 削掉右圆角右边框以贴合自带 stepper，
-    // 本组件无 stepper，用 important 恢复完整圆角
-    inputClassName: '!rounded-r-md',
-    // Blueprint 输入框组的 width:100% 压过 Tailwind 宽度类，须用内联样式定宽
-    style: { width: 96 },
+    inputClassName: s.swipeInput,
   } as const
 
   return (
-    <div className="flex flex-wrap items-start gap-y-2">
-      <FormField2 label={t.components.editor.action.EditorActionSwipeParams.duration} field="duration" className="mr-4">
+    <div className={s.swipeParams}>
+      <FormField2
+        label={t.components.editor.action.EditorActionSwipeParams.duration}
+        field="duration"
+        className={s.parameter}
+      >
         <NumericInput2
           {...numericInputProps}
           placeholder="0"
@@ -74,7 +78,7 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
       <FormField2
         label={t.components.editor.action.EditorActionSwipeParams.extra_swipe}
         field="extraSwipe"
-        className="mr-4"
+        className={s.parameter}
       >
         <DetailedSelect
           items={extraSwipeItems}
@@ -90,12 +94,16 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
               const title = extraSwipeItems.find((i) => i.value === (extraSwipe ?? 0))?.title
               return typeof title === 'function' ? title() : title
             })()}
-            rightIcon="double-caret-vertical"
+            rightIcon={ChevronsUpDown}
           />
         </DetailedSelect>
       </FormField2>
 
-      <FormField2 label={t.components.editor.action.EditorActionSwipeParams.slope_in} field="slopeIn" className="mr-4">
+      <FormField2
+        label={t.components.editor.action.EditorActionSwipeParams.slope_in}
+        field="slopeIn"
+        className={s.parameter}
+      >
         <NumericInput2
           {...numericInputProps}
           placeholder="10"
@@ -107,7 +115,7 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
       <FormField2
         label={t.components.editor.action.EditorActionSwipeParams.slope_out}
         field="slopeOut"
-        className="mr-4"
+        className={s.parameter}
       >
         <NumericInput2
           {...numericInputProps}
@@ -118,22 +126,22 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
       </FormField2>
 
       <Checkbox
-        className="mt-2 mr-4"
+        className={s.pause}
         label={t.components.editor.action.EditorActionSwipeParams.with_pause}
         checked={!!withPause}
         onChange={(e) => onWithPauseChange(e.target.checked ? true : undefined)}
       />
       <Checkbox
-        className="mt-2"
+        className={s.resolution}
         labelElement={
           <span>
             {t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix}
             <Tooltip
-              className="!inline-block !mt-0"
-              interactionKind={PopoverInteractionKind.HOVER}
+              className={s.helpTrigger}
+
               content={t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix_tip}
             >
-              <Icon className="ml-1 text-slate-600 dark:text-slate-100" icon="help" />
+              <Icon className={s.helpIcon} icon={CircleHelp} />
             </Tooltip>
           </span>
         }

@@ -1,4 +1,4 @@
-import { FormGroup, InputGroup, Radio, RadioGroup, TextArea } from '@blueprintjs/core'
+import { FormGroup, InputGroup, Radio, RadioGroup, TextArea } from 'components/ui/Forms'
 import clsx from 'clsx'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useImmerAtom } from 'jotai-immer'
@@ -19,6 +19,7 @@ import { ValidatedOperation, getLabeledPath } from '../../core/schema'
 import { IssuesDisplay } from '../Validator'
 import { DifficultyPicker } from './DifficultyPicker'
 import { LevelSelect } from './LevelSelect'
+import s from './InfoEditor.module.css'
 
 interface InfoEditorProps {
   className?: string
@@ -62,17 +63,11 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
   })
 
   return (
-    <div
-      className={clsx(
-        'p-4 md:[&>.bp6-form-group]:flex-row md:[&>.bp6-form-group>.bp6-label]:w-20',
-        '[&_[type="text"]]:!border-0 [&_textarea]:!outline-none [&_[type="text"]]:shadow-[inset_0_0_2px_0_rgba(0,0,0,0.4)] [&_textarea:not(:focus)]:!shadow-[inset_0_0_2px_0_rgba(0,0,0,0.4)]',
-        className,
-      )}
-    >
-      <h3 className="mb-2 text-lg font-bold">{t.components.editor2.InfoEditor.job_info}</h3>
+    <div className={clsx(s.info, className)}>
+      <h3 className={s.heading}>{t.components.editor2.InfoEditor.job_info}</h3>
       <CopilotTypePicker type={metadata.type} locked={metadata.typeLocked} onChange={handleTypeChange} />
       {metadata.type === CopilotType.VIDEO && (
-        <div className="mb-2">
+        <div className={s.video}>
           <VideoUrlField
             value={metadata.videoUrl}
             onChange={(value) => {
@@ -86,7 +81,7 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
           />
         </div>
       )}
-      <FormGroup contentClassName="grow" label={t.components.editor2.InfoEditor.stage} labelInfo="*">
+      <FormGroup contentClassName={s.field} label={t.components.editor2.InfoEditor.stage} labelInfo="*">
         <LevelSelect
           difficulty={info.difficulty}
           value={info.stageName}
@@ -111,7 +106,7 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
         />
         <FieldError path="stage_name" />
       </FormGroup>
-      <FormGroup contentClassName="grow" label={t.components.editor2.InfoEditor.difficulty}>
+      <FormGroup contentClassName={s.field} label={t.components.editor2.InfoEditor.difficulty}>
         <DifficultyPicker
           stageName={info.stageName}
           value={info.difficulty}
@@ -133,7 +128,7 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
         />
         <FieldError path="difficulty" />
       </FormGroup>
-      <FormGroup contentClassName="grow" label={t.components.editor2.InfoEditor.title} labelInfo="*">
+      <FormGroup contentClassName={s.field} label={t.components.editor2.InfoEditor.title} labelInfo="*">
         <InputGroup
           large
           fill
@@ -155,7 +150,7 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
         />
         <FieldError path="doc.title" />
       </FormGroup>
-      <FormGroup contentClassName="grow" label={t.components.editor2.InfoEditor.description}>
+      <FormGroup contentClassName={s.field} label={t.components.editor2.InfoEditor.description}>
         <TextArea
           fill
           rows={4}
@@ -178,7 +173,7 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
         />
         <FieldError path="doc.details" />
       </FormGroup>
-      <FormGroup className="mb-0" contentClassName="grow" label={t.components.editor2.InfoEditor.visibility}>
+      <FormGroup className={s.visibility} contentClassName={s.field} label={t.components.editor2.InfoEditor.visibility}>
         <RadioGroup
           inline
           selectedValue={metadata.visibility}
@@ -195,12 +190,12 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
             })
           }}
         >
-          <Radio className="!mt-0" value="public">
+          <Radio className={s.choice} value="public">
             {t.components.editor2.InfoEditor.public}
           </Radio>
-          <Radio className="!mt-0" value="private">
+          <Radio className={s.choice} value="private">
             {t.components.editor2.InfoEditor.private}
-            <span className="ml-2 text-xs opacity-50">{t.components.editor2.InfoEditor.private_note}</span>
+            <span className={s.privateNote}>{t.components.editor2.InfoEditor.private_note}</span>
           </Radio>
         </RadioGroup>
       </FormGroup>
@@ -218,7 +213,7 @@ const FieldError = ({ path }: { path: Paths<ValidatedOperation> }) => {
   const warnings = globalWarnings?.filter((e) => e.path && e.path.join('.') === path)
   return (
     <IssuesDisplay
-      className="mt-1"
+      className={s.error}
       errors={errors?.map((e) => getLabeledPath(t, e.path!) + ': ' + e.message)}
       warnings={warnings?.map((e) => getLabeledPath(t, e.path!) + ': ' + e.message)}
     />

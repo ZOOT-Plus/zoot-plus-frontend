@@ -7,6 +7,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { FormField2 } from '../../FormField'
+import s from './EditorActions.module.css'
 
 interface EditorActionDelayProps extends SetOptional<EditorFieldProps<CopilotDocV1.Action, number>, 'name'> {}
 
@@ -17,7 +18,7 @@ export const EditorActionPreDelay = ({ name = 'preDelay', control, ...controller
   return (
     <FormField2
       label={t.components.editor.action.EditorActionDelay.pre_delay}
-      className="mr-2 lg:mr-4"
+      className={s.condition}
       field={name}
       error={errors[name]}
       description={t.components.editor.action.EditorActionDelay.delay_description}

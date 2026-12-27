@@ -1,5 +1,5 @@
-import { Button } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Circle, SquareDashed } from 'lucide-react'
 import { FC } from 'react'
 
 import { matchOperatorIdentity } from 'models/operator'
@@ -36,7 +36,7 @@ export const OperatorMutipleSelect: FC<OperatorMutipleSelectProp> = () => {
     <>
       <Button
         minimal
-        icon="circle"
+        icon={Circle}
         disabled={!selectedIndices.length}
         title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorMutipleSelect.deselect_all_operators({
           count: existedOperators.length,
@@ -45,7 +45,7 @@ export const OperatorMutipleSelect: FC<OperatorMutipleSelectProp> = () => {
       />
       <Button
         minimal
-        icon="selection"
+        icon={SquareDashed}
         title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorMutipleSelect.select_all_operators({
           count: items.length,
         })}

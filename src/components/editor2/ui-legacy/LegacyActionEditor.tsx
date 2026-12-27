@@ -1,5 +1,23 @@
-import { Icon as ActionIcon } from 'components/ui/Icon'
-import { Button, Callout, Card, Checkbox, FormGroup, Icon, NonIdealState, TextArea, Tooltip } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { Callout, Card, NonIdealState } from 'components/ui/Display'
+import { Checkbox, FormGroup, TextArea } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { Tooltip } from 'components/ui/Popover'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Ban,
+  ChevronsUpDown,
+  Circle,
+  CircleHelp,
+  Inbox,
+  Pencil,
+  Plus,
+  RotateCcw,
+  X as XIcon,
+} from 'lucide-react'
 import { DndContext, DragOverlay, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { uniqueId } from 'lodash-es'
@@ -22,6 +40,7 @@ import { LegacyActionItem } from './LegacyActionItem'
 import { LegacyFormGroup } from './LegacyFormGroup'
 import { LegacyOperatorName } from './LegacyOperatorName'
 import { LegacySkillUsageSelect } from './LegacySkillUsageSelect'
+import s from './LegacyEditor.module.css'
 
 type ActionType = CopilotDocV1.Type
 type TupleField = 'location' | 'distance' | 'rect' | 'begin' | 'end'
@@ -163,13 +182,13 @@ export const LegacyActionEditor: FC = () => {
     {
       type: 'choice',
       value: 0,
-      icon: 'disable',
+      icon: Ban,
       title: t.components.editor.action.EditorActionSwipeParams.extra_swipe_disabled,
     },
-    { type: 'choice', value: 1, icon: 'arrow-up', title: t.models.operator.direction.up },
-    { type: 'choice', value: 2, icon: 'arrow-down', title: t.models.operator.direction.down },
-    { type: 'choice', value: 3, icon: 'arrow-left', title: t.models.operator.direction.left },
-    { type: 'choice', value: 4, icon: 'arrow-right', title: t.models.operator.direction.right },
+    { type: 'choice', value: 1, icon: ArrowUp, title: t.models.operator.direction.up },
+    { type: 'choice', value: 2, icon: ArrowDown, title: t.models.operator.direction.down },
+    { type: 'choice', value: 3, icon: ArrowLeft, title: t.models.operator.direction.left },
+    { type: 'choice', value: 4, icon: ArrowRight, title: t.models.operator.direction.right },
   ]
   const directionItems: DetailedSelectChoice[] = operatorDirections.flatMap((direction) =>
     direction.value === null
@@ -190,7 +209,7 @@ export const LegacyActionEditor: FC = () => {
     value: color.value,
     title: () => (
       <span>
-        <Icon icon="full-circle" color={color.value} className="mr-2" />
+        <Icon icon={Circle} filled color={color.value} className={s.colorIcon} />
         <span style={{ color: color.value }}>{color.title()}</span>
       </span>
     ),
@@ -237,24 +256,24 @@ export const LegacyActionEditor: FC = () => {
   })
 
   return (
-    <section className="px-8 pb-8">
-      <h3 className="mb-2 text-lg font-bold">
+    <section className={s.actions}>
+      <h3 className={s.heading}>
         {t.components.editor.OperationEditor.action_sequence} ({actions.length})
       </h3>
-      <div className="flex flex-wrap md:flex-nowrap min-h-[calc(100vh-6rem)]">
-        <div className="w-full md:w-1/2 md:mr-8">
-          <Card className="mb-2 pb-8 pt-4 overflow-auto">
-            <div className="flex items-center mb-4">
-              <h4 className="font-bold">
+      <div className={s.actionColumns}>
+        <div className={s.actionForm}>
+          <Card className={s.actionCard}>
+            <div className={s.formHeader}>
+              <h4 className={s.formTitle}>
                 {editingAction
                   ? t.components.editor.action.EditorActionAdd.edit
                   : t.components.editor.action.EditorActionAdd.add}
                 {t.components.editor.action.EditorActionAdd.action}
               </h4>
-              <div className="flex-1" />
+              <div className={s.spacer} />
               <Button
                 minimal
-                icon="reset"
+                icon={RotateCcw}
                 title={t.components.editor.action.EditorActionAdd.current_action}
                 onClick={() => startNew(draft.type)}
               />
@@ -282,9 +301,9 @@ export const LegacyActionEditor: FC = () => {
               >
                 <Button
                   large
-                  icon={<ActionIcon icon={findActionType(draft.type).icon} />}
+                  icon={findActionType(draft.type).icon}
                   text={findActionType(draft.type).title()}
-                  rightIcon="double-caret-vertical"
+                  rightIcon={ChevronsUpDown}
                 />
               </DetailedSelect>
             </FormGroup>
@@ -315,13 +334,13 @@ export const LegacyActionEditor: FC = () => {
               </LegacyFormGroup>
             )}
             {draft.type === CopilotDocV1.Type.Click && (
-              <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.click_hint}</Callout>
+              <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.click_hint}</Callout>
             )}
             {draft.type === CopilotDocV1.Type.SetUnitLocation && (
-              <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.set_unit_location_hint}</Callout>
+              <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.set_unit_location_hint}</Callout>
             )}
             {draft.type === CopilotDocV1.Type.Swipe && (
-              <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.swipe_hint}</Callout>
+              <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.swipe_hint}</Callout>
             )}
             {needsLocation && (
               <TupleFields
@@ -359,7 +378,7 @@ export const LegacyActionEditor: FC = () => {
                   label={t.components.editor.action.EditorActionAdd.swipe_end}
                   onChange={setField}
                 />
-                <div className="flex flex-wrap gap-2">
+                <div className={s.fields}>
                   <NumberField
                     label={t.components.editor.action.EditorActionSwipeParams.duration}
                     value={getActionValue(draft, 'duration')}
@@ -378,7 +397,7 @@ export const LegacyActionEditor: FC = () => {
                             (item) => item.value === Number(getActionValue(draft, 'extraSwipe') ?? 0),
                           )?.title as string) || t.components.editor.action.EditorActionSwipeParams.extra_swipe_disabled
                         }
-                        rightIcon="double-caret-vertical"
+                        rightIcon={ChevronsUpDown}
                       />
                     </DetailedSelect>
                   </FormGroup>
@@ -399,7 +418,7 @@ export const LegacyActionEditor: FC = () => {
                     placeholder="10"
                   />
                 </div>
-                <div className="flex flex-wrap gap-4">
+                <div className={s.options}>
                   <Checkbox
                     label={t.components.editor.action.EditorActionSwipeParams.with_pause}
                     checked={!!getActionValue(draft, 'withPause')}
@@ -410,11 +429,11 @@ export const LegacyActionEditor: FC = () => {
                       <span>
                         {t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix}
                         <Tooltip
-                          className="!inline-block !mt-0"
-                          interactionKind="hover"
+                          className={s.help}
+
                           content={t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix_tip}
                         >
-                          <Icon className="ml-1 text-slate-600 dark:text-slate-100" icon="help" />
+                          <Icon className={s.helpIcon} icon={CircleHelp} />
                         </Tooltip>
                       </span>
                     }
@@ -463,7 +482,7 @@ export const LegacyActionEditor: FC = () => {
                           : selectedDirection.title
                         : t.models.operator.direction.none
                     }
-                    rightIcon="double-caret-vertical"
+                    rightIcon={ChevronsUpDown}
                   />
                 </DetailedSelect>
               </LegacyFormGroup>
@@ -485,9 +504,9 @@ export const LegacyActionEditor: FC = () => {
                 )}
               </>
             )}
-            <div className="h-px w-full bg-gray-200 mt-4 mb-6" />
-            <h5 className="mb-2 font-bold">{t.components.editor.action.EditorActionAdd.execution_conditions}</h5>
-            <div className="flex flex-wrap gap-2">
+            <div className={s.separator} />
+            <h5 className={s.sectionTitle}>{t.components.editor.action.EditorActionAdd.execution_conditions}</h5>
+            <div className={s.fields}>
               <NumberField
                 label={t.components.editor.action.EditorActionExecPredicate.cost_condition}
                 description={t.components.editor.action.EditorActionExecPredicate.cost_condition_description}
@@ -540,8 +559,8 @@ export const LegacyActionEditor: FC = () => {
                 placeholder={t.components.editor.action.EditorActionDelay.post_delay}
               />
             </div>
-            <div className="h-px w-full bg-gray-200 mt-4 mb-6" />
-            <h5 className="mb-2 font-bold">{t.components.editor.action.EditorActionAdd.log}</h5>
+            <div className={s.separator} />
+            <h5 className={s.sectionTitle}>{t.components.editor.action.EditorActionAdd.log}</h5>
             <FormGroup label={t.components.editor.action.EditorActionAdd.description}>
               <TextArea
                 fill
@@ -562,14 +581,15 @@ export const LegacyActionEditor: FC = () => {
                 value={getStringActionValue(draft, 'docColor', 'Gray')}
                 onItemSelect={(item) => setField('docColor', item.value)}
               >
-                <Button rightIcon="double-caret-vertical">
+                <Button rightIcon={ChevronsUpDown}>
                   <Icon
-                    icon="full-circle"
+                    icon={Circle}
+                    filled
                     color={
                       actionDocColors.find((color) => color.value === getStringActionValue(draft, 'docColor', 'Gray'))
                         ?.value
                     }
-                    className="mr-2"
+                    className={s.colorIcon}
                   />
                   <span
                     style={{
@@ -585,21 +605,21 @@ export const LegacyActionEditor: FC = () => {
                 </Button>
               </DetailedSelect>
             </LegacyFormGroup>
-            <div className="mt-4 flex gap-2">
-              <Button intent="primary" icon={editingAction ? 'edit' : 'add'} onClick={saveAction}>
+            <div className={s.actionButtons}>
+              <Button intent="primary" icon={editingAction ? Pencil : Plus} onClick={saveAction}>
                 {editingAction
                   ? t.components.editor.action.EditorActionAdd.save
                   : t.components.editor.action.EditorActionAdd.add}
               </Button>
               {editingAction && (
-                <Button icon="cross" onClick={() => startNew(draft.type)}>
+                <Button icon={XIcon} onClick={() => startNew(draft.type)}>
                   {t.components.editor.action.EditorActionAdd.cancel_edit}
                 </Button>
               )}
             </div>
           </Card>
         </div>
-        <div className="w-full md:w-1/2 overflow-auto h-[calc(100vh-6rem)] p-2 pt-0 pb-8 -mx-2">
+        <div className={s.actionList}>
           <DndContext
             sensors={sensors}
             onDragStart={handleDragStart}
@@ -612,7 +632,7 @@ export const LegacyActionEditor: FC = () => {
             <SortableContext items={actions.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
               <ul>
                 {actions.map((action, index) => (
-                  <Sortable id={action.id} key={action.id} className="mt-2">
+                  <Sortable id={action.id} key={action.id} className={s.action}>
                     {(attrs) => (
                       <LegacyActionItem
                         action={action}
@@ -635,7 +655,7 @@ export const LegacyActionEditor: FC = () => {
             </DragOverlay>
           </DndContext>
           {actions.length === 0 && (
-            <NonIdealState title={t.components.editor.action.EditorActions.no_actions} icon="inbox" />
+            <NonIdealState title={t.components.editor.action.EditorActions.no_actions} icon={Inbox} />
           )}
         </div>
       </div>
@@ -699,7 +719,7 @@ const TupleFields: FC<TupleFieldsProps> = ({ action, field, length, label, onCha
           : ['X', 'Y']
   return (
     <LegacyFormGroup label={label} description={description} helperText={helperText}>
-      <div className="flex flex-wrap gap-2">
+      <div className={s.fields}>
         {Array.from({ length }, (_, index) => (
           <NumericInput2
             key={index}

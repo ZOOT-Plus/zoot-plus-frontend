@@ -1,5 +1,6 @@
-import { Button, PopoverNext } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Popover } from 'components/ui/Popover'
+import { ListFilter } from 'lucide-react'
 import { useAtomValue } from 'jotai'
 import { uniqWith } from 'lodash-es'
 import { FC, useCallback, useEffect, useRef } from 'react'
@@ -22,6 +23,7 @@ import { OperatorFilterSummary } from './OperatorFilterSummary'
 import { ProfClassification } from './ProfClassification'
 import { SheetOperatorItem } from './SheetOperatorItem'
 import { OperatorMutipleSelect } from './toolBox/OperatorMutipleSelect'
+import s from './SheetList.module.css'
 
 interface SheetListProps {
   getSelection: (
@@ -69,19 +71,16 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
   const missing = items.filter((item) => !item.id).map((item) => item.operator)
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex h-full w-full overflow-hidden">
-        <div className="grow min-w-0 overflow-auto px-1 py-4">
+    <div className={s.sheet}>
+      <div className={s.body}>
+        <div className={s.scroll}>
           <div ref={operatorScrollRef} />
           <OperatorFilterSummary />
           {operatorFilteredData.length ? (
             <>
-              <div
-                key="operatorContainer"
-                className="grid auto-rows-auto grid-cols-[repeat(auto-fill,minmax(128px,128px))] gap-[1px]"
-              >
+              <div key="operatorContainer" className={s.grid}>
                 {items.map(({ operator, selected, grouped, id, favoriteId }, index) => (
-                  <div className="flex items-center flex-0 w-full h-32" key={favoriteId ?? index}>
+                  <div className={s.cell} key={favoriteId ?? index}>
                     <SheetOperatorItem
                       operator={operator}
                       favoriteId={favoriteId}
@@ -102,16 +101,16 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
           )}
           {showGroups && <FavGroupList />}
         </div>
-        <div className="h-full self-start shrink-0 z-10 flex flex-col items-center justify-center">
-          <PopoverNext
+        <div className={s.tools}>
+          <Popover
             content={
-              <div className="min-w-52">
+              <div className={s.rarity}>
                 <OperatorRaritySelect />
               </div>
             }
           >
-            <Button minimal icon="filter-list" />
-          </PopoverNext>
+            <Button minimal icon={ListFilter} />
+          </Popover>
           <OperatorMutipleSelect
             count={items.length}
             selectedCount={selectedIds.length}

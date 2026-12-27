@@ -13,7 +13,7 @@ import { useTranslation } from '../i18n/i18n'
 import { authAtom } from '../store/auth'
 import { formatError } from '../utils/error'
 import { useDebouncedQuery } from '../utils/useDebouncedQuery'
-import { Select } from './ResettableSelect'
+import { Select } from './Select'
 
 interface UserFilterProps {
   className?: string

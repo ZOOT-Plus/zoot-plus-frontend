@@ -1,5 +1,6 @@
-import { Icon, IconSize, MenuItem } from '@blueprintjs/core'
-
+import { Icon } from 'components/ui/Icon'
+import { MenuItem } from 'components/ui/Menu'
+import { Highlighter, Users } from 'lucide-react'
 import Fuse from 'fuse.js'
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
@@ -108,13 +109,7 @@ export const EditorOperatorName = <T extends FieldValues>({
           roleStructure="listoption"
           key={'id' in item ? item.id : item.name}
           text={isOperator(item) && language === 'en' && item.name_en ? item.name_en : item.name}
-          icon={
-            isOperator(item) ? (
-              <OperatorAvatar id={item.id} size="small" />
-            ) : (
-              <Icon icon="people" size={IconSize.LARGE} />
-            )
-          }
+          icon={isOperator(item) ? <OperatorAvatar id={item.id} size="small" /> : <Icon icon={Users} size={20} />}
           onClick={handleClick}
           onFocus={handleFocus}
           active={modifiers.active}
@@ -133,7 +128,7 @@ export const EditorOperatorName = <T extends FieldValues>({
             entityName,
             query,
           })}
-          icon="text-highlight"
+          icon={Highlighter}
           onClick={handleClick}
           active={active}
         />

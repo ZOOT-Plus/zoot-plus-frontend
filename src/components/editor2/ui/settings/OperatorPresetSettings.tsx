@@ -1,4 +1,7 @@
-import { Button, ButtonProps, Dialog, DialogBody, FormGroup } from '@blueprintjs/core'
+import { Button, ButtonProps } from 'components/ui/Button'
+import { Dialog, DialogBody } from 'components/ui/Dialog'
+import { FormGroup } from 'components/ui/Forms'
+import { ChevronRight } from 'lucide-react'
 import { useAtom } from 'jotai'
 import { Fragment, useState } from 'react'
 
@@ -6,6 +9,7 @@ import { useTranslation } from '../../../../i18n/i18n'
 import { getDefaultRequirements } from '../../../../models/operator'
 import { editorAtoms } from '../../core/editor-state'
 import { OperatorLevelEdit } from '../operator/OperatorItem'
+import s from './OperatorPresetSettings.module.css'
 
 interface OperatorPresetSettingsProps extends ButtonProps {}
 
@@ -18,7 +22,7 @@ export const OperatorPresetSettings = (props: OperatorPresetSettingsProps) => {
   return (
     <>
       <Button
-        endIcon="caret-right"
+        rightIcon={ChevronRight}
         {...props}
         onClick={() => setIsOpen(true)}
         text={t.components.editor2.Settings.edit}
@@ -27,10 +31,10 @@ export const OperatorPresetSettings = (props: OperatorPresetSettingsProps) => {
       <Dialog isOpen={isOpen} onClose={() => setIsOpen(false)} title={t.components.editor2.Settings.operator_presets}>
         <DialogBody>
           <FormGroup label={t.components.editor2.Settings.presets_when_adding}>
-            <div className="grid [grid-template-columns:repeat(2,minmax(0,auto))] gap-2 justify-start items-center">
+            <div className={s.presets}>
               {[6, 5, 4, 3, 2, 1, 0].map((rarity) => (
                 <Fragment key={rarity}>
-                  <span className="text-right">
+                  <span className={s.rarity}>
                     {rarity === 0 ? t.components.editor2.Settings.rarity({ count: rarity }) : '★'.repeat(rarity)}
                   </span>
                   <OperatorLevelEdit

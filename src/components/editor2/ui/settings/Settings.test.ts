@@ -17,8 +17,7 @@ const openSettings = (historyLimit: number) => {
   return { store, input: screen.getByDisplayValue(String(historyLimit)) as HTMLInputElement }
 }
 
-// Blueprint Dialog 的关闭按钮用的是它自带的英文文案，没有接进项目 i18n
-const closeSettings = () => fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+const closeSettings = () => fireEvent.click(screen.getByRole('button', { name: i18n.common.close }))
 
 describe('history limit input', () => {
   it.each([

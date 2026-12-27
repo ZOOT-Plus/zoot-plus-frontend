@@ -1,0 +1,17 @@
+.columnDivider,
+.rowDivider {
+  background: var(--ui-surface);
+  :global(html[data-theme='dark']) & {
+    background: var(--ui-nav);
+  }
+  :global(html[data-theme='high-contrast']) & {
+    border-bottom: 1px solid #38383b;
+    color: var(--ui-muted);
+  }
+}
+.columnDivider {
+  width: 0.25rem;
+}
+.rowDivider {
+  height: 0.25rem;
+}

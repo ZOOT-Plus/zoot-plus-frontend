@@ -1,4 +1,6 @@
-import { Icon, IconSize, MenuItem } from '@blueprintjs/core'
+import { Icon } from 'components/ui/Icon'
+import { MenuItem } from 'components/ui/Menu'
+import { Highlighter, Users } from 'lucide-react'
 import Fuse from 'fuse.js'
 import { useAtomValue } from 'jotai'
 import { partition } from 'lodash-es'
@@ -97,7 +99,7 @@ export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChang
             item.kind === 'operator' ? (
               <OperatorAvatar id={item.id} size="small" />
             ) : item.kind === 'group' ? (
-              <Icon icon="people" size={IconSize.LARGE} />
+              <Icon icon={Users} size={20} />
             ) : undefined
           }
           onClick={handleClick}
@@ -115,7 +117,7 @@ export const LegacyOperatorName: FC<LegacyOperatorNameProps> = ({ value, onChang
           key="create-new-item"
           roleStructure="listoption"
           text={t.components.editor.operator.EditorOperator.use_custom_name({ entityName, query })}
-          icon="text-highlight"
+          icon={Highlighter}
           onClick={handleClick}
           active={active}
         />

@@ -1,5 +1,5 @@
-import { Icon } from '@blueprintjs/core'
-
+import { Icon } from 'components/ui/Icon'
+import { GripVertical } from 'lucide-react'
 import clsx from 'clsx'
 import { FC } from 'react'
 
@@ -10,6 +10,8 @@ import { findActionType } from 'models/types'
 import { ActionCard } from '../../ActionCard'
 import { SortableItemProps } from '../../dnd'
 import { CardDeleteOption, CardDuplicateOption, CardEditOption } from '../CardOptions'
+import s from './EditorActions.module.css'
+import card from '../EditorCard.module.css'
 
 interface EditorActionItemProps extends Partial<SortableItemProps> {
   editing?: boolean
@@ -33,18 +35,13 @@ export const EditorActionItem: FC<EditorActionItemProps> = ({
 
   return (
     <ActionCard
-      className={clsx(editing && 'bg-gray-100', isDragging && 'invisible')}
+      className={clsx(editing && card.editing, isDragging && card.dragging)}
       action={action}
       title={
-        <div className="flex items-center">
-          <Icon
-            className="cursor-grab active:cursor-grabbing p-1 -my-1 -ml-2 mr-2 rounded-[1px]"
-            icon="drag-handle-vertical"
-            {...attributes}
-            {...listeners}
-          />
-          <CardTitle className="mb-0 flex-grow" icon={type.icon}>
-            <span className="mr-2">{type.title()}</span>
+        <div className={s.itemHeader}>
+          <Icon className={clsx(card.handle, s.itemHandle)} icon={GripVertical} {...attributes} {...listeners} />
+          <CardTitle className={s.itemTitle} icon={type.icon}>
+            <span className={s.itemName}>{type.title()}</span>
             <CardEditOption active={editing} onClick={onEdit} />
             <CardDuplicateOption onClick={onDuplicate} />
             <CardDeleteOption onClick={onRemove} />

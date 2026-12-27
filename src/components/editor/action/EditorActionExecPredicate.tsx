@@ -7,6 +7,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { FormField2 } from '../../FormField'
+import s from './EditorActions.module.css'
 
 interface EditorActionExecPredicateProps extends SetOptional<EditorFieldProps<CopilotDocV1.Action, number>, 'name'> {}
 
@@ -21,7 +22,7 @@ export const EditorActionExecPredicateKills = ({
   return (
     <FormField2
       label={t.components.editor.action.EditorActionExecPredicate.kill_count_condition}
-      className="mr-2 lg:mr-4"
+      className={s.condition}
       field={name}
       error={errors[name]}
       description={t.components.editor.action.EditorActionExecPredicate.kill_count_description}
@@ -50,7 +51,7 @@ export const EditorActionExecPredicateCosts = ({
   return (
     <FormField2
       label={t.components.editor.action.EditorActionExecPredicate.cost_condition}
-      className="mr-2 lg:mr-4"
+      className={s.condition}
       field={name}
       error={errors[name]}
       description={t.components.editor.action.EditorActionExecPredicate.cost_condition_description}
@@ -79,7 +80,7 @@ export const EditorActionExecPredicateCostChange = ({
   return (
     <FormField2
       label={t.components.editor.action.EditorActionExecPredicate.cost_change_condition}
-      className="mr-2 lg:mr-4"
+      className={s.condition}
       field={name}
       error={errors[name]}
       description={t.components.editor.action.EditorActionExecPredicate.cost_change_description}

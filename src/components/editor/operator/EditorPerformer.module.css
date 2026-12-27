@@ -1,0 +1,167 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.entry,
+.roster {
+  width: 100%;
+  padding-bottom: 2rem;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .layout {
+    flex-wrap: nowrap;
+  }
+
+  .entry {
+    width: 33.333333%;
+    margin-right: 2rem;
+  }
+
+  .roster {
+    width: 66.666667%;
+  }
+}
+
+.quickEdit,
+.member {
+  margin-bottom: 0.5rem;
+}
+
+.form {
+  margin-bottom: 2rem;
+}
+
+.category {
+  min-width: min-content;
+  margin-left: 0.25rem;
+}
+
+.skillFields {
+  display: flex;
+  flex-flow: column wrap;
+  gap: 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .skillFields {
+    flex-direction: row;
+  }
+}
+
+.groupHint {
+  margin-bottom: 1rem;
+}
+
+.submit {
+  display: flex;
+}
+
+.additional {
+  display: flex;
+  align-items: center;
+  padding-block: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.info {
+  margin-right: 0.25rem;
+}
+
+.board {
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+.sectionTitle,
+.groupsTitle {
+  font-weight: 700;
+}
+
+.groupsTitle {
+  margin-top: 2rem;
+}
+
+.emptyGroups {
+  position: relative;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.operatorSlot {
+  margin: 0.5rem 0.5rem 0 0;
+}
+
+.groupSlot {
+  margin: 1rem 1rem 0 0;
+}
+
+.group {
+  width: fit-content;
+}
+
+.groupHeader,
+.operator {
+  display: flex;
+  align-items: flex-start;
+}
+
+.groupHeader {
+  margin-bottom: 0.5rem;
+}
+
+.groupName,
+.operatorName {
+  font-weight: 700;
+  line-height: 1;
+}
+
+.groupName {
+  flex-grow: 1;
+}
+
+.operator {
+  width: 324px;
+  height: 72px;
+}
+
+.draggingOperator {
+  opacity: 0.3;
+}
+
+.operatorHandle {
+  margin-right: 0.75rem;
+}
+
+.details {
+  margin-left: 1rem;
+  flex-grow: 1;
+}
+
+.operatorName {
+  margin-bottom: 0.25rem;
+}
+
+.skill {
+  color: #9ca3af;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+:global(html[data-theme='dark']) .skill,
+:global(html[data-theme='high-contrast']) .skill {
+  color: var(--ui-text);
+}
+
+.remove {
+  margin-right: -0.75rem;
+}
