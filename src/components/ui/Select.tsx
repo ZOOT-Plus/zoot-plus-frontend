@@ -568,10 +568,6 @@ function SearchPicker<T>({
                 const id = prefix + '-' + i
                 const disabled = !enabled(row)
                 const handleClick: MouseEventHandler<HTMLElement> = (event) => choose(row, event)
-                const highlightRow = () => {
-                  if (disabled || i === index) return
-                  pointTo(row)
-                }
                 const node =
                   row === createNew
                     ? createNewItemRenderer!(trimmed, i === index, handleClick)
@@ -579,7 +575,10 @@ function SearchPicker<T>({
                         index: i,
                         id,
                         handleClick,
-                        handleFocus: highlightRow,
+                        // Hover is visual only; Enter still commits the keyboard choice.
+                        handleFocus: () => {
+                          if (!disabled && i !== index) pointTo(row)
+                        },
                         modifiers: { active: i === index, disabled },
                       })
                 if (disabled && !node.props.disabled) return node
@@ -597,7 +596,6 @@ function SearchPicker<T>({
                     render={asOption(node, selected, id)}
                     disabled={disabled}
                     data-highlighted={i === index ? '' : undefined}
-                    onMouseMove={highlightRow}
                     onClick={(event) => event.preventBaseUIHandler()}
                     onMouseUp={(event) => event.preventBaseUIHandler()}
                   />

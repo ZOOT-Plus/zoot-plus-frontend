@@ -101,6 +101,45 @@ it('keeps selection separate from highlighting and does not commit an IME Enter'
   expect(onItemSelect.mock.calls[0][0]).toBe('Token')
 })
 
+it.each(['Select', 'Suggest', 'MultiSelect'])(
+  'keeps the keyboard choice when the mouse moves over a different %s result',
+  async (kind) => {
+    const onItemSelect = vi.fn()
+    const onActiveItemChange = vi.fn()
+    const props = { ...choices, onItemSelect, onActiveItemChange }
+    if (kind === 'Select') {
+      render(h(Select<string>, props, h(Button, { text: 'Search' })))
+      fireEvent.click(screen.getByText('Search'))
+    } else if (kind === 'Suggest') {
+      render(h(Suggest<string>, { ...props, inputValueRenderer: String }))
+    } else {
+      render(
+        h(MultiSelect<string>, {
+          ...props,
+          selectedItems: [],
+          tagKey: String,
+          tagRenderer: String,
+          onRemove: vi.fn(),
+          onClear: vi.fn(),
+        }),
+      )
+    }
+    const input = await screen.findByRole('combobox')
+    fireEvent.focus(input)
+    const other = await screen.findByRole('option', { name: 'Medic' })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    const current = screen.getByRole('option', { name: 'Token' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(current.id)
+    onActiveItemChange.mockClear()
+    fireEvent.mouseMove(other)
+    expect(onActiveItemChange).not.toHaveBeenCalled()
+    expect(input.getAttribute('aria-activedescendant')).toBe(current.id)
+    enter(input)
+    expect(onItemSelect).toHaveBeenCalledOnce()
+    expect(onItemSelect.mock.calls[0][0]).toBe('Token')
+  },
+)
+
 it('retains a controlled custom row and suppresses it when an equal result exists', async () => {
   const onItemSelect = vi.fn()
   const props: SelectProps<string> = {
