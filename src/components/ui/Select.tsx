@@ -5,6 +5,7 @@ import { Search, X } from 'lucide-react'
 import {
   cloneElement,
   isValidElement,
+  type ClipboardEvent,
   type KeyboardEvent,
   type MouseEventHandler,
   type ReactElement,
@@ -417,6 +418,19 @@ function SearchPicker<T>({
     }
   })
 
+  function pasteTagQuery(event: ClipboardEvent<HTMLInputElement>) {
+    const parts = event.clipboardData.getData('text/plain').split(/[,\r\n]/)
+    // Leave a single value to the browser so it respects the caret and selection.
+    if (parts.length === 1) return
+    event.preventDefault()
+    changeQuery(
+      parts
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(', '),
+    )
+  }
+
   function navigateTags(event: KeyboardEvent<HTMLInputElement>) {
     if (!tags || !tags.selectedItems.length || event.currentTarget.selectionEnd !== 0) return false
     const last = tags.selectedItems.length - 1
@@ -448,7 +462,7 @@ function SearchPicker<T>({
     <Combobox.Input
       render={
         tags ? (
-          <input className={styles.tagInput} id={prefix} />
+          <input className={styles.tagInput} id={prefix} onPaste={pasteTagQuery} />
         ) : (
           <InputGroup
             {...fieldProps}

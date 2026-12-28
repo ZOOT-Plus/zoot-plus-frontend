@@ -268,6 +268,36 @@ it('retains a controlled custom row and suppresses it when an equal result exist
   expect(onItemSelect.mock.calls[0][1].type).toBe('keyup')
 })
 
+it.each([
+  ['雪绒,', '雪绒'],
+  [' 雪绒,\r\n , 白雪 \r雪绒\n', '雪绒, 白雪, 雪绒'],
+  [' ,\n ', ''],
+  ['  雪绒  ', null],
+  ['雪绒，白雪', null],
+])('only replaces the multi-select query for delimited pastes: %j', (text, expected) => {
+  const onItemSelect = vi.fn()
+  const onQueryChange = vi.fn()
+  render(
+    h(MultiSelect<string>, {
+      ...choices,
+      query: 'previous',
+      onQueryChange,
+      onItemSelect,
+      selectedItems: ['Medic'],
+      tagKey: String,
+      tagRenderer: String,
+      onRemove: vi.fn(),
+      onClear: vi.fn(),
+    }),
+  )
+  const input = screen.getByRole('combobox')
+  const nativePaste = fireEvent.paste(input, { clipboardData: { getData: () => text } })
+  expect(nativePaste).toBe(expected === null)
+  if (expected === null) expect(onQueryChange).not.toHaveBeenCalled()
+  else expect(onQueryChange.mock.calls).toEqual([[expected]])
+  expect(onItemSelect).not.toHaveBeenCalled()
+})
+
 it('clears the multi-select search without closing and focuses a tag before removing it', async () => {
   const onItemSelect = vi.fn()
   const onRemove = vi.fn()
