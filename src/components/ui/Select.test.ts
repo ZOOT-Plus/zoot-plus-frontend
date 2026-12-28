@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -33,6 +33,34 @@ it('mounts each option once and commits a fixed choice once, excluding the heade
   expect(onItemSelect).toHaveBeenCalledOnce()
   expect(onItemSelect.mock.calls[0][0]).toBe('Token')
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+})
+
+it('leaves focus and editing keys with an input nested in a fixed option', async () => {
+  const onItemSelect = vi.fn()
+  render(
+    h(
+      Select<string>,
+      {
+        filterable: false,
+        items: ['Once', 'Times'],
+        itemRenderer: (item, { handleFocus }) =>
+          h(MenuItem, {
+            key: item,
+            onFocus: handleFocus,
+            text: item === 'Times' ? h('input', { defaultValue: '2' }) : item,
+          }),
+        onItemSelect,
+      },
+      h(Button, { text: 'Choose' }),
+    ),
+  )
+  fireEvent.click(screen.getByText('Choose'))
+  const input = await screen.findByRole('textbox')
+  act(() => input.focus())
+  expect(document.activeElement).toBe(input)
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(input)
+  expect(onItemSelect).not.toHaveBeenCalled()
 })
 
 it.each([

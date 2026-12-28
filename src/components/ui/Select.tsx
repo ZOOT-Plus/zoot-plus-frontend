@@ -189,6 +189,10 @@ function FixedSelect<T>({
             render={asOption(node, node.props.selected, item === active ? activeId : undefined)}
             data-highlighted={item === active || undefined}
             onClick={(event) => event.preventBaseUIHandler()}
+            onFocus={(event) => {
+              // An embedded skill count owns focus; list navigation would move it to the option.
+              if (event.target instanceof HTMLInputElement) event.preventBaseUIHandler()
+            }}
             onKeyDown={(event) => {
               if (event.target instanceof HTMLInputElement) {
                 event.preventBaseUIHandler()

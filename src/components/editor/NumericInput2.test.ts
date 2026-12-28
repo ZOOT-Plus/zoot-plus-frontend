@@ -79,6 +79,84 @@ it('waits for IME completion, accepts full-width digits and rejects decimals in 
   expect(changed).toHaveBeenCalledExactlyOnceWith(12, '12', input)
 })
 
+it('accepts calculated button and wheel values without allowing typed fractions in integer fields', () => {
+  const changed = vi.fn()
+  render(createElement(NumericInput2, { defaultValue: 2, intOnly: true, wheelStepSize: 1, onValueChange: changed }))
+  const input = screen.getByRole<HTMLInputElement>('spinbutton')
+  fireEvent.change(input, { target: { value: '2.1' } })
+  fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true })
+  expect(changed).not.toHaveBeenCalled()
+
+  fireEvent.mouseDown(screen.getByRole('button', { name: 'increment' }), { altKey: true })
+  fireEvent.mouseUp(document)
+  expect(document.activeElement).toBe(input)
+  expect(input.value).toBe('2.1')
+  expect(changed).toHaveBeenCalledExactlyOnceWith(2.1, '2.1', input)
+  fireEvent.wheel(input, { deltaY: -1 })
+  expect(input.value).toBe('3.1')
+  expect(changed).toHaveBeenLastCalledWith(3.1, '3.1', input)
+})
+
+it.each(['increment', 'decrement'])('recovers an invalid controlled distance with %s, unlike an empty one', (name) => {
+  const changed = vi.fn()
+  const distance = (value: string) => createElement(NumericInput2, { value, stepSize: 0.5, onValueChange: changed })
+  const { rerender } = render(distance('NaN'))
+  const input = screen.getByRole('spinbutton')
+  const button = screen.getByRole('button', { name })
+  fireEvent.mouseDown(button)
+  fireEvent.mouseUp(document)
+  expect(changed).toHaveBeenCalledExactlyOnceWith(0, '', input)
+
+  rerender(distance(''))
+  fireEvent.mouseDown(button)
+  fireEvent.mouseUp(document)
+  const expected = name === 'increment' ? 0.5 : -0.5
+  expect(changed).toHaveBeenLastCalledWith(expected, String(expected), input)
+})
+
+it('stops repetition at either bound after recovering an invalid skill count', () => {
+  vi.useFakeTimers()
+  const changed = vi.fn()
+  function Count() {
+    const [value, setValue] = useState(NaN)
+    return createElement(NumericInput2, {
+      value,
+      intOnly: true,
+      min: 1,
+      max: 100,
+      onValueChange: (next) => {
+        changed(next)
+        setValue(next)
+      },
+    })
+  }
+  render(createElement(Count))
+  fireEvent.mouseDown(screen.getByRole('button', { name: 'increment' }))
+  act(() => {
+    vi.advanceTimersByTime(800)
+  })
+  fireEvent.mouseUp(document)
+  expect(changed).toHaveBeenCalledExactlyOnceWith(0)
+})
+
+it('rounds a stepped distance at the original decimal scale', () => {
+  render(createElement(NumericInput2, { defaultValue: 4.35, stepSize: 0.5 }))
+  fireEvent.mouseDown(screen.getByRole('button', { name: 'decrement' }))
+  fireEvent.mouseUp(document)
+  expect(screen.getByRole<HTMLInputElement>('spinbutton').value).toBe('3.9')
+})
+
+it('applies a focused step button on keydown with its modifier, not again on release', () => {
+  const changed = vi.fn()
+  render(createElement(NumericInput2, { defaultValue: 2, intOnly: true, onValueChange: changed }))
+  const button = screen.getByRole('button', { name: 'increment' })
+  act(() => button.focus())
+  fireEvent.keyDown(button, { key: 'Enter', altKey: true })
+  expect(changed).toHaveBeenCalledExactlyOnceWith(2.1, '2.1', screen.getByRole('spinbutton'))
+  fireEvent.keyUp(button, { key: 'Enter', altKey: true })
+  expect(changed).toHaveBeenCalledTimes(1)
+})
+
 it('steps with modifiers and held buttons; wheel changes stop on blur', () => {
   vi.useFakeTimers()
   const inputRef = createRef<HTMLInputElement>()

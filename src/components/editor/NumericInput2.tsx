@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { clamp, round } from 'lodash-es'
+import { clamp } from 'lodash-es'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 
@@ -72,7 +72,13 @@ export function NumericInput2({
   const wheel = wheelStepSize !== undefined || !!onWheelFocused
   const minor = minorStepSize === null ? null : Math.max(0.001, minorStepSize)
   const precision = String(minor ?? stepSize).split('.')[1]?.length ?? 0
-  const bounded = (num: number) => clamp(round(num, precision), min ?? -Infinity, max ?? Infinity)
+  const scale = 10 ** precision
+  const bounded = (num: number) => clamp(Math.round(num * scale) / scale, min ?? -Infinity, max ?? Infinity)
+
+  function commit(next: number, raw = String(next)) {
+    if (value === undefined) setLocal(next)
+    onValueChange?.(next, raw, input.current)
+  }
 
   function change(raw: string, sanitize = false) {
     // Only paste and IME bypass the key filter. Keep parent-supplied text intact on ordinary edits.
@@ -93,9 +99,7 @@ export function NumericInput2({
       return
     }
 
-    const next = intOnly ? ~~number : number
-    if (value === undefined) setLocal(next)
-    onValueChange?.(next, unsigned, input.current)
+    commit(intOnly ? ~~number : number, unsigned)
   }
 
   function delta(direction: number, event: MouseEvent | KeyboardEvent) {
@@ -104,11 +108,21 @@ export function NumericInput2({
     return direction * stepSize
   }
 
-  const step = useEffectEvent((amount: number) => {
-    if (locked || !Number.isFinite(Number(text))) return false
-    const next = bounded(Number(text) + amount)
-    if (String(next) === display) return false
-    change(String(next))
+  function steppedText(amount: number) {
+    const current = Number(display)
+    return Number.isFinite(current) ? String(bounded(current + amount)) : ''
+  }
+
+  // Button and wheel results bypass typed-text validation, including intOnly.
+  const pressStep = useEffectEvent((amount: number, repeating = false) => {
+    if (locked) return false
+    // Only the first press may step away from a limit (including a recovered 0 below min).
+    if (repeating && (Number(display) <= (min ?? -Infinity) || Number(display) >= (max ?? Infinity))) return false
+    const next = steppedText(amount)
+    if (next === display) return false
+    setEndsWithDot(false)
+    // An invalid displayed value yields an empty result (0), unlike stepping from an empty input.
+    commit(Number(next), next)
     return true
   })
 
@@ -122,7 +136,7 @@ export function NumericInput2({
         min ?? -Infinity,
         max ?? Infinity,
       )
-      if (String(next) !== text) change(String(next))
+      if (String(next) !== text) commit(next)
     }
   })
 
@@ -146,9 +160,9 @@ export function NumericInput2({
     input.current?.focus({ preventScroll: true })
     const amount = delta(direction, event)
     stopRepeating()
-    if (!step(amount)) return
+    if (!pressStep(amount)) return
     const repeat = () => {
-      if (step(amount)) repeatTimer.current = window.setTimeout(repeat, 100)
+      if (pressStep(amount, true)) repeatTimer.current = window.setTimeout(repeat, 100)
       else stopRepeating()
     }
     repeatTimer.current = window.setTimeout(repeat, 400)
@@ -167,8 +181,13 @@ export function NumericInput2({
         icon={direction > 0 ? ChevronUp : ChevronDown}
         intent={props.intent}
         onMouseDown={(event) => startRepeating(event, direction)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          pressStep(delta(direction, event))
+        }}
         onClick={(event) => {
-          if (event.detail === 0) step(delta(direction, event))
+          if (event.detail === 0) pressStep(delta(direction, event))
         }}
       />
     )
@@ -245,7 +264,8 @@ export function NumericInput2({
             (event.key === 'ArrowUp' || event.key === 'ArrowDown')
           ) {
             event.preventDefault()
-            step(delta(event.key === 'ArrowUp' ? 1 : -1, event))
+            const next = steppedText(delta(event.key === 'ArrowUp' ? 1 : -1, event))
+            if (next !== display) change(next)
           }
           onKeyDown?.(event)
         }}
