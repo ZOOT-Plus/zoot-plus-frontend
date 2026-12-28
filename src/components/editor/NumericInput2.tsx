@@ -29,7 +29,8 @@ export interface NumericInput2Props extends Omit<InputGroupProps, 'type' | 'valu
 }
 
 function numericText(text: string) {
-  return text.normalize('NFKC').replace(/[^0-9eE+.-]/g, '')
+  // Normalize only digits: a full-width punctuation mark was never a decimal separator.
+  return text.replace(/[０-９]/g, (digit) => digit.normalize('NFKC')).replace(/[^0-9eE+.-]/g, '')
 }
 
 export function NumericInput2({
@@ -63,41 +64,36 @@ export function NumericInput2({
   const input = useRef<HTMLInputElement>(null)
   const [local, setLocal] = useState(defaultValue)
   const [composition, setComposition] = useState<string>()
-  // A numeric parent echoes 1 for both "1." and "1.00"; keep the fraction editable until blur.
-  const [decimal, setDecimal] = useState<string>()
-  const current = value ?? local
-  const text = String(current) === 'NaN' ? '' : String(current)
-  const editing = decimal && (text === '' ? decimal === '.' : Number(decimal) === Number(text))
-  const display = composition ?? (editing ? decimal : text)
+  // Only the pending point belongs to the input. The parent determines the digits after each edit.
+  const [endsWithDot, setEndsWithDot] = useState(false)
+  const text = String(value ?? local)
+  const display = composition ?? (endsWithDot ? text + '.' : text)
   const locked = props.disabled || props.readOnly
   const wheel = wheelStepSize !== undefined || !!onWheelFocused
   const minor = minorStepSize === null ? null : Math.max(0.001, minorStepSize)
   const precision = String(minor ?? stepSize).split('.')[1]?.length ?? 0
   const bounded = (num: number) => clamp(round(num, precision), min ?? -Infinity, max ?? Infinity)
 
-  function change(raw: string) {
-    const cleaned = allowNumericCharactersOnly ? numericText(raw) : raw
+  function change(raw: string, sanitize = false) {
+    // Only paste and IME bypass the key filter. Keep parent-supplied text intact on ordinary edits.
+    const cleaned = sanitize && allowNumericCharactersOnly ? numericText(raw) : raw
     const unsigned = cleaned.replaceAll('-', '')
     const dots = unsigned.split('.').length - 1
     if (dots > 1 || (intOnly && dots)) return
+    setEndsWithDot(unsigned.endsWith('.'))
 
     // A minus anywhere toggles the sign, regardless of cursor position.
     const negative = (min === undefined || min < 0) && (cleaned.length - unsigned.length) % 2 === 1
     const parsed = parseFloat(unsigned)
     const number = negative ? -parsed : parsed
     if (!Number.isFinite(number)) {
-      if (unsigned === '.') setDecimal('.')
       if (unsigned !== '' && !emitNaNString) return
       if (value === undefined) setLocal(unsigned)
-      if (!unsigned) setDecimal(undefined)
       onValueChange?.(NaN, unsigned, input.current)
       return
     }
 
     const next = intOnly ? ~~number : number
-    setDecimal(
-      dots && (unsigned.endsWith('.') || unsigned.endsWith('0')) ? (negative ? '-' : '') + unsigned : undefined,
-    )
     if (value === undefined) setLocal(next)
     onValueChange?.(next, unsigned, input.current)
   }
@@ -204,7 +200,7 @@ export function NumericInput2({
         }}
         onBlur={(event) => {
           event.currentTarget.removeEventListener('wheel', handleWheel)
-          setDecimal(undefined)
+          setEndsWithDot(false)
           if (clampValueOnBlur && !locked) {
             const raw = event.currentTarget.value
             change(raw && Number.isFinite(Number(raw)) ? String(bounded(Number(raw))) : '')
@@ -217,13 +213,13 @@ export function NumericInput2({
         }}
         onCompositionEnd={(event) => {
           setComposition(undefined)
-          change(event.currentTarget.value)
+          change(event.currentTarget.value, true)
           onCompositionEnd?.(event)
         }}
         onChange={(event) => {
           onChange?.(event)
           if (composition !== undefined) setComposition(event.currentTarget.value)
-          else change(event.currentTarget.value)
+          else change(event.currentTarget.value, (event.nativeEvent as InputEvent).inputType === 'insertFromPaste')
         }}
         onKeyPress={(event) => {
           // Keep keydown available to editor shortcuts, even for non-numeric keys.
@@ -235,7 +231,7 @@ export function NumericInput2({
             !event.metaKey &&
             !event.altKey &&
             event.key.length === 1 &&
-            !numericText(event.key)
+            !/^[0-9eE+.-]$/.test(event.key)
           ) {
             event.preventDefault()
           }

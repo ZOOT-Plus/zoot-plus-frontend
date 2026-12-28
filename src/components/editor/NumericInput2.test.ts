@@ -9,7 +9,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('keeps unfinished fractions in a controlled field, toggles the sign and clears with NaN', () => {
+it('keeps only a pending decimal point when the parent echoes a number', () => {
   const changed = vi.fn()
   function Distance() {
     const [value, setValue] = useState<number | ''>('')
@@ -23,16 +23,48 @@ it('keeps unfinished fractions in a controlled field, toggles the sign and clear
   }
   render(createElement(Distance))
   const input = screen.getByRole<HTMLInputElement>('spinbutton')
-  for (const value of ['1.', '1.0', '1.03']) {
-    fireEvent.change(input, { target: { value } })
-    expect(input.value).toBe(value)
+  const append = (digit: string) => {
+    fireEvent.change(input, { target: { value: input.value + digit } })
+    return input.value
   }
+  expect(Array.from('1.03', append)).toEqual(['1', '1.', '1', '13'])
+  expect(changed).toHaveBeenLastCalledWith(13, '13', input)
+  fireEvent.change(input, { target: { value: '2.40' } })
+  expect(input.value).toBe('2.4')
+  fireEvent.change(input, { target: { value: input.value.slice(0, -1) } })
+  expect(input.value).toBe('2.')
+  fireEvent.blur(input)
+  expect(input.value).toBe('2')
+  // Replacing the whole value does not pass through the intermediate "1.0".
+  fireEvent.change(input, { target: { value: '1.03' } })
+  expect(input.value).toBe('1.03')
   fireEvent.change(input, { target: { value: '1.03-' } })
   expect(changed).toHaveBeenLastCalledWith(-1.03, '1.03', input)
   fireEvent.change(input, { target: { value: '-1.0.3' } })
   expect(input.value).toBe('-1.03')
   fireEvent.change(input, { target: { value: '' } })
   expect(changed).toHaveBeenLastCalledWith(NaN, '', input)
+})
+
+it('keeps the v1 invalid distance visible until the user replaces it', () => {
+  const changed = vi.fn()
+  render(createElement(NumericInput2, { value: 'NaN', onValueChange: changed }))
+  const input = screen.getByRole<HTMLInputElement>('spinbutton')
+  expect(input.value).toBe('NaN')
+  fireEvent.change(input, { target: { value: 'NaN6' } })
+  expect(changed).not.toHaveBeenCalled()
+  fireEvent.change(input, { target: { value: '6' } })
+  expect(changed).toHaveBeenCalledExactlyOnceWith(6, '6', input)
+})
+
+it('normalizes full-width digits but not punctuation when pasting a distance', () => {
+  render(createElement(NumericInput2))
+  const input = screen.getByRole<HTMLInputElement>('spinbutton')
+  const paste = (value: string) => fireEvent.input(input, { inputType: 'insertFromPaste', target: { value } })
+  paste('１２.０３')
+  expect(input.value).toBe('12.03')
+  paste('１．５')
+  expect(input.value).toBe('15')
 })
 
 it('waits for IME completion, accepts full-width digits and rejects decimals in integer fields', () => {
