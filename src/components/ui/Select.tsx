@@ -513,8 +513,8 @@ function SearchPicker<T>({
         }
         if (key === ' ' || key === 'Enter' || key === 'ArrowUp' || key === 'ArrowDown') event.preventBaseUIHandler()
         if (navigateTags(event)) {
+          // Tag navigation coexists with native caret movement and text deletion.
           event.preventBaseUIHandler()
-          event.preventDefault()
         } else if (key === 'Enter') {
           event.preventDefault()
           if (!event.repeat) enterPressed.current = open

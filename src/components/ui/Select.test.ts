@@ -313,10 +313,21 @@ function renderSelectedTags() {
       onClear,
     }),
   )
-  const input = screen.getByRole('combobox')
+  const input = screen.getByRole<HTMLInputElement>('combobox')
   const [remove] = screen.getAllByRole('button', { name: /删除|Delete/i })
   return { input, remove, onRemove, onClear, onItemSelect }
 }
+
+it.each(['ArrowRight', 'Delete'])('preserves native %s editing after navigating to a tag', (key) => {
+  const { input, onRemove } = renderSelectedTags()
+  fireEvent.change(input, { target: { value: '白雪' } })
+  input.setSelectionRange(0, 0)
+  fireEvent.keyDown(input, { key: 'ArrowLeft' })
+
+  // The browser must still move the caret or delete the next character.
+  expect(fireEvent.keyDown(input, { key })).toBe(true)
+  expect(onRemove.mock.calls).toEqual(key === 'Delete' ? [['Token']] : [])
+})
 
 it.each(['Enter', ' '])('returns to the multi-select input on %j without deleting the focused tag', (key) => {
   const { input, remove, onRemove, onClear, onItemSelect } = renderSelectedTags()
