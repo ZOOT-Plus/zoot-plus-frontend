@@ -37,7 +37,7 @@
 
 ## 全站迁移结论
 
-对照 `26bf788` 和 `85c8a61`。十条路由、v2 旧版布局和共享交互已切换到 CSS Modules、语义变量、Base UI 和 Lucide。推荐页沿用定稿布局，修复了从来源作业返回时焦点落在关闭按钮而非原链接的问题。三套主题仍用原来的存储值，由 `html[data-theme]` 传给正文和弹层。React 保持 18。
+对照 `26bf788` 和 `ba40fb4`。十条路由、v2 旧版布局和共享交互已切换到 CSS Modules、语义变量、Base UI 和 Lucide。推荐页沿用定稿布局，修复了从来源作业返回时焦点落在关闭按钮而非原链接的问题。三套主题仍用原来的存储值，由 `html[data-theme]` 传给正文和弹层。React 保持 18。
 
 **244 组同条件对照，134 对截图。** 布局锚点、首屏列数和完整卡片数与上表相同。首页冷加载 JS + CSS 减少 10.8%，但首次打开详情要多请求 10 个分块，点击到标题出现的时间没有稳定改善。以下数字仅描述本地生产预览。可搜索下拉框已恢复悬停与键盘选值分离、正反向 Tab 顺序；按钮打开的搜索菜单按下文三项已确认例外验收。
 
@@ -77,12 +77,14 @@
 | `8a679bf` | 记录多选粘贴与并行、单独加载对照                           |
 | `7ea10f5` | 恢复移除和清空标签后的焦点与连续输入                       |
 | `85c8a61` | 保留标签导航时的原生光标移动与文本删除                     |
+| `04165a9` | 记录标签导航、焦点、删字和原生剪贴板复测                   |
+| `ba40fb4` | 恢复相机距离逐键输入、粘贴和失焦时的原版数值               |
 
 每批有独立提交。回退到某个阶段时按上表从下往上撤销，涉及旧组件时先恢复依赖与构建配置，再按该阶段锁文件安装。用临时 Git 索引逐批反向应用，每一步的文件树都与对应父提交一致；未在实际分支回退。
 
 ### 布局与视觉证据
 
-11 个页面状态各测 18 组，每个状态保留 8 对截图。简中浅色测 320、390、639/640、767/768、1023/1024、1279/1280、1440、1535/1536 px，另测简中深色和高对比度窄屏、英文浅色窄屏、英文深色和高对比度桌面。截图覆盖浅色 390/768/1440 和另外五组语言、主题组合。另有 46 个分批记录的列表、抽屉、弹窗和交互状态。在 `85c8a61` 重测全部 198 组页面布局和 12 组交互状态，共 12,345 个元素，12,341 个位置和尺寸完全相同，4 个相差 0.1 px。其余交互沿用对应批次的记录。窄屏高度 844 px，其余 960 px。
+11 个页面状态各测 18 组，每个状态保留 8 对截图。简中浅色测 320、390、639/640、767/768、1023/1024、1279/1280、1440、1535/1536 px，另测简中深色和高对比度窄屏、英文浅色窄屏、英文深色和高对比度桌面。截图覆盖浅色 390/768/1440 和另外五组语言、主题组合。另有 46 个分批记录的列表、抽屉、弹窗和交互状态。在 `ba40fb4` 重测全部 198 组页面布局和 12 组交互状态，共 12,345 个元素，12,341 个位置和尺寸完全相同，4 个相差 0.1 px。其余交互沿用对应批次的记录。窄屏高度 844 px，其余 960 px。
 
 | 每页状态                  | 路由                     | 两版各自采样的元素数 |
 | ------------------------- | ------------------------ | -------------------: |
@@ -113,6 +115,22 @@
 | 编辑器             | 两代载入同一份作业，快捷编辑、干员防重、拖拽排序、收藏、分栏调宽、撤销重做、草稿恢复、数字输入、错误 JSON 修复与更新。浮动地图可拖动；回放地图就绪和点格消息，v1、v2 旧版和新版均将目标坐标改为 (5, 1)，v2 相邻动作不变，W/A/S/D/X 方向键结果一致。    |
 
 作业集创建、作业发布、v1 更新、v2 更新四份请求体分别保存为 JSON，逐字节比较全部一致。包含 10 个动作的作业在 v2 源码编辑后保留动作数并返回 `/?op=900001`。输入法合成阶段的回车、未完成的小数、全角数字、步进修饰键和滚轮失焦由组件测试补充。
+
+#### 两代编辑器：移动相机距离与实际下载
+
+对照 `26bf788`、修复前的 `04165a9` 和 `ba40fb4`。在 v1、v2 和 v2 旧版布局载入同一条 `MoveCamera` 动作（初值 `[4.5, -2.5]`）。每个入口测 14 组：全选后逐键输入或整段粘贴，逐步检查显示值、选区和焦点，Tab 失焦，按所在编辑器的方式保存，再从「编辑 JSON → 导出 → 下载」读取文件。每份文件解析后先与编辑框内容比较，再与原版的完整对象比较，而非只看动作摘要。
+
+| 操作                           | 原版与修复后      | 修复前                |
+| ------------------------------ | ----------------- | --------------------- |
+| X 逐键输入 `1.03`              | `1 → 1. → 1 → 13` | `1 → 1. → 1.0 → 1.03` |
+| Y 逐键输入 `2.40` 再退格、失焦 | `2.4 → 2. → 2`    | `2.40 → 2.4 → 2.4`    |
+| 以上两项同时编辑并导出         | `[13, 2]`         | `[1.03, 2.4]`         |
+| X 整段粘贴 `1.03`              | `1.03`            | `1.03`                |
+| 分别粘贴 `１２.０３`、`１．５` | `[12.03, 15]`     | `[12.03, 1.5]`        |
+
+受控数字框只保留末尾小数点，其他数字按父表单回写值显示。全角数字会转换，粘贴中的全角句点被过滤。上述结果描述原版行为，不是新增的小数精度规则。清空时 v1 回显 `NaN`，直接续输 `6` 仍无效，导出保留原动作；全选替换后才写入 `6`。v2 两种布局均留空，续输 `6` 即可写入。另测负号、零、回删后再输入、选区插入、方向键和 Alt 步进。
+
+修复前 42 组中有 31 组过程或结果不同，其中 25 份导出内容不同。修复后独立副本和目标分支各核对 333 个输入步骤、84 次失焦、42 份导出，均与原版一致。`NumericInput2.test.ts` 从上一步实际回显值构造下一次输入，区分逐键与整段替换。
 
 #### 页签键盘复测
 
@@ -215,24 +233,26 @@ Chromium 用真实剪贴板触发 `paste`（`isTrusted`），对照 `26bf788`、
 
 | 路径                 | 原版 → 新版（字节） |   变化 |  请求数 |
 | -------------------- | ------------------: | -----: | ------: |
-| 首页                 |   489,653 → 436,984 | −10.8% | 12 → 15 |
-| 首次打开详情，含首页 |   548,081 → 505,631 |  −7.7% | 21 → 34 |
-| 仅详情增量           |     58,428 → 68,647 | +17.5% |  9 → 19 |
-| 推荐直达             |   551,164 → 450,854 | −18.2% | 17 → 20 |
-| v1 创建              |   574,307 → 533,444 |  −7.1% | 22 → 32 |
-| v2 编辑已有作业      |   628,364 → 594,279 |  −5.4% | 23 → 34 |
+| 首页                 |   489,653 → 436,982 | −10.8% | 12 → 15 |
+| 首次打开详情，含首页 |   548,081 → 505,626 |  −7.7% | 21 → 34 |
+| 仅详情增量           |     58,428 → 68,644 | +17.5% |  9 → 19 |
+| 推荐直达             |   551,164 → 450,852 | −18.2% | 17 → 20 |
+| v1 创建              |   574,307 → 533,442 |  −7.1% | 22 → 32 |
+| v2 编辑已有作业      |   628,364 → 594,277 |  −5.4% | 23 → 34 |
 
-首页减少的 52,669 字节中，50,226 字节来自 CSS。v2 的 JS 反而增加 3,855 字节，CSS 减少 37,940 字节。详情从原先不再加载 CSS 变成按需取 8 个样式文件，另多 2 个 JS 请求。不能把冷加载体积下降直接当成点击变快。
+首页减少的 52,671 字节中，50,226 字节来自 CSS。v2 的 JS 反而增加 3,853 字节，CSS 减少 37,940 字节。详情从原先不再加载 CSS 变成按需取 8 个样式文件，另多 2 个 JS 请求。不能把冷加载体积下降直接当成点击变快。
 
 以捕获到点击事件为起点，用 MutationObserver 观察目标 DOM，记录 7 轮中位数（毫秒），不是绘制完成时间或线上 INP。
 
 | 点击 → 目标出现               |  原版 |  新版 |
 | ----------------------------- | ----: | ----: |
-| 首页首条 → 详情标题           | 114.3 | 119.8 |
-| 推荐卡 → 已选状态和详情弹窗   |  15.1 |  13.5 |
-| v2 编辑 JSON → 文本框出现源码 |  45.8 |  26.7 |
+| 首页首条 → 详情标题           | 104.5 | 108.6 |
+| 推荐卡 → 已选状态和详情弹窗   |  14.1 |  13.9 |
+| v2 编辑 JSON → 文本框出现源码 |  39.9 |  24.7 |
 
-本轮（`85c8a61`）按轮次对照，首次打开详情时新版 7 轮都更慢。详情标题出现时间为 103.5–120.6 → 113.5–138.3 ms，各轮差值的中位数为 +9.7 ms。推荐卡和 v2 编辑 JSON 在这组 7 轮都更快：分别为 13.6–16.4 → 12.5–14.5 ms 和 39.3–59.0 → 25.2–31.0 ms，配对差值中位数为 −1.4 和 −16.3 ms。这是本机在模拟接口下测到的结果，不代表线上延迟。
+本轮（`ba40fb4`）首次打开详情为 100.3–118.8 → 106.7–127.9 ms，7 轮中新版 4 次更慢、3 次更快，配对差值中位数 +3.1 ms。推荐卡为 13.6–16.4 → 12.5–16.5 ms，7 轮中新版 3 次更慢、3 次更快、1 次持平，配对差值中位数 0.0 ms。v2 编辑 JSON 为 37.8–46.2 → 23.2–32.6 ms，新版 7 轮都更快，配对差值中位数 −14.3 ms。这是本机在模拟接口下测到的结果，不代表线上延迟。
+
+上一轮（`85c8a61`）按轮次对照，首次打开详情时新版 7 轮都更慢。详情标题出现时间为 103.5–120.6 → 113.5–138.3 ms，各轮差值的中位数为 +9.7 ms。推荐卡和 v2 编辑 JSON 在这组 7 轮都更快：分别为 13.6–16.4 → 12.5–14.5 ms 和 39.3–59.0 → 25.2–31.0 ms，配对差值中位数为 −1.4 和 −16.3 ms。这是本机在模拟接口下测到的结果，不代表线上延迟。
 
 页签修订前（`9cc57ee`）另将首页详情路径单独交替测 12 轮：标题中位时间 120.5 → 125.5 ms（范围 108–172 → 115–180 ms），最后一份同源 JS/CSS 响应结束时间 33 → 44.5 ms。
 
@@ -242,10 +262,10 @@ Chromium 用真实剪贴板触发 `paste`（`isTrusted`），对照 `26bf788`、
 
 ### 自动检查与覆盖边界
 
-- Node 26.15.1、pnpm 12.31.0、Chromium 159。独立副本安装锁定依赖，分支上再用 `pnpm install --frozen-lockfile --offline` 复核。`pnpm test` 50 个文件、282 项通过；`pnpm typecheck`、`pnpm build` 通过；`pnpm lint` 无错误，警告 53 → 47，按文件及警告内容去除行列号比较，无新增。变更源码格式与 `git diff --check` 通过。
+- Node 26.15.1、pnpm 12.31.0、Chromium 159。独立副本安装锁定依赖，分支上再用 `pnpm install --frozen-lockfile --offline` 复核。`pnpm test` 50 个文件、284 项通过；`pnpm typecheck`、`pnpm build` 通过；`pnpm lint` 无错误，警告 53 → 47，按文件及警告内容去除行列号比较，无新增。变更源码格式与 `git diff --check` 通过。
 - 检查应用源码、直接依赖、脚本、配置及生产产物，已移除 Blueprint、Tailwind、LESS、Normalize、旧图标预注册、路径包和字体。锁文件中 `less` 仅为 Vite 的可选 peer 描述，没有解析或安装对应包。独立副本与分支构建的 1,156 个文件逐一核对 SHA-256 一致，包括 56 个 HTML、JS、CSS 文件。
 - 只搜框架名会漏掉业务对象和翻译里的样式。用原版入口 CSS 提取的 966 个带分隔符的选择器词元，反查源码（含 JSON）和生产 HTML/JS，并核对简单类名和 CSS。动作模型的 `border-sky-700`、`dark:text-sky-400`、拖拽的 `touch-manipulation` 和坐标提示的 `text-blue-500`、`hover:underline` 在原版源码和产物都能检出，新版均为零。新版源码剩余 5 个匹配是站点自有类和 `markdown-body`；产物另有 CSS 显示值 `inline-block`、`inline-flex` 及 Markdown 库生成的 `sr-only` 标记。脚注样式按 `[data-footnotes] > h2` 局部实现，不依赖该类。
-- 本地验收目录的 `browseqa/index.html` 可并排查看 134 对截图（100 对使用 `85c8a61` 复测图，其余沿用对应批次）；同名 JSON 记录元素尺寸与请求。收尾数据在 `recheck/{before,final}/`（`input-results.json`、`extras.json`、`narrow-results.json`、`drag-results.json`、`editor-settled.json`），完整触控事件见 `recheck/final/scroll/scrolled-results.json`。页签三版键盘记录在 `recheck/tabs/{before,regression,final}/tab-results.json`。按钮和下拉框的三版记录分别在 `recheck/anchor/{before,regression,final}/`（`anchor-results.json`、`press-results.json`）和 `recheck/fixed/{before,regression,final}/paths.json`；额外的编辑器和语言触控对照见 `recheck/fixed/{before,final}/extra.json`。
+- 本地验收目录的 `browseqa/index.html` 可并排查看 134 对截图（100 对使用 `ba40fb4` 复测图，其余沿用对应批次）；同名 JSON 记录元素尺寸与请求。收尾数据在 `recheck/{before,final}/`（`input-results.json`、`extras.json`、`narrow-results.json`、`drag-results.json`、`editor-settled.json`），完整触控事件见 `recheck/final/scroll/scrolled-results.json`。页签三版键盘记录在 `recheck/tabs/{before,regression,final}/tab-results.json`。按钮和下拉框的三版记录分别在 `recheck/anchor/{before,regression,final}/`（`anchor-results.json`、`press-results.json`）和 `recheck/fixed/{before,regression,final}/paths.json`；额外的编辑器和语言触控对照见 `recheck/fixed/{before,final}/extra.json`。
 - 普通菜单的三版记录在 `recheck/menu/{before,regression,final}/`（`menu.json`、`outcome.json`）；原版和菜单修复版另有 `native.json`、`cycle.json`、`small.json`、`touch.json`、`geometry.json`、`theme.json`。该批布局、7 轮冷开、关联交互复测和分支构建校验在 `recheck/menu/{layout,perf,other,branch}/`，此前 12 轮详情复测在 `recheck/clicks/`。
 - 悬停修复在 `recheck/query/`：三版 `mixed.json` 见 `before/`、`regression/`、`final/`；`hover-branch/` 记录该版分支复测与构建校验。原版快速 Enter 的三次复现见 `before/edges.json`。
 - 搜索菜单 Tab 修复证据在 `recheck/tabsearch/`：`before/` 与 `final/` 的 `short.json`、`edges.json`、`trace.json`、`deploy.json` 记录按键、选值、焦点和连续部署。`final/` 另含 `repeats.json`、`reopen.json`、`extra-touch.json`、`mixed.json`、`exits.json` 和 `touch.json`。`before/`、`branch/` 的 `empty-query.json` 和 `editor-settled.json` 记录空查询和防抖后校验。`layout/`、`perf/`、`checks/`、`branch/` 分别存放布局、加载、独立副本和目标分支验证结果。
@@ -253,4 +273,5 @@ Chromium 用真实剪贴板触发 `paste`（`isTrusted`），对照 `26bf788`、
 - 多选粘贴证据在 `recheck/paste/`。`before/`、`regression/`、`final/`、`branch/` 的 `check.json` 记录查询和实际请求（原版和修复前的内嵌输入对照单独存于 `inline.json`）；`before/`、`final/`、`branch/` 另有 `paste-touch.json`。跨版本核对见 `verified.log` 和 `branch/paste-verified.log`，该批截图、并行与单独复测的两组加载记录、独立副本和分支校验见 `layout/`、`perf/`、`solo/`、`checks/` 和 `branch/`。
 - 标签连续输入证据在 `recheck/tagfocus/`。`before/`、`regression/`、`final/`、`branch/` 的 `tf-trace.json`、`tf-multi.json` 记录焦点、选区、标签与请求；`tf-probe.json` 等关闭动画结束再比带查询的两条路径，`tf-touch.json` 保留触控事件。跨版本断言见 `verified.log`、`branch/combined.log`。该批布局、两组单独交替加载及构建校验见 `layout/`、`solo/`、`repeat/`、`checks/`、`branch/`。两条首次加载超时的路径单独重跑通过，保留 `branch/tf-probe.timeout.log`、`branch/ts-empty.timeout.log`。
 - 光标与删字对照见 `recheck/caret/{before,regression,final,branch}/` 的 `tf-caret.json`、`ca-extra.json`，分别为原版、`7ea10f5`、独立副本、目标分支。后两者的 `caret-verified.log` 核对 14 条路径。三个搜索菜单的例外断言见 `exceptions.log`。全量回归见 `verified.log` 和 `branch/combined.log`；截图、加载、构建及回退检查分别见 `layout/`、`solo/`、`checks/`、`branch/`。
+- 相机距离见 `recheck/decimal/{before,regression,final,branch}/`：`num-export.json`、`num-extra.json` 保留每步文字、选区、可信按键、失焦和动作；同目录的 `v1-*.json`、`v2-*.json`、`legacy-*.json` 为下载文件。原差异见 `regression/diff.log`，复测见 `export-qa.log` 和 `branch/export-qa.log`。另有 `exceptions.log`、`verified.log`、`branch/combined.log`、`matrix-5.log`，截图、加载、分支检查和回退记录分别在 `layout/`、`solo/`、`branch/`。
 - 未提交含公开作业内容的截图或回放数据。测试使用 Chromium 桌面与触控模拟，不含 Safari、Firefox、iOS/Android 真机、真实软键盘或线上写入。地图验证的是宿主组件与消息协议，不保证第三方实时服务可用。
