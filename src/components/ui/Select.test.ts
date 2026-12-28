@@ -140,6 +140,73 @@ it.each(['Select', 'Suggest', 'MultiSelect'])(
   },
 )
 
+it.each(['Enter', ' '])('commits only the focused result and ignores held %j after focus returns', async (key) => {
+  const onItemSelect = vi.fn()
+  const itemRenderer: SelectProps<string>['itemRenderer'] = (item, props) =>
+    h(MenuItem, {
+      key: item,
+      text: item,
+      disabled: props.modifiers.disabled,
+      onClick: props.handleClick,
+      onFocus: props.handleFocus,
+    })
+  render(h(Select<string>, { ...choices, itemRenderer, onItemSelect }, h(Button, { text: 'Search' })))
+  const trigger = screen.getByRole('button', { name: 'Search' })
+  fireEvent.click(trigger)
+  const input = await screen.findByRole('combobox')
+  await waitFor(() => expect(document.activeElement).toBe(input))
+  fireEvent.change(input, { target: { value: 'e' } })
+  fireEvent.keyDown(input, { key: 'Tab' })
+  const clear = screen.getByRole('button', { name: /清除|Clear/i })
+  expect(clear.tabIndex).toBe(0)
+  clear.focus()
+  expect(document.activeElement).toBe(clear)
+  const result = screen.getByRole('option', { name: 'Token' })
+  expect(screen.getByRole('option', { name: 'Header' }).tabIndex).toBe(-1)
+  expect(result.tabIndex).toBe(0)
+  result.focus()
+  await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBe(result.id))
+  expect(document.activeElement).toBe(result)
+  fireEvent.keyDown(result, { key: 'ArrowDown' })
+  expect(input.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Medic' }).id)
+  expect(document.activeElement).toBe(result)
+  fireEvent.keyDown(result, { key })
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+  fireEvent.keyDown(trigger, { key, repeat: true })
+  fireEvent.keyUp(trigger, { key })
+  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  expect(onItemSelect).toHaveBeenCalledOnce()
+  expect(onItemSelect.mock.calls[0][0]).toBe('Token')
+  fireEvent.keyDown(trigger, { key })
+  fireEvent.keyUp(trigger, { key })
+  await screen.findByRole('listbox')
+})
+
+it('clears the popup query without selecting a result or closing the list', async () => {
+  const onItemSelect = vi.fn()
+  render(h(Select<string>, { ...choices, onItemSelect }, h(Button, { text: 'Search' })))
+  fireEvent.click(screen.getByText('Search'))
+  const input = (await screen.findByRole('combobox')) as HTMLInputElement
+  await waitFor(() => expect(document.activeElement).toBe(input))
+  fireEvent.change(input, { target: { value: 'med' } })
+  const clear = screen.getByRole('button', { name: /清除|Clear/i })
+  clear.focus()
+  enter(clear)
+  expect(input.value).toBe('')
+  expect(document.activeElement).toBe(input)
+  expect(screen.getByRole('listbox')).toBeTruthy()
+  expect(onItemSelect).not.toHaveBeenCalled()
+})
+
+it('keeps inline suggestions out of the tab order and closes them on Tab', async () => {
+  render(h(Suggest<string>, { ...choices, onItemSelect: vi.fn(), inputValueRenderer: String }))
+  const input = screen.getByRole('combobox')
+  fireEvent.focus(input)
+  expect((await screen.findByRole('option', { name: 'Token' })).tabIndex).toBe(-1)
+  fireEvent.keyDown(input, { key: 'Tab' })
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+})
+
 it('retains a controlled custom row and suppresses it when an equal result exists', async () => {
   const onItemSelect = vi.fn()
   const props: SelectProps<string> = {
