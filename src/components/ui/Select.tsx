@@ -486,7 +486,8 @@ function SearchPicker<T>({
       }}
       onChange={(event) => changeQuery(event.currentTarget.value)}
       onKeyDownCapture={(event) => {
-        if (event.key === 'Enter') enterPressed.current = false
+        // Only the initial press can arm a selection. The editor may consume repeats in capture.
+        if (event.key === 'Enter' && !event.repeat) enterPressed.current = false
         // The editor can flush its debounce here, before the bubbling handler reads the list.
         onKeyDown?.(event)
       }}
@@ -502,7 +503,7 @@ function SearchPicker<T>({
           event.preventDefault()
         } else if (key === 'Enter') {
           event.preventDefault()
-          enterPressed.current = open && !event.repeat
+          if (!event.repeat) enterPressed.current = open
         } else if (key === 'ArrowDown' || key === 'ArrowUp') {
           event.preventDefault()
           move(key === 'ArrowDown' ? 1 : -1)

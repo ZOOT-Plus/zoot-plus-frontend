@@ -101,6 +101,46 @@ it('keeps selection separate from highlighting and does not commit an IME Enter'
   expect(onItemSelect.mock.calls[0][0]).toBe('Token')
 })
 
+it.each([false, true])('commits on Enter release even when the editor intercepts repeats: %s', async (intercept) => {
+  const onItemSelect = vi.fn()
+  render(
+    h(Suggest<string>, {
+      ...choices,
+      onItemSelect,
+      inputValueRenderer: String,
+      inputProps: {
+        onKeyDown(event) {
+          if (intercept && event.repeat) event.stopPropagation()
+        },
+      },
+    }),
+  )
+  const input = screen.getByRole('combobox')
+  fireEvent.focus(input)
+  await screen.findByRole('option', { name: 'Token' })
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  fireEvent.keyDown(input, { key: 'Enter', repeat: true })
+  fireEvent.keyDown(input, { key: 'Enter', repeat: true })
+  expect(onItemSelect).not.toHaveBeenCalled()
+  fireEvent.keyUp(input, { key: 'Enter' })
+  expect(onItemSelect).toHaveBeenCalledOnce()
+  expect(onItemSelect.mock.calls[0][0]).toBe('Token')
+  expect(onItemSelect.mock.calls[0][1].type).toBe('keyup')
+})
+
+it('does not start a selection on a repeat after an IME Enter', async () => {
+  const onItemSelect = vi.fn()
+  render(h(Suggest<string>, { ...choices, onItemSelect, inputValueRenderer: String }))
+  const input = screen.getByRole('combobox')
+  fireEvent.focus(input)
+  await screen.findByRole('option', { name: 'Medic' })
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+  fireEvent.keyDown(input, { key: 'Enter', repeat: true })
+  fireEvent.keyUp(input, { key: 'Enter' })
+  expect(onItemSelect).not.toHaveBeenCalled()
+})
+
 it.each(['Select', 'Suggest', 'MultiSelect'])(
   'keeps the keyboard choice when the mouse moves over a different %s result',
   async (kind) => {
