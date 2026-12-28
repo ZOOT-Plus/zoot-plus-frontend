@@ -298,6 +298,52 @@ it.each([
   expect(onItemSelect).not.toHaveBeenCalled()
 })
 
+function renderSelectedTags() {
+  const onRemove = vi.fn()
+  const onClear = vi.fn()
+  const onItemSelect = vi.fn()
+  render(
+    h(MultiSelect<string>, {
+      ...choices,
+      onItemSelect,
+      selectedItems: ['Medic', 'Token'],
+      tagKey: String,
+      tagRenderer: String,
+      onRemove,
+      onClear,
+    }),
+  )
+  const input = screen.getByRole('combobox')
+  const [remove] = screen.getAllByRole('button', { name: /删除|Delete/i })
+  return { input, remove, onRemove, onClear, onItemSelect }
+}
+
+it.each(['Enter', ' '])('returns to the multi-select input on %j without deleting the focused tag', (key) => {
+  const { input, remove, onRemove, onClear, onItemSelect } = renderSelectedTags()
+  remove.focus()
+  expect(fireEvent.keyDown(remove, { key })).toBe(false)
+  expect(document.activeElement).toBe(remove)
+  fireEvent.keyUp(remove, { key })
+  expect(document.activeElement).toBe(input)
+  expect(onRemove).not.toHaveBeenCalled()
+  expect(onClear).not.toHaveBeenCalled()
+  expect(onItemSelect).not.toHaveBeenCalled()
+})
+
+it('refocuses the multi-select input after removing a tag or clearing all tags', async () => {
+  const { input, remove, onRemove, onClear } = renderSelectedTags()
+  remove.focus()
+  fireEvent.click(remove)
+  expect(onRemove.mock.calls).toEqual([['Medic']])
+  expect(document.activeElement).toBe(input)
+  fireEvent.keyDown(input, { key: 'Tab' })
+  const clear = await screen.findByRole('button', { name: /清除|Clear/i })
+  clear.focus()
+  enter(clear)
+  expect(onClear).toHaveBeenCalledOnce()
+  expect(document.activeElement).toBe(input)
+})
+
 it('clears the multi-select search without closing and focuses a tag before removing it', async () => {
   const onItemSelect = vi.fn()
   const onRemove = vi.fn()

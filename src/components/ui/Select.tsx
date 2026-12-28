@@ -555,7 +555,7 @@ function SearchPicker<T>({
       filter={null}
     >
       {tags ? (
-        <Combobox.Chips ref={anchor} className={clsx(styles.tags, className)}>
+        <Combobox.Chips ref={anchor} className={clsx(styles.tags, className)} onClick={() => input?.focus()}>
           <div className={styles.values}>
             {tags.selectedItems.map((item, i) => (
               <span key={tags.tagKey(item)} data-active={activeTag === i || undefined} className={styles.tag}>
@@ -564,6 +564,13 @@ function SearchPicker<T>({
                   type="button"
                   aria-label={t.common.delete}
                   onMouseDown={(event) => event.preventDefault()}
+                  // Enter and Space activated the tag, not its remove button. Delete via the input or a click.
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') event.preventDefault()
+                  }}
+                  onKeyUp={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') input?.focus()
+                  }}
                   onClick={() => {
                     setActiveTag(-1)
                     tags.onRemove(item)
