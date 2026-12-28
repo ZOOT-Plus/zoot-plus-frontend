@@ -3,29 +3,11 @@ import { Check, ChevronRight } from 'lucide-react'
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 
 import { Icon, type IconValue, type Intent } from './Icon'
-import { Popover } from './Popover'
+import { Submenu } from './Popover'
 import s from './Menu.module.css'
 
 export function Menu({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      role="menu"
-      tabIndex={-1}
-      className={clsx(s.menu, className)}
-      onKeyDown={(event) => {
-        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-        const items = Array.from(
-          event.currentTarget.querySelectorAll<HTMLElement>('[role=menuitem]:not([aria-disabled])'),
-        )
-        if (!items.length) return
-        event.preventDefault()
-        event.stopPropagation()
-        const index = items.indexOf(event.target as HTMLElement)
-        items[(index + items.length + (event.key === 'ArrowDown' ? 1 : -1)) % items.length].focus()
-      }}
-      {...props}
-    />
-  )
+  return <div role="menu" className={clsx(s.menu, className)} {...props} />
 }
 
 export interface MenuItemProps extends HTMLAttributes<HTMLElement> {
@@ -72,7 +54,7 @@ export const MenuItem = forwardRef<HTMLDivElement & HTMLAnchorElement, MenuItemP
         ref={ref}
         role={option ? 'option' : 'menuitem'}
         href={disabled ? undefined : href}
-        tabIndex={option || disabled ? -1 : 0}
+        tabIndex={disabled ? -1 : 0}
         className={clsx(s.item, className)}
         data-intent={intent}
         data-highlighted={active || undefined}
@@ -82,7 +64,7 @@ export const MenuItem = forwardRef<HTMLDivElement & HTMLAnchorElement, MenuItemP
         aria-disabled={disabled || undefined}
         onClick={disabled ? undefined : onClick}
         onKeyDown={(event) => {
-          if (option || disabled || children || (event.key !== 'Enter' && event.key !== ' ')) return
+          if (disabled || children || (event.key !== 'Enter' && event.key !== ' ')) return
           event.preventDefault()
           event.currentTarget.click()
         }}
@@ -96,13 +78,7 @@ export const MenuItem = forwardRef<HTMLDivElement & HTMLAnchorElement, MenuItemP
         {children && <ChevronRight size={16} aria-hidden />}
       </Element>
     )
-    return children ? (
-      <Popover submenu placement="right-start" content={<Menu>{children}</Menu>}>
-        {item}
-      </Popover>
-    ) : (
-      item
-    )
+    return children ? <Submenu content={<Menu>{children}</Menu>}>{item}</Submenu> : item
   },
 )
 MenuItem.displayName = 'MenuItem'

@@ -10,8 +10,11 @@
     sans-serif;
   background: transparent;
   backdrop-filter: blur(16px);
-  overflow-y: auto;
   margin-top: 3.5rem;
+}
+.scroll {
+  flex: 1;
+  overflow-y: auto;
   padding: 0.5rem;
 }
 .menu {

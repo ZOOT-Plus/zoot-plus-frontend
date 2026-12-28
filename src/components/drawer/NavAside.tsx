@@ -38,6 +38,7 @@ export const NavAside = () => {
         portalClassName={s.portal}
         backdropClassName={s.backdrop}
         className={s.drawer}
+        scrollClassName={s.scroll}
       >
         <Menu className={s.menu}>
           {NAV_LINKS.map((link) => (

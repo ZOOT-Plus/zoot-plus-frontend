@@ -7,6 +7,7 @@ import { type CSSProperties, type ReactNode, type SyntheticEvent, useId, useRef 
 import { useTranslation } from 'i18n/i18n'
 import { Button } from './Button'
 import { Icon, type IconValue, type Intent } from './Icon'
+import { usePanelFocus } from './usePanelFocus'
 import s from './Dialog.module.css'
 
 export interface DialogProps {
@@ -32,6 +33,7 @@ export interface DialogProps {
 interface DrawerProps extends DialogProps {
   position?: 'left' | 'right' | 'top' | 'bottom'
   size?: number | string
+  scrollClassName?: string
 }
 
 function Header({ title, icon, isCloseButtonShown = true, position }: DrawerProps) {
@@ -63,28 +65,36 @@ function Overlay({
   isCloseButtonShown,
   position,
   size,
+  scrollClassName,
   style,
   className,
   children,
   ...props
 }: DrawerProps) {
   const host = useRef<HTMLDivElement>(null)
-  const popup = useRef<HTMLDivElement>(null)
+  const { panelProps, tabStop } = usePanelFocus()
   const dimension = position === 'top' || position === 'bottom' ? 'height' : 'width'
   const content = (
     <BaseDialog.Popup
       {...props}
-      ref={popup}
-      initialFocus={popup}
+      {...panelProps}
       aria-modal
       className={clsx(position ? s.drawer : s.dialog, className)}
       data-position={position}
       style={size === undefined ? style : { ...style, [dimension]: size }}
     >
+      {!scrollClassName && tabStop}
       {title !== undefined && title !== null && (
         <Header title={title} icon={icon} position={position} isCloseButtonShown={isCloseButtonShown} />
       )}
-      {children}
+      {scrollClassName ? (
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tab enters the scroll region after the popup
+        <div className={scrollClassName} tabIndex={0}>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </BaseDialog.Popup>
   )
 

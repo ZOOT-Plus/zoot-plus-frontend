@@ -1,16 +1,21 @@
 import { Popover as Floating } from '@base-ui/react/popover'
+import { PreviewCard } from '@base-ui/react/preview-card'
 import { Tooltip as Hint } from '@base-ui/react/tooltip'
 import clsx from 'clsx'
-import { createContext, useContext, useRef, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react'
 
+import { useTranslation } from '../../i18n/i18n'
 import { Button } from './Button'
+import { Tag } from './Display'
+import { Icon } from './Icon'
+import { usePanelFocus } from './usePanelFocus'
 import s from './Popover.module.css'
 
 type Placement = 'top' | 'bottom' | 'right' | 'right-start' | 'bottom-start' | 'bottom-end'
 
 function position(placement: Placement) {
   const [side, align = 'center'] = placement.split('-') as ['top' | 'bottom' | 'right', 'center' | 'start' | 'end']
-  return { side, align, collisionPadding: 6 }
+  return { side, align }
 }
 
 export interface TooltipProps {
@@ -23,19 +28,30 @@ export interface TooltipProps {
 }
 
 export function Tooltip({ children, content, placement = 'top', className, fill, disabled }: TooltipProps) {
+  const enabled = !disabled && !!content
+  const child = isValidElement<{ tabIndex?: number }>(children) && children.type !== Icon ? children : null
   return (
-    <Hint.Root>
+    <Hint.Root
+      onOpenChange={(_, details) => {
+        if (details.reason === 'escape-key') details.allowPropagation()
+      }}
+    >
       <Hint.Trigger
         render={<span />}
         className={clsx(s.target, fill && s.fill, className)}
         delay={100}
-        disabled={disabled || !content}
+        disabled={!enabled}
+        tabIndex={enabled && !child ? 0 : undefined}
       >
-        {children}
+        {enabled && child && child.type !== Tag && child.props.tabIndex === undefined
+          ? cloneElement(child, { tabIndex: 0 })
+          : children}
       </Hint.Trigger>
       <Hint.Portal>
-        <Hint.Positioner {...position(placement)} sideOffset={8} className={s.hintLayer}>
-          <Hint.Popup className={s.hint}>{content}</Hint.Popup>
+        <Hint.Positioner {...position(placement)} collisionPadding={6} sideOffset={8} className={s.hintLayer}>
+          <Hint.Popup role="tooltip" className={s.hint}>
+            {content}
+          </Hint.Popup>
         </Hint.Positioner>
       </Hint.Portal>
     </Hint.Root>
@@ -53,10 +69,40 @@ interface PopoverProps {
   onClose?: () => void
   onOpening?: () => void
   onClosed?: () => void
-  submenu?: boolean
 }
 
-const CloseMenu = createContext<(() => void) | undefined>(undefined)
+// Keep submenu choices directly after their trigger in the parent's native Tab order.
+export function Submenu({ children, content }: Pick<PopoverProps, 'children' | 'content'>) {
+  const host = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  return (
+    <PreviewCard.Root open={open} onOpenChange={setOpen}>
+      <div ref={host}>
+        <PreviewCard.Trigger
+          render={children}
+          delay={0}
+          closeDelay={0}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        />
+        <PreviewCard.Portal container={host}>
+          <PreviewCard.Positioner
+            className={s.layer}
+            {...position('right-start')}
+            positionMethod="fixed"
+            sideOffset={4}
+            alignOffset={-5}
+            collisionPadding={0}
+            collisionAvoidance={{ fallbackAxisSide: 'none' }}
+          >
+            <PreviewCard.Popup className={s.panel}>{content}</PreviewCard.Popup>
+          </PreviewCard.Positioner>
+        </PreviewCard.Portal>
+      </div>
+    </PreviewCard.Root>
+  )
+}
 
 export function Popover({
   content,
@@ -69,53 +115,56 @@ export function Popover({
   onClose,
   onOpening,
   onClosed,
-  submenu,
 }: PopoverProps) {
+  const { common } = useTranslation()
+  const { panelProps, tabStop } = usePanelFocus()
+  const anchor = useRef<HTMLSpanElement>(null)
   const actionsRef = useRef<Floating.Root.Actions>(null)
-  const closeParent = useContext(CloseMenu)
   if (disabled) return <span className={clsx(s.target, className)}>{children}</span>
-  const close = () => {
-    actionsRef.current?.close()
-    if (submenu) closeParent?.()
-  }
   return (
     <Floating.Root
       actionsRef={actionsRef}
+      modal="trap-focus"
       open={isOpen}
       onOpenChange={(open) => (open ? onOpening?.() : onClose?.())}
       onOpenChangeComplete={(open) => {
         if (!open) onClosed?.()
       }}
     >
-      <CloseMenu.Provider value={close}>
-        <span className={clsx(s.trigger, submenu && s.fill, className)}>
-          <Floating.Trigger
-            render={children}
-            openOnHover={submenu}
-            nativeButton={children.type === Button || children.type === 'button'}
-            disabled={children.props.disabled}
-          />
-        </span>
-        <Floating.Portal>
-          <Floating.Positioner className={s.layer} {...position(placement)} sideOffset={compact || submenu ? 4 : 10}>
-            <Floating.Popup
-              className={clsx(s.panel, compact && s.compact)}
-              data-popover=""
-              initialFocus={(type) => type === 'keyboard'}
-              onClick={(event) => {
-                const target = event.target as HTMLElement
-                if (
-                  target.closest('[data-dismiss-popover]') &&
-                  target.closest('[data-popover]') === event.currentTarget
-                )
-                  close()
-              }}
-            >
-              {content}
-            </Floating.Popup>
-          </Floating.Positioner>
-        </Floating.Portal>
-      </CloseMenu.Provider>
+      <span ref={anchor} className={clsx(s.trigger, className)}>
+        <Floating.Trigger
+          render={children}
+          nativeButton={children.type === Button || children.type === 'button'}
+          disabled={children.props.disabled}
+        />
+      </span>
+      <Floating.Portal>
+        <Floating.Positioner
+          className={s.layer}
+          {...position(placement)}
+          anchor={anchor}
+          // Compact and bottom-start panels sit flush; others keep the original arrow clearance.
+          sideOffset={compact || placement === 'bottom-start' ? 0 : 15}
+          collisionPadding={0}
+          collisionAvoidance={{ fallbackAxisSide: 'none' }}
+        >
+          <Floating.Popup
+            className={clsx(s.panel, compact && s.compact)}
+            data-popover=""
+            {...panelProps}
+            onClick={(event) => {
+              const target = event.target as HTMLElement
+              if (target.closest('[data-dismiss-popover]') && target.closest('[data-popover]') === event.currentTarget)
+                actionsRef.current?.close()
+            }}
+          >
+            {tabStop}
+            {content}
+            {/* Base UI only traps focus when a Close part is present. */}
+            <Floating.Close className={s.close} tabIndex={-1} aria-label={common.close} />
+          </Floating.Popup>
+        </Floating.Positioner>
+      </Floating.Portal>
     </Floating.Root>
   )
 }

@@ -13,6 +13,13 @@
   .layer {
     z-index: 20;
   }
+  .close {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+  }
   .hintLayer {
     z-index: 1200;
     pointer-events: none;
@@ -38,10 +45,6 @@
       opacity: 0;
       transform: scale(0.98);
     }
-  }
-  .panel {
-    max-height: var(--available-height);
-    overflow: auto;
   }
   .compact {
     padding: 0;

@@ -32,7 +32,14 @@ export function getCreateNewItem(): typeof createNew {
 type Option = ReactElement<
   Pick<
     MenuItemProps,
-    'roleStructure' | 'selected' | 'disabled' | 'shouldDismissPopover' | 'id' | 'aria-selected' | 'className'
+    | 'roleStructure'
+    | 'tabIndex'
+    | 'selected'
+    | 'disabled'
+    | 'shouldDismissPopover'
+    | 'id'
+    | 'aria-selected'
+    | 'className'
   >
 >
 interface RenderProps {
@@ -93,6 +100,7 @@ interface Tags<T> {
 function asOption(node: Option, selected = node.props.selected, id?: string) {
   return cloneElement(node, {
     roleStructure: 'listoption',
+    tabIndex: -1,
     'aria-selected': !!selected,
     selected,
     ...(id && { id }),

@@ -1,11 +1,15 @@
 @layer ui {
   .menu {
     min-width: 180px;
-    padding: 5px;
+    padding: 4px;
     border-radius: 6px;
     background: var(--ui-surface);
     color: var(--ui-text);
     font-size: 14px;
+
+    & > .separator {
+      margin: 4px;
+    }
 
     [data-popover] & > :not(:last-child) {
       margin-bottom: 4px;
