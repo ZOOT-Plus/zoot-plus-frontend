@@ -17,7 +17,7 @@ import { useTranslation } from '../../i18n/i18n'
 import { CopilotDocV1 } from '../../models/copilot.schema'
 import { CopilotType } from '../../models/operation'
 import { formatError } from '../../utils/error'
-import { parseOperationFile, patchOperation, validateOperation } from './utils'
+import { parseOperationFile, prepareOperationForUpload } from './utils'
 import s from './OperationUploader.module.css'
 
 interface FileEntry {
@@ -54,12 +54,7 @@ export const OperationUploader: ComponentType = withSuspensable(() => {
         const entry: FileEntry = { file }
 
         try {
-          let content = await parseOperationFile(file)
-          content = patchOperation(content, levels)
-
-          validateOperation(content)
-
-          entry.operation = content
+          entry.operation = prepareOperationForUpload(await parseOperationFile(file), levels)
         } catch (e) {
           entry.error = formatError(e)
           console.warn(e)

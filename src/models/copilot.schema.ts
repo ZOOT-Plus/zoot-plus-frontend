@@ -1,4 +1,4 @@
-import { OpDifficulty, compareVersions } from './operation'
+import { DEFAULT_MINIMUM_REQUIRED, OpDifficulty, compareVersions } from './operation'
 
 /**
  * 战斗流程协议 v1
@@ -260,12 +260,12 @@ export const PROTOCOL_FEATURE_MINIMUMS: ReadonlyArray<{
 export function minimumRequiredForActions(
   actions: ReadonlyArray<{ type?: CopilotDocV1.Type; keepKills?: boolean } | undefined>,
   current?: string,
-): string | undefined {
-  let required = current
+): string {
+  let required = current || DEFAULT_MINIMUM_REQUIRED
   for (const action of actions) {
     if (!action) continue
     for (const feature of PROTOCOL_FEATURE_MINIMUMS) {
-      if (feature.uses(action) && (required === undefined || compareVersions(feature.version, required) > 0)) {
+      if (feature.uses(action) && compareVersions(feature.version, required) > 0) {
         required = feature.version
       }
     }

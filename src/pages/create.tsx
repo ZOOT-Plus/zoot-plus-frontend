@@ -22,12 +22,12 @@ import { AutosaveOptions, AutosaveSheet, isChangedSinceLastSave, useAutosave } f
 import { validateOperation } from '../components/editor/validation'
 import { useTranslation } from '../i18n/i18n'
 import { toCopilotOperation } from '../models/converter'
-import { CopilotType, MinimumRequired, Operation } from '../models/operation'
+import { CopilotType, DEFAULT_MINIMUM_REQUIRED, Operation } from '../models/operation'
 import { NetworkError, formatError } from '../utils/error'
 import s from './create.module.css'
 
 const defaultOperation: CopilotDocV1.Operation = {
-  minimumRequired: MinimumRequired.V4_0_0,
+  minimumRequired: DEFAULT_MINIMUM_REQUIRED,
   stageName: '',
   // the following fields will immediately be set when passed into useForm, even if they are not set by default.
   // so we manually set them in order to check the dirtiness when determining whether the form should be autosaved.

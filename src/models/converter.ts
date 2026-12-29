@@ -4,6 +4,7 @@ import { CopilotInfo } from 'zoot-plus-client'
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 import { i18n } from '../i18n/i18n'
+import { DEFAULT_MINIMUM_REQUIRED } from './operation'
 import { findOperatorsByIdentity } from './operator'
 
 export function toCopilotOperation(apiOperation: CopilotInfo): CopilotDocV1.Operation {
@@ -21,7 +22,7 @@ export function toCopilotOperation(apiOperation: CopilotInfo): CopilotDocV1.Oper
     doc: {
       title: i18n.models.converter.invalid_operation_content,
     },
-    minimumRequired: 'v4.0.0',
+    minimumRequired: DEFAULT_MINIMUM_REQUIRED,
     actions: [],
     stageName: '',
   }

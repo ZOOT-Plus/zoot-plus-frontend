@@ -149,12 +149,7 @@ export function toMaaOperation(operation: EditorOperation): ParsedOperation {
     }
   }
 
-  // 含仅新版协议支持的动作/字段时按特性注册表抬升 minimum_required（见 PROTOCOL_FEATURE_MINIMUMS），
-  // 已声明更高版本时保持不降级
-  const minimumRequired = minimumRequiredForActions(converted.actions, converted.minimumRequired)
-  if (minimumRequired !== undefined) {
-    converted.minimumRequired = minimumRequired
-  }
+  converted.minimumRequired = minimumRequiredForActions(converted.actions, converted.minimumRequired)
 
   return snakeCaseKeysUnicode(converted)
 }

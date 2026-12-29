@@ -1,5 +1,4 @@
-import { produce } from 'immer'
-import { locales, Params } from 'zod/v4/core'
+import type { Params } from 'zod/v4/core'
 
 import { get, isNumber, isObject, isString } from 'lodash-es'
 import { Primitive } from 'type-fest'
@@ -7,8 +6,8 @@ import * as z from 'zod'
 
 import { i18n, I18NTranslations, Language, languageChangeEmitter } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
-import JSON_SCHEMA from '../../../models/copilot.schema.json'
-import { CopilotType, OpDifficulty } from '../../../models/operation'
+import { copilotLocales } from '../../../models/copilot.schema.validator'
+import { CopilotType, DEFAULT_MINIMUM_REQUIRED, OpDifficulty } from '../../../models/operation'
 import {
   findDuplicateOperator,
   getLocalizedOperatorName,
@@ -17,8 +16,6 @@ import {
 } from '../../../models/operator'
 
 export type ZodIssue = z.core.$ZodIssue
-
-const DEFAULT_MINIMUM_REQUIRED = 'v6.0.0'
 
 // xxForParsing: 用于最基础的语法检查，如果不通过则编辑器会进入不可用状态，用户只能使用 JSON 编辑器进行 JSON 编辑
 // xxForValidation: 用于更严格的语义检查，如果不通过则会显示警告，但编辑器仍然可用
@@ -554,11 +551,7 @@ export const operationForValidation = z
     { when: () => true },
   )
 
-const jsonSchema = produce(JSON_SCHEMA, (draft) => {
-  // make doc.details optional
-  draft.definitions.doc.required = draft.definitions.doc.required.filter((field) => field !== 'details')
-}) as z.core.JSONSchema.JSONSchema
-export const operationForSubmission = z.fromJSONSchema(jsonSchema).prefault({ doc: {} })
+export { operationForSubmission } from '../../../models/copilot.schema.validator'
 
 type Labeled<T> = T extends Primitive
   ? string
@@ -612,7 +605,7 @@ function localizeValues(localize: (value: unknown) => string | undefined): Param
   return {
     error: (issue) => {
       ;(issue as LocalizableIssue).localize = () => {
-        const localized = currentLocale.localeError({
+        const localized = copilotLocales[i18n.currentLanguage].localeError({
           ...issue,
           input: issue.input && (localize(issue.input) ?? issue.input),
           values: issue.values?.map((v: unknown) => localize(v) ?? v),
@@ -641,30 +634,10 @@ z.config({
   },
 })
 
-// the en locale is already automatically loaded by zod
-let currentLocale = locales.en()
-
-async function loadLocale(lang: Language) {
-  try {
-    if (lang === 'cn') {
-      const locale = await import('zod/v4/locales/zh-CN.js')
-
-      // check language again to avoid race condition
-      if (lang !== i18n.currentLanguage) return
-
-      currentLocale = locale.default()
-    } else {
-      currentLocale = locales.en()
-    }
-    z.config(currentLocale)
-    languageChangeEmitter.emit('localeLoadedForZod')
-  } catch (e) {
-    console.error('Failed to load zod locale', lang, e)
-  }
+function setLocale(lang: Language) {
+  z.config(copilotLocales[lang])
+  languageChangeEmitter.emit('localeLoadedForZod')
 }
 
-languageChangeEmitter.on('languageChange', (lang) => {
-  void loadLocale(lang)
-})
-
-void loadLocale(i18n.currentLanguage)
+languageChangeEmitter.on('languageChange', setLocale)
+setLocale(i18n.currentLanguage)

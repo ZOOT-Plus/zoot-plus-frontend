@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
-import { operationForParsing, operationForValidation } from '../schema'
+import { validateCopilotSchema } from '../../../../models/copilot.schema.validator'
+import { operationForParsing, operationForSubmission, operationForValidation } from '../schema'
+
+describe('submission protocol', () => {
+  it('allows missing details in both editors but requires them in the final upload', () => {
+    const input = { stage_name: '1-7', doc: { title: 'Example' } }
+    expect(operationForSubmission.parse(input).minimum_required).toBe('v6.0.0')
+    expect(validateCopilotSchema(input, 'editor').errors).toBeUndefined()
+    expect(validateCopilotSchema(input, 'upload').errors).toEqual([expect.stringContaining('data/doc/details')])
+    expect(input).not.toHaveProperty('minimum_required')
+  })
+})
 
 describe('operationForParsing', () => {
   it('applies defaults and accepts partially entered coordinates', () => {
