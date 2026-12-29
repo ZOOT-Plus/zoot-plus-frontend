@@ -1,7 +1,7 @@
 import { type PrimitiveAtom, atom, getDefaultStore, useAtomValue } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { get, isObject, isString } from 'lodash-es'
-import mitt from 'mitt'
+import { createNanoEvents } from 'nanoevents'
 import { Fragment, ReactElement, ReactNode, createElement } from 'react'
 
 import { preserveLineBreaks } from '../utils/react'
@@ -302,7 +302,7 @@ export function useTranslation() {
   return useAtomValue(translationsAtom)
 }
 
-export const languageChangeEmitter = mitt<{
-  languageChange: Language
-  localeLoadedForZod: void
+export const languageChangeEmitter = createNanoEvents<{
+  languageChange: (language: Language) => void
+  localeLoadedForZod: () => void
 }>()
