@@ -29,20 +29,17 @@ export const ShortCodeImporter: FC<{
     handleSubmit,
     control,
     setError,
-    formState: { errors, isDirty, isValid },
-  } = useForm<ShortCodeForm>()
+    formState: { errors },
+  } = useForm<ShortCodeForm>({ defaultValues: { code: '' } })
 
   const {
     field: { value, onChange },
-  } = useController({
-    control,
-    name: 'code',
-    rules: {
-      required: t.components.editor.source.ShortCodeImporter.enter_shortcode,
-    },
-  })
+  } = useController({ control, name: 'code' })
+  const code = value.trim()
 
-  const onSubmit = handleSubmit(async ({ code }) => {
+  const onSubmit = handleSubmit(async () => {
+    if (!code) return
+
     try {
       setPending(true)
 
@@ -103,19 +100,12 @@ export const ShortCodeImporter: FC<{
             <InputGroup
               large
               placeholder={useNewShortCodeProtocol() ? 'prts://...' : 'maa://...'}
-              value={value || ''}
+              value={value}
               onChange={onChange}
             />
           </FormField2>
 
-          <Button
-            disabled={!isValid && !isDirty}
-            intent="primary"
-            loading={pending}
-            type="submit"
-            icon={FileInputIcon}
-            large
-          >
+          <Button disabled={!code} intent="primary" loading={pending} type="submit" icon={FileInputIcon} large>
             {t.components.editor.source.ShortCodeImporter.import_button}
           </Button>
         </form>

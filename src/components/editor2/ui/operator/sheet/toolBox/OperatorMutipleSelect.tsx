@@ -1,5 +1,5 @@
 import { Button } from 'components/ui/Button'
-import { Circle, SquareDashed } from 'lucide-react'
+import { Circle, CircleDot } from 'lucide-react'
 import { FC } from 'react'
 
 import { useTranslation } from '../../../../../../i18n/i18n'
@@ -35,7 +35,7 @@ export const OperatorMutipleSelect: FC<OperatorMutipleSelectProp> = ({
       )}
       <Button
         minimal
-        icon={SquareDashed}
+        icon={CircleDot}
         title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorMutipleSelect.select_all_operators({
           count,
         })}

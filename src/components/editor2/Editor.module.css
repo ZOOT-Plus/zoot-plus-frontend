@@ -10,6 +10,7 @@
 }
 
 .workspace {
+  isolation: isolate;
   flex-grow: 1;
   min-height: 0;
 }

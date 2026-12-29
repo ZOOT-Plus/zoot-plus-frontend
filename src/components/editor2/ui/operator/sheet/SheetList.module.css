@@ -13,10 +13,23 @@
   overflow: hidden;
 }
 .scroll {
+  --list-inset: 1rem;
+  display: flex;
+  flex-direction: column;
   flex-grow: 1;
   min-width: 0;
   overflow: auto;
-  padding: 1rem 0.25rem;
+  padding: var(--list-inset) 0.25rem;
+
+  /* 短列表保留上内边距；溢出时只收起这段留白，让原来的首行位置对应 scrollTop = 0。 */
+  &::before {
+    content: '';
+    height: var(--list-inset);
+    margin-top: calc(-1 * var(--list-inset));
+  }
+  & > * {
+    flex-shrink: 0;
+  }
 }
 .grid {
   display: grid;
@@ -41,7 +54,7 @@
 }
 .filters {
   position: sticky;
-  top: -1rem;
+  top: calc(-1 * var(--list-inset));
   z-index: 20;
   margin-bottom: 0.5rem;
   min-height: 2rem;

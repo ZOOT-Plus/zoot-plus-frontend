@@ -1,5 +1,5 @@
 import { NonIdealState, Spinner } from 'components/ui/Display'
-import { ScanLine } from 'lucide-react'
+import { MapPinned } from 'lucide-react'
 import clsx from 'clsx'
 import { produce } from 'immer'
 import { Getter, atom, useAtom, useAtomValue } from 'jotai'
@@ -156,7 +156,7 @@ export const LevelMap: FC<LevelMapProps> = memo(({ className }) => {
       {(mapStatus === 'idle' || mapStatus === 'loading') && (
         <NonIdealState
           className={s.status}
-          icon={mapStatus === 'loading' ? <Spinner className={s.spinner} /> : ScanLine}
+          icon={mapStatus === 'loading' ? <Spinner className={s.spinner} /> : MapPinned}
           description={mapStatus === 'idle' ? t.components.editor2.LevelMap.select_level : undefined}
         />
       )}

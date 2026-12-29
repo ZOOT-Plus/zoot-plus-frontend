@@ -37,15 +37,9 @@ interface SheetListProps {
 export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, removeOperators }) => {
   const operatorScrollRef = useRef<HTMLDivElement>(null)
 
-  const toTop = useCallback(
-    () =>
-      operatorScrollRef?.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-        inline: 'nearest',
-      }),
-    [operatorScrollRef],
-  )
+  const toTop = useCallback(() => {
+    operatorScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
   const {
     operatorFiltered: { data: operatorFilteredData },
@@ -73,8 +67,7 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
   return (
     <div className={s.sheet}>
       <div className={s.body}>
-        <div className={s.scroll}>
-          <div ref={operatorScrollRef} />
+        <div className={s.scroll} ref={operatorScrollRef}>
           <OperatorFilterSummary />
           {operatorFilteredData.length ? (
             <>
@@ -120,7 +113,7 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
             }
             onDeselectAll={fromFavorites ? undefined : () => removeOperators(selectedIds)}
           />
-          <OperatorBackToTop {...{ toTop }} />
+          <OperatorBackToTop toTop={toTop} scrollRef={operatorScrollRef} />
         </div>
       </div>
       <ProfClassification />

@@ -8,7 +8,7 @@ import {
   CircleX,
   Clock,
   Eye,
-  Folders,
+  FolderClock,
   History as HistoryIcon,
   ListFilter,
   Redo2,
@@ -188,7 +188,7 @@ const AutoSaveButton = (buttonProps: ButtonProps) => {
       onOpening={() => setIsOpen(true)}
       onClosed={() => setIsOpen(false)}
     >
-      <Button {...buttonProps} icon={Folders} title={t.components.editor2.EditorToolbar.auto_save} />
+      <Button {...buttonProps} icon={FolderClock} title={t.components.editor2.EditorToolbar.auto_save} />
     </Popover>
   )
 }
