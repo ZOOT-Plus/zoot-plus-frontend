@@ -65,7 +65,7 @@ export interface CalloutProps extends Omit<HTMLAttributes<HTMLDivElement>, 'titl
   compact?: boolean
 }
 
-const statusIcons = { danger: CircleX, warning: TriangleAlert, primary: Info, success: CircleCheck, none: null }
+export const statusIcons = { danger: CircleX, warning: TriangleAlert, primary: Info, success: CircleCheck, none: null }
 
 export function Callout({
   className,

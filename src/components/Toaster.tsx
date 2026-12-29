@@ -1,9 +1,10 @@
 import { Toast } from '@base-ui/react/toast'
-import { X } from 'lucide-react'
+import { Info, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useTranslation } from '../i18n/i18n'
-import type { Intent } from './ui/Icon'
+import { statusIcons } from './ui/Display'
+import { Icon, type Intent } from './ui/Icon'
 import s from './Toaster.module.css'
 
 export interface ToastProps {
@@ -33,9 +34,10 @@ function Notifications() {
       <Toast.Viewport className={s.viewport}>
         {toasts.map((toast) => (
           <Toast.Root key={toast.id} toast={toast} className={s.toast} data-intent={toast.type}>
+            <Icon className={s.status} icon={statusIcons[toast.type as Intent] ?? Info} size={18} />
             <Toast.Description className={s.message} />
-            {toast.actionProps && <Toast.Action onClick={() => manager.close(toast.id)} />}
-            <Toast.Close aria-label={common.close}>
+            {toast.actionProps && <Toast.Action className={s.action} onClick={() => manager.close(toast.id)} />}
+            <Toast.Close className={s.close} aria-label={common.close}>
               <X size={16} aria-hidden />
             </Toast.Close>
           </Toast.Root>
