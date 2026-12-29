@@ -22,7 +22,8 @@
     }
 
     &[data-drawer] {
-      overflow: hidden;
+      /* 只裁剪滑入区域，避免内容的 scrollIntoView 连带滚动外层、抵消入场位移。 */
+      overflow: clip;
     }
   }
 
