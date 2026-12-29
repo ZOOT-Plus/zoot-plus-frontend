@@ -257,7 +257,7 @@ function FixedSelect<T>({
       <Fixed.Portal>
         <Fixed.Positioner
           className={styles.positioner}
-          data-compact={popoverProps?.matchTargetWidth === false || undefined}
+          data-content-width={!popoverProps?.matchTargetWidth || undefined}
           side={above ? 'top' : 'bottom'}
           align={above ? 'center' : 'start'}
           alignItemWithTrigger={false}

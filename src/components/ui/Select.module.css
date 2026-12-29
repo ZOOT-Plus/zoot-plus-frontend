@@ -10,8 +10,11 @@
     min-width: min-content;
     max-width: var(--available-width);
 
-    &[data-compact] {
+    /* 固定选项按内容展开，沿用原菜单 408px 的外宽上限；更宽的按钮仍作为下限。 */
+    &[data-content-width] {
       width: max-content;
+      min-width: min(var(--anchor-width), var(--available-width));
+      max-width: min(408px, var(--available-width));
     }
   }
 
