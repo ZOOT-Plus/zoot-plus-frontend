@@ -1,6 +1,6 @@
 import { isString } from 'lodash-es'
 import { Link, LinkProps, useHref, useLinkClickHandler, useSearchParams } from 'react-router-dom'
-import { SetOptional } from 'type-fest'
+import type { SetOptional } from 'type-fest'
 
 interface ReLinkProps extends SetOptional<LinkProps, 'to'> {
   search?: Record<string, string | number | boolean | undefined>

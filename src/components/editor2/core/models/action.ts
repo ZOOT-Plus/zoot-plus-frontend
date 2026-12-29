@@ -4,7 +4,7 @@ import { useAtomCallback } from 'jotai/utils'
 import { useCallback } from 'react'
 
 import { defaults, uniqueId } from 'lodash-es'
-import { SetRequired } from 'type-fest'
+import type { SetRequired } from 'type-fest'
 import { i18n } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import { EditorAction, editorAtoms, useEdit } from '../editor-state'

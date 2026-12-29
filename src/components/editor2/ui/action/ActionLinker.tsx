@@ -9,7 +9,7 @@ import { atom, PrimitiveAtom, useAtomValue, useStore } from 'jotai'
 import { useImmerAtom } from 'jotai-immer'
 import { compact } from 'lodash-es'
 import { FC, useEffect, useMemo, useState } from 'react'
-import { ValueOf } from 'type-fest'
+import type { ValueOf } from 'type-fest'
 
 import { i18n, useTranslation } from '../../../../i18n/i18n'
 import { ACTION_CONDITIONS, ActionConditionType } from '../../../../models/types'

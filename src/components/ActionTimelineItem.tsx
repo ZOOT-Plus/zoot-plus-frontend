@@ -7,7 +7,7 @@ import { CSSProperties, FC } from 'react'
 import { CopilotDocV1 } from 'models/copilot.schema'
 import { findActionType } from 'models/types'
 
-import { SetRequired } from 'type-fest'
+import type { SetRequired } from 'type-fest'
 import { languageAtom, useTranslation } from '../i18n/i18n'
 import { findOperatorDirection, getLocalizedOperatorName, getSkillUsageTitle } from '../models/operator'
 import { formatDuration } from '../utils/times'

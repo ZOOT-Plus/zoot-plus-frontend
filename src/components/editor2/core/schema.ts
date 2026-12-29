@@ -1,7 +1,7 @@
 import type { Params } from 'zod/v4/core'
 
 import { get, isNumber, isObject, isString } from 'lodash-es'
-import { Primitive } from 'type-fest'
+import type { Primitive } from 'type-fest'
 import * as z from 'zod'
 
 import { i18n, I18NTranslations, Language, languageChangeEmitter } from '../../../i18n/i18n'

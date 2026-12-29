@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useImmerAtom } from 'jotai-immer'
 import { memo } from 'react'
-import { Paths } from 'type-fest'
+import type { OmitIndexSignature, Paths } from 'type-fest'
 
 import { i18n, useTranslation } from '../../../../i18n/i18n'
 import { isCustomLevel } from '../../../../models/level'
@@ -205,7 +205,11 @@ export const InfoEditor = memo(({ className }: InfoEditorProps) => {
 })
 InfoEditor.displayName = 'InfoEditor'
 
-const FieldError = ({ path }: { path: Paths<ValidatedOperation> }) => {
+interface InfoFields extends Pick<ValidatedOperation, 'stage_name' | 'difficulty'> {
+  doc: OmitIndexSignature<ValidatedOperation['doc']>
+}
+
+const FieldError = ({ path }: { path: Paths<InfoFields> }) => {
   const t = useTranslation()
   const globalErrors = useAtomValue(editorAtoms.visibleGlobalErrors)
   const globalWarnings = useAtomValue(editorAtoms.visibleGlobalWarnings)

@@ -1,3 +1,5 @@
+import type { SnakeCasedPropertiesDeep } from 'type-fest'
+
 import { DEFAULT_MINIMUM_REQUIRED, OpDifficulty, compareVersions } from './operation'
 
 /**
@@ -21,7 +23,7 @@ export namespace CopilotDocV1 {
     difficulty?: OpDifficulty
   }
 
-  export type OperationSnakeCased = import('type-fest').SnakeCasedPropertiesDeep<Operation>
+  export type OperationSnakeCased = SnakeCasedPropertiesDeep<Operation>
 
   interface ActionBase {
     /** Required in editor; should be stripped when exporting. */

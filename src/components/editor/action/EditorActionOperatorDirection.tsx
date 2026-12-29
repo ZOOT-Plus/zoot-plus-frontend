@@ -3,7 +3,7 @@ import { MenuItem } from 'components/ui/Menu'
 import { Select } from 'components/ui/Select'
 import { ChevronsUpDown } from 'lucide-react'
 import { useController } from 'react-hook-form'
-import { SetOptional } from 'type-fest'
+import type { SetOptional } from 'type-fest'
 
 import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 import type { CopilotDocV1 } from 'models/copilot.schema'

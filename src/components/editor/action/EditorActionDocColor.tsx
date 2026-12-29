@@ -4,7 +4,7 @@ import { MenuItem } from 'components/ui/Menu'
 import { Select } from 'components/ui/Select'
 import { ChevronsUpDown, Circle } from 'lucide-react'
 import { useController } from 'react-hook-form'
-import { SetOptional } from 'type-fest'
+import type { SetOptional } from 'type-fest'
 
 import { FormField2 } from 'components/FormField'
 import { EditorFieldProps } from 'components/editor/EditorFieldProps'

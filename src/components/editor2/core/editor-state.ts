@@ -2,7 +2,7 @@ import { PrimitiveAtom, SetStateAction, atom, getDefaultStore, useAtom } from 'j
 import { atomWithStorage, splitAtom } from 'jotai/utils'
 import { noop } from 'lodash-es'
 import { useMemo } from 'react'
-import { DistributedOmit, Simplify } from 'type-fest'
+import type { DistributedOmit, Simplify } from 'type-fest'
 
 import { CamelCaseKeys } from 'camelcase-keys'
 import { CopilotDocV1 } from '../../../models/copilot.schema'

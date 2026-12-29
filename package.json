@@ -51,7 +51,6 @@
     "semver": "^7.8.6",
     "snakecase-keys": "^9.1.0",
     "swr": "^2.5.1",
-    "type-fest": "^6.0.3",
     "zod": "^4.6.7",
     "zoot-plus-client": "github:ZOOT-Plus/zoot-plus-client-ts#2.1.0"
   },
@@ -73,6 +72,7 @@
     "simplebig": "^0.0.3",
     "tsrs": "7.1.0",
     "tsx": "^4.23.16",
+    "type-fest": "^6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },

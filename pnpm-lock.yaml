@@ -269,9 +269,6 @@ importers:
       swr:
         specifier: ^2.5.1
         version: 2.5.1(react@18.3.1)
-      type-fest:
-        specifier: ^6.0.3
-        version: 6.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -330,6 +327,9 @@ importers:
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
+      type-fest:
+        specifier: ^6.0.3
+        version: 6.0.3
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.16)

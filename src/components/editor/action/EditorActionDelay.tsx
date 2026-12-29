@@ -1,5 +1,5 @@
 import { useFormState } from 'react-hook-form'
-import { SetOptional } from 'type-fest'
+import type { SetOptional } from 'type-fest'
 
 import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 import { EditorIntegerInput } from 'components/editor/EditorIntegerInput'
