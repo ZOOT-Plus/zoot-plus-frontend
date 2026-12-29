@@ -20,7 +20,6 @@
     "noImplicitReturns": true,
     "noImplicitThis": true,
     "noImplicitAny": false,
-    "importHelpers": true,
     "strictNullChecks": true,
     "noUnusedLocals": true,
     "skipLibCheck": true,

@@ -269,9 +269,6 @@ importers:
       swr:
         specifier: ^2.5.1
         version: 2.5.1(react@18.3.1)
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
       type-fest:
         specifier: ^6.0.3
         version: 6.0.3
