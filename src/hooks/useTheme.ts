@@ -1,10 +1,10 @@
 import { atomWithStorage } from 'jotai/utils'
 import { useAtom } from 'jotai'
-import { Contrast, Moon, Zap } from 'lucide-react'
+import { Contrast, Moon, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 
 export const THEME_CONFIG = [
-  { id: 'light', i18nKey: 'light', icon: Zap },
+  { id: 'light', i18nKey: 'light', icon: Sun },
   { id: 'dark', i18nKey: 'dark', icon: Moon },
   { id: 'high-contrast', i18nKey: 'highContrast', icon: Contrast },
 ] as const
