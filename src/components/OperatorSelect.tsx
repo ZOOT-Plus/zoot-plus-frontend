@@ -1,4 +1,4 @@
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { useAtomValue } from 'jotai'
 import { compact } from 'lodash-es'
 import { useMemo } from 'react'
@@ -22,7 +22,7 @@ type OperatorInfo = (typeof OPERATORS)[number]
 export function OperatorSelect({ className, operators, onChange }: OperatorSelectProps) {
   const t = useTranslation()
   const language = useAtomValue(languageAtom)
-  const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery()
+  const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery()
 
   const fuse = useMemo(
     () =>
@@ -68,7 +68,7 @@ export function OperatorSelect({ className, operators, onChange }: OperatorSelec
         />
       )}
       selectedItems={selectedItems}
-      inputProps={{ 'aria-label': t.components.OperatorFilter.select_operators }}
+      inputProps={{ 'aria-label': t.components.OperatorFilter.select_operators, onKeyDown: onSearchKeyDown }}
       noResults={
         trimmedDebouncedQuery && (
           <MenuItem roleStructure="listoption" disabled text={t.components.OperatorSelect.no_matching_operators} />

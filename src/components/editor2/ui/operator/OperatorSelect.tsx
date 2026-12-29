@@ -1,7 +1,7 @@
 import { Icon } from 'components/ui/Icon'
 import { MenuDivider, MenuItem } from 'components/ui/Menu'
 import { Highlighter, Users } from 'lucide-react'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { Atom, PrimitiveAtom, atom, useAtomValue } from 'jotai'
 import { selectAtom } from 'jotai/utils'
 import { isEqual } from 'lodash-es'

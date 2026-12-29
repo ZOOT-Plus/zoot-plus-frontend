@@ -1,6 +1,6 @@
 import { Button } from 'components/ui/Button'
 import { Plus } from 'lucide-react'
-import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
 import { useAtomValue, useSetAtom } from 'jotai'
@@ -10,7 +10,7 @@ import { FC, useRef } from 'react'
 import { useTranslation } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import { findActionType } from '../../../../models/types'
-import { Sortable } from '../../../dnd'
+import { Sortable, useEditorDragSensors } from '../../../dnd'
 import { editorAtoms } from '../../core/editor-state'
 import { useActionDragEnd, useAddAction } from '../../core/models/action'
 import { AtomRenderer } from '../AtomRenderer'
@@ -33,14 +33,7 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
   const actionAtoms = useAtomValue(editorAtoms.actionAtoms)
   const actionIds = useAtomValue(actionIdsAtom)
   const t = useTranslation()
-  const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 5 },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 5 },
-    }),
-  )
+  const sensors = useEditorDragSensors()
   const { toggleSelectorPanel } = useAtomValue(editorAtoms.config)
   const setSelectorMode = useSetAtom(editorAtoms.selectorPanelMode)
 
@@ -95,13 +88,14 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
                 atom={actionAtom}
                 render={(action) => (
                   <Sortable id={action.id} key={action.id}>
-                    {(attrs) => (
+                    {({ attributes, listeners }) => (
                       <ActionItem
                         actionAtom={actionAtom}
+                        attributes={attributes}
+                        listeners={listeners}
                         onNextDeploy={
                           index === actionAtoms.length - 1 ? () => deployButton.current?.click() : undefined
                         }
-                        {...attrs}
                       />
                     )}
                   </Sortable>

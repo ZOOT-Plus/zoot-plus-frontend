@@ -1,4 +1,4 @@
-import { UniqueIdentifier, useDroppable } from '@dnd-kit/core'
+import { MouseSensor, TouchSensor, UniqueIdentifier, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { AnimateLayoutChanges, defaultAnimateLayoutChanges, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
@@ -7,6 +7,15 @@ import { isEqual } from 'lodash-es'
 import { FC, ReactNode, useRef } from 'react'
 
 import s from './dnd.module.css'
+
+// dnd-kit keys activator listeners by options identity. A new options object
+// would invalidate every memoized card after a reorder.
+const mouseOptions = { activationConstraint: { distance: 5 } }
+const touchOptions = { activationConstraint: { delay: 250, tolerance: 5 } }
+
+export function useEditorDragSensors() {
+  return useSensors(useSensor(MouseSensor, mouseOptions), useSensor(TouchSensor, touchOptions))
+}
 
 export type SortableItemProps = ReturnType<typeof useSortable>
 
@@ -47,7 +56,7 @@ export const Sortable: FC<SortableProps> = ({ id, data, noSortAnimation, classNa
 
   if (typeof children === 'function') {
     return (
-      <li ref={setNodeRef} style={style} className={className}>
+      <li ref={setNodeRef} style={style} className={className} data-sorting={isSorting || undefined}>
         {children(sortable)}
       </li>
     )

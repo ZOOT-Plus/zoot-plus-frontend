@@ -5,7 +5,7 @@ import { Menu, MenuItem } from 'components/ui/Menu'
 import { Popover } from 'components/ui/Popover'
 import { Ban, Square, Star, Trash2, UsersRound } from 'lucide-react'
 import clsx from 'clsx'
-import { useAtomValue } from 'jotai'
+import { PrimitiveAtom, useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { clamp, uniq } from 'lodash-es'
 import { FC, memo } from 'react'
 
@@ -29,7 +29,7 @@ import {
 import { MasteryIcon } from '../../../MasteryIcon'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
-import { SortableItemProps } from '../../../dnd'
+import { Sortable, SortableItemProps } from '../../../dnd'
 import { DetailedSelect } from '../../../editor/DetailedSelect'
 import { NumericInput2 } from '../../../editor/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
@@ -38,7 +38,46 @@ import { recallSkillLevel, switchSkillLevel, warnDuplicateOperator } from '../..
 import { SkillTimesInput } from './SkillTimesInput'
 import s from './OperatorItem.module.css'
 
-interface OperatorItemProps extends Partial<SortableItemProps> {
+// Subscribe to one member, not its siblings. dnd-kit updates the wrapper's
+// transform on every drag step; only drag state and handle props affect the card.
+export const SortableOperator = memo(function SortableOperator({
+  operatorAtom,
+  collection,
+  containerId,
+}: {
+  operatorAtom: PrimitiveAtom<EditorOperator>
+  collection: typeof editorAtoms.operatorAtoms
+  containerId: string
+}) {
+  const [operator, onChange] = useAtom(operatorAtom)
+  const dispatch = useSetAtom(collection)
+  const edit = useEdit()
+  const remove = () =>
+    edit(() => {
+      dispatch({ type: 'remove', atom: operatorAtom })
+      return { action: 'remove-operator', desc: i18n.actions.editor2.delete_operator }
+    })
+
+  return (
+    <Sortable id={operator.id} data={{ type: 'operator', container: containerId }}>
+      {({ attributes, listeners, isDragging, isSorting }) => (
+        <OperatorItem
+          operator={operator}
+          onChange={onChange}
+          onRemove={remove}
+          attributes={attributes}
+          listeners={listeners}
+          isDragging={isDragging}
+          isSorting={isSorting}
+        />
+      )}
+    </Sortable>
+  )
+})
+
+interface OperatorItemProps extends Partial<
+  Pick<SortableItemProps, 'attributes' | 'listeners' | 'isDragging' | 'isSorting'>
+> {
   operator: EditorOperator
   onOverlay?: boolean
   onChange?: (operator: EditorOperator) => void

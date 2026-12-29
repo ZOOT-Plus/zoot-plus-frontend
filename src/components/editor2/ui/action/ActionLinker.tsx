@@ -5,10 +5,10 @@ import { Popover, Tooltip } from 'components/ui/Popover'
 import { Info, Plus, X } from 'lucide-react'
 import clsx from 'clsx'
 import { Draft } from 'immer'
-import { PrimitiveAtom, useAtomValue, useStore } from 'jotai'
+import { atom, PrimitiveAtom, useAtomValue, useStore } from 'jotai'
 import { useImmerAtom } from 'jotai-immer'
 import { compact } from 'lodash-es'
-import { FC, useEffect, useState } from 'react'
+import { FC, useEffect, useMemo, useState } from 'react'
 import { ValueOf } from 'type-fest'
 
 import { i18n, useTranslation } from '../../../../i18n/i18n'
@@ -21,21 +21,20 @@ import s from './ActionEditor.module.css'
 
 interface ActionLinkerProps {
   actionAtom: PrimitiveAtom<EditorAction>
-  isDragging?: boolean
-  isSorting?: boolean
 }
 
-export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, isSorting }) => {
+export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom }) => {
   const t = useTranslation()
   const edit = useEdit()
   const { showLinkerButtons } = useAtomValue(editorAtoms.config)
-  const actionAtoms = useAtomValue(editorAtoms.actionAtoms)
+  const isFirst = useAtomValue(
+    useMemo(() => atom((get) => get(editorAtoms.actionAtoms)[0] === actionAtom), [actionAtom]),
+  )
   const [action, setAction] = useImmerAtom(actionAtom)
-  const index = actionAtoms.indexOf(actionAtom)
   const addButton = clsx(s.add, !showLinkerButtons && s.revealOnHover)
   return (
     <div className={s.linker}>
-      <div className={clsx(s.insert, (isDragging || isSorting) && s.dragging)}>
+      <div className={s.insert}>
         <CreateActionMenu actionAtom={actionAtom}>
           <Button small minimal icon={<Icon icon={Plus} />} className={addButton}>
             {t.components.editor2.ActionLinker.action}
@@ -55,7 +54,7 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
                 .filter(([conditionType]) => {
                   switch (conditionType) {
                     case 'intermediatePreDelay':
-                      return index !== 0 && action.intermediatePreDelay === undefined
+                      return !isFirst && action.intermediatePreDelay === undefined
                     case 'intermediatePostDelay':
                       return action.intermediatePostDelay === undefined
                     case 'costs':
@@ -79,7 +78,7 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
                       </Tooltip>
                     }
                     onClick={() => {
-                      if (index === 0 && conditionType === 'intermediatePreDelay') {
+                      if (isFirst && conditionType === 'intermediatePreDelay') {
                         // 第一个动作无法添加前置延迟
                         return
                       }
@@ -128,41 +127,40 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
         </Popover>
       </div>
 
-      <ConditionChain actionAtom={actionAtom} index={index} />
+      <ConditionChain actionAtom={actionAtom} isFirst={isFirst} />
     </div>
   )
 }
 
 const ConditionChain: FC<{
   actionAtom: PrimitiveAtom<EditorAction>
-  index: number
-}> = ({ actionAtom, index }) => {
+  isFirst: boolean
+}> = ({ actionAtom, isFirst }) => {
   const t = useTranslation()
   const [action, setAction] = useImmerAtom(actionAtom)
   const conditionNodes = compact([
-    index !== 0 && action.intermediatePreDelay !== undefined && (
+    !isFirst && action.intermediatePreDelay !== undefined && (
       <ConditionNode
         key="intermediatePreDelay"
         conditionKey="intermediatePreDelay"
         title={t.components.editor2.ActionLinker.condition_delay}
         unit="ms"
         inputProps={{ wheelStepSize: 100 }}
-        index={index}
         action={action}
         setAction={setAction}
       />
     ),
     action.costs !== undefined && (
-      <ConditionNode key="costs" conditionKey="costs" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="costs" conditionKey="costs" action={action} setAction={setAction} />
     ),
     action.costChanges !== undefined && (
-      <ConditionNode key="costChanges" conditionKey="costChanges" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="costChanges" conditionKey="costChanges" action={action} setAction={setAction} />
     ),
     action.kills !== undefined && (
-      <ConditionNode key="kills" conditionKey="kills" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="kills" conditionKey="kills" action={action} setAction={setAction} />
     ),
     action.cooling !== undefined && (
-      <ConditionNode key="cooling" conditionKey="cooling" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="cooling" conditionKey="cooling" action={action} setAction={setAction} />
     ),
     action.intermediatePostDelay !== undefined && (
       <ConditionNode
@@ -171,7 +169,6 @@ const ConditionChain: FC<{
         title={t.components.editor2.ActionLinker.condition_delay}
         unit="ms"
         inputProps={{ wheelStepSize: 100 }}
-        index={index}
         action={action}
         setAction={setAction}
       />
@@ -185,7 +182,7 @@ const ConditionChain: FC<{
   return (
     <div className={s.chain}>
       <svg className={s.connector} viewBox="0 0 40 50" fill="none" stroke="currentColor" strokeWidth="2">
-        {index === 0 ? (
+        {isFirst ? (
           <>
             <circle cx="6" cy="25" r="4" fill="currentColor" />
             <path d="M6 25h50" strokeLinejoin="round" />
@@ -219,12 +216,11 @@ interface ConditionNodeProps {
   title?: string
   unit?: string
   inputProps?: NumericInput2Props
-  index: number
   action: EditorAction
   setAction: (fn: (v: Draft<EditorAction>) => void) => void
 }
 
-const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index, conditionKey, action, setAction }) => {
+const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, conditionKey, action, setAction }) => {
   const t = useTranslation()
   const edit = useEdit()
   // 清空是编辑中间态：字段保持为空，但动作里仍保留旧值，条件节点按 !== undefined 渲染所以不会消失

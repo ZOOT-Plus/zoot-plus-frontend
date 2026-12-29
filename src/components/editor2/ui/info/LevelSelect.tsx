@@ -4,7 +4,7 @@ import { Tooltip } from 'components/ui/Popover'
 import { getCreateNewItem } from 'components/ui/Select'
 import { ExternalLink, Highlighter } from 'lucide-react'
 import clsx from 'clsx'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { FC, Ref, useEffect, useMemo, useState } from 'react'
 
 import { useLevels } from '../../../../apis/level'
@@ -61,7 +61,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({
     [levels],
   )
 
-  const { query, debouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery({
+  const { query, debouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery({
     onDebouncedQueryChange: (value) => {
       if (value !== debouncedQuery) {
         // 清空 activeItem，之后会自动设置为第一项
@@ -190,6 +190,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({
           />
         )}
         inputProps={{
+          onKeyDown: onSearchKeyDown,
           large: true,
           placeholder: t.components.editor2.LevelSelect.placeholder,
           inputRef,

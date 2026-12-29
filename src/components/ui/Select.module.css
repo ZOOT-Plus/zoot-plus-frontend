@@ -44,7 +44,11 @@
     &:not(:first-child) {
       padding-top: 4px;
     }
-    > :not(:last-child) {
+    > [data-page] {
+      display: flow-root;
+    }
+    > :not(:last-child),
+    > [data-page] > :not(:last-child) {
       margin-bottom: 4px;
     }
 

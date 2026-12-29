@@ -2,11 +2,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createElement as h } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { Suggest as DebouncedSuggest } from '../Suggest'
 import { Button } from './Button'
 import { MenuDivider, MenuItem } from './Menu'
 import { getCreateNewItem, MultiSelect, Select, type SelectProps, Suggest } from './Select'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const choices: Pick<SelectProps<string>, 'items' | 'itemDisabled' | 'itemRenderer'> = {
   items: ['Header', 'Medic', 'Token'],
@@ -109,6 +113,91 @@ function enter(input: HTMLElement, isComposing = false) {
   fireEvent.keyDown(input, { key: 'Enter', isComposing })
   fireEvent.keyUp(input, { key: 'Enter' })
 }
+
+it('keeps a large catalogue addressable across pages, wraparound and filtering', async () => {
+  let intersect!: (page: Element, visible: boolean) => void
+  class Observer extends IntersectionObserver {
+    constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+      super(callback, options)
+      if (options?.root) {
+        intersect = (target, isIntersecting) =>
+          callback(
+            [{ target, isIntersecting, boundingClientRect: new DOMRect(0, 0, 240, 696) } as IntersectionObserverEntry],
+            this,
+          )
+      }
+    }
+  }
+  vi.stubGlobal('IntersectionObserver', Observer)
+  const items = Array.from({ length: 2659 }, (_, i) => 'Stage ' + i)
+  const onItemSelect = vi.fn()
+  render(
+    h(
+      Select<string>,
+      {
+        ...choices,
+        items,
+        itemDisabled: (item) => item === 'Stage 2658',
+        itemListPredicate: (query) => items.filter((item) => item.includes(query)),
+        onItemSelect,
+      },
+      h(Button, { text: 'Search' }),
+    ),
+  )
+  const trigger = screen.getByRole('button', { name: 'Search' })
+  trigger.focus()
+  fireEvent.click(trigger)
+  const input = await screen.findByRole('combobox')
+  const active = () => document.getElementById(input.getAttribute('aria-activedescendant')!)
+  expect(document.activeElement).toBe(input)
+  expect(screen.getAllByRole('option').length).toBeLessThan(100)
+  expect(active()?.textContent).toBe('Stage 0')
+  fireEvent.keyDown(input, { key: 'ArrowUp' })
+  expect(active()?.textContent).toBe('Stage 2657')
+  const pages = screen.getByRole('listbox').children
+  act(() => {
+    intersect(pages[0], false)
+    intersect(pages[2], true)
+  })
+  expect(screen.getByRole('option', { name: 'Stage 0' }).tabIndex).toBe(0)
+  expect(pages[2].childElementCount).toBeGreaterThan(0)
+  act(() => intersect(pages[2], false))
+  expect(pages[2].childElementCount).toBe(0)
+  expect((pages[2] as HTMLElement).style.height).toBe('696px')
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(active()?.textContent).toBe('Stage 0')
+  fireEvent.change(input, { target: { value: '2234' } })
+  expect(active()?.textContent).toBe('Stage 2234')
+  enter(input)
+  expect(onItemSelect).toHaveBeenCalledOnce()
+  expect(onItemSelect.mock.calls[0][0]).toBe('Stage 2234')
+})
+
+it('applies a pending local search before navigating or confirming, but not on IME Enter', () => {
+  const onItemSelect = vi.fn()
+  render(
+    h(DebouncedSuggest<string>, {
+      ...choices,
+      items: ['GT-1', 'CE-6', 'CE-5'],
+      debounceTime: 1000,
+      itemListPredicate: (query, items) => items.filter((item) => item.startsWith(query)),
+      inputValueRenderer: String,
+      onItemSelect,
+    }),
+  )
+  const input = screen.getByRole('combobox')
+  fireEvent.focus(input)
+  fireEvent.change(input, { target: { value: 'CE' } })
+  enter(input, true)
+  expect(onItemSelect).not.toHaveBeenCalled()
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  enter(input)
+  expect(onItemSelect.mock.calls[0][0]).toBe('CE-5')
+  fireEvent.focus(input)
+  fireEvent.change(input, { target: { value: 'GT' } })
+  enter(input)
+  expect(onItemSelect.mock.calls[1][0]).toBe('GT-1')
+})
 
 it('keeps selection separate from highlighting and does not commit an IME Enter', async () => {
   const onItemSelect = vi.fn()

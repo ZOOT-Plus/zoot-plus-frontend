@@ -1,23 +1,22 @@
 import { Button } from 'components/ui/Button'
 import { NonIdealState } from 'components/ui/Display'
 import { Helicopter, Plus } from 'lucide-react'
-import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDndContext, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
+import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { selectAtom } from 'jotai/utils'
 import { FC, memo, useMemo } from 'react'
 
-import { i18n, languageAtom, useTranslation } from '../../../../i18n/i18n'
+import { languageAtom, useTranslation } from '../../../../i18n/i18n'
 import { getLocalizedOperatorName } from '../../../../models/operator'
-import { Droppable, Sortable } from '../../../dnd'
+import { Droppable, useEditorDragSensors } from '../../../dnd'
 import { EditorOperator, editorAtoms, traverseOperators, useEdit } from '../../core/editor-state'
 import { createGroup } from '../../core/models/group'
 import { globalOperatorContainerId, useOperatorControl, useOperatorDragEnd } from '../../core/models/operator'
 import { EntityIssue } from '../../core/validation'
-import { AtomRenderer } from '../AtomRenderer'
 import { IssuesDisplay } from '../Validator'
 import { GroupItem } from './GroupItem'
-import { OperatorItem } from './OperatorItem'
+import { OperatorItem, SortableOperator } from './OperatorItem'
 import { OperatorSelect } from './OperatorSelect'
 import s from './OperatorEditor.module.css'
 
@@ -29,18 +28,10 @@ const operatorIdsAtom = selectAtom(
 
 export const OperatorEditor: FC = memo(() => {
   const operatorIds = useAtomValue(operatorIdsAtom)
-  const edit = useEdit()
   const t = useTranslation()
-  const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 5 },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 5 },
-    }),
-  )
-  const [operatorAtoms, dispatchOperators] = useAtom(editorAtoms.operatorAtoms)
-  const [baseGroupAtoms] = useAtom(editorAtoms.baseGroupAtoms)
+  const sensors = useEditorDragSensors()
+  const operatorAtoms = useAtomValue(editorAtoms.operatorAtoms)
+  const baseGroupAtoms = useAtomValue(editorAtoms.baseGroupAtoms)
   const { toggleSelectorPanel } = useAtomValue(editorAtoms.config)
   const setSelectorMode = useSetAtom(editorAtoms.selectorPanelMode)
 
@@ -62,38 +53,11 @@ export const OperatorEditor: FC = memo(() => {
               <SortableContext items={operatorIds}>
                 <ul className={s.operators}>
                   {operatorAtoms.map((operatorAtom) => (
-                    <AtomRenderer
-                      atom={operatorAtom}
+                    <SortableOperator
                       key={operatorAtom.toString()}
-                      render={(operator, { onChange }) => (
-                        <Sortable
-                          id={operator.id}
-                          data={{
-                            type: 'operator',
-                            container: globalOperatorContainerId,
-                          }}
-                        >
-                          {(attrs) => (
-                            <OperatorItem
-                              operator={operator}
-                              onChange={onChange}
-                              onRemove={() =>
-                                edit(() => {
-                                  dispatchOperators({
-                                    type: 'remove',
-                                    atom: operatorAtom,
-                                  })
-                                  return {
-                                    action: 'remove-operator',
-                                    desc: i18n.actions.editor2.delete_operator,
-                                  }
-                                })
-                              }
-                              {...attrs}
-                            />
-                          )}
-                        </Sortable>
-                      )}
+                      operatorAtom={operatorAtom}
+                      containerId={globalOperatorContainerId}
+                      collection={editorAtoms.operatorAtoms}
                     />
                   ))}
                 </ul>

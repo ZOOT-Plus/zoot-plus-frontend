@@ -18,7 +18,7 @@ import {
   RotateCcw,
   X as XIcon,
 } from 'lucide-react'
-import { DndContext, DragOverlay, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, DragStartEvent } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { uniqueId } from 'lodash-es'
 import { useAtomValue, useSetAtom } from 'jotai'
@@ -29,7 +29,7 @@ import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { actionDocColors, operatorDirections } from '../../../models/operator'
 import { ACTION_TYPE_ITEMS, findActionType } from '../../../models/types'
 import { useMessage } from '../../../utils/messenger'
-import { Sortable } from '../../dnd'
+import { Sortable, useEditorDragSensors } from '../../dnd'
 import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
 import { MAP_ORIGIN, TileClickMessage } from '../../editor/floatingMap/connection'
 import { useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
@@ -83,10 +83,7 @@ export const LegacyActionEditor: FC = () => {
     setDraggingAction(actions.find((action) => action.id === active.id))
   }
   const finishDragging = () => setDraggingAction(undefined)
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
-  )
+  const sensors = useEditorDragSensors()
   const setField = (key: string, value: unknown) => {
     setDraft((previous) => ({ ...previous, [key]: value }) as EditorAction)
   }

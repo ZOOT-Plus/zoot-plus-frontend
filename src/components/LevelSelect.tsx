@@ -4,7 +4,7 @@ import { MenuDivider, MenuItem } from 'components/ui/Menu'
 import { getCreateNewItem } from 'components/ui/Select'
 import { ChevronDown, Highlighter, ScanLine } from 'lucide-react'
 import clsx from 'clsx'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { FC, useEffect, useMemo, useState } from 'react'
 
 import { useLevels } from '../apis/level'
@@ -40,7 +40,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({ className, value, onChange }
     [levels],
   )
 
-  const { query, debouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery({
+  const { query, debouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery({
     onDebouncedQueryChange: (value) => {
       if (value !== debouncedQuery) {
         // 清空 activeItem，之后会自动设置为第一项
@@ -157,6 +157,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({ className, value, onChange }
         />
       )}
       inputProps={{
+        onKeyDown: onSearchKeyDown,
         placeholder: t.components.LevelSelect.level_search_placeholder,
       }}
       popoverProps={{

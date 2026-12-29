@@ -20,6 +20,21 @@ const renderCondition = (kills?: number) => {
   return { store, actionAtom, input: screen.getByDisplayValue('10') as HTMLInputElement }
 }
 
+it('updates pre-delay visibility when a reorder changes the first action', () => {
+  const store = getDefaultStore()
+  store.set(editorAtoms.reset)
+  const first = createAction({ type: CopilotDocV1.Type.Click })
+  const second = createAction({ type: CopilotDocV1.Type.Click, intermediatePreDelay: 125 })
+  store.set(editorAtoms.actions, [first, second])
+  const [, actionAtom] = store.get(editorAtoms.actionAtoms)
+  render(createElement(ActionLinker, { actionAtom }))
+  expect(screen.getByDisplayValue('125')).toBeTruthy()
+  act(() => store.set(editorAtoms.actions, [second, first]))
+  expect(screen.queryByDisplayValue('125')).toBeNull()
+  act(() => store.set(editorAtoms.actions, [first, second]))
+  expect(screen.getByDisplayValue('125')).toBeTruthy()
+})
+
 describe('condition value input', () => {
   it.each(['blur', 'Enter'])('keeps a cleared draft local until %s commits the fallback', (event) => {
     const { store, actionAtom, input } = renderCondition()

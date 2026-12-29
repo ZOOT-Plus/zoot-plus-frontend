@@ -4,16 +4,7 @@ import { FormGroup, InputGroup } from 'components/ui/Forms'
 import { Icon } from 'components/ui/Icon'
 import { MenuItem } from 'components/ui/Menu'
 import { ChevronsUpDown, Highlighter, Info, Pencil, Plus, RotateCcw, Settings, X } from 'lucide-react'
-import {
-  DndContext,
-  DragEndEvent,
-  DragOverlay,
-  DragStartEvent,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core'
+import { DndContext, DragEndEvent, DragOverlay, DragStartEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { produce } from 'immer'
 import { useImmerAtom } from 'jotai-immer'
@@ -22,7 +13,7 @@ import { FC, useState } from 'react'
 import { i18n, useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { Suggest } from '../../Suggest'
-import { Droppable, Sortable } from '../../dnd'
+import { Droppable, Sortable, useEditorDragSensors } from '../../dnd'
 import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
 import { NumericInput2 } from '../../editor/NumericInput2'
 import {
@@ -70,10 +61,7 @@ export const LegacyPerformerEditor: FC = () => {
       ? `#${index + 1}: ${name}`
       : name
   }
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
-  )
+  const sensors = useEditorDragSensors()
   const moveOperator = useOperatorDragEnd()
   const knownOperatorNames = new Set([
     ...operation.opers.map(({ name }) => name),

@@ -20,7 +20,7 @@ import dialog from 'components/ui/Dialog.module.css'
 
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai'
 import { useAtomCallback } from 'jotai/utils'
 import { FC, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -30,7 +30,7 @@ import { getLocalizedOperatorName, isSameGroupConfig } from '../../../../models/
 import { FavGroup } from '../../../../store/useFavGroups'
 import { useDebouncedQuery } from '../../../../utils/useDebouncedQuery'
 import { Suggest } from '../../../Suggest'
-import { Droppable, Sortable, useStableArray } from '../../../dnd'
+import { Droppable, useStableArray } from '../../../dnd'
 import { BaseEditorGroup, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
 import {
   FavoriteGroupOperatorsConflictError,
@@ -42,9 +42,8 @@ import { availableGroupName } from '../../core/models/group'
 import { useOperatorControl } from '../../core/models/operator'
 import { WithId } from '../../core/reconciliation'
 import { useEntityErrors, useEntityWarnings } from '../../core/validation'
-import { AtomRenderer } from '../AtomRenderer'
 import { IssuesDisplay } from '../Validator'
-import { OperatorItem } from './OperatorItem'
+import { SortableOperator } from './OperatorItem'
 import { OperatorSelect } from './OperatorSelect'
 import s from './OperatorEditor.module.css'
 
@@ -56,7 +55,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
   const edit = useEdit()
   const baseGroup = useAtomValue(baseGroupAtom)
   const [baseGroupAtoms, dispatchBaseGroups] = useAtom(editorAtoms.baseGroupAtoms)
-  const [operatorAtoms, dispatchOperators] = useAtom(baseGroup.operAtomsAtom)
+  const operatorAtoms = useAtomValue(baseGroup.operAtomsAtom)
   const groupOperators = useAtomValue(baseGroup.opersAtom)
   const operatorIds = useStableArray(groupOperators.map((op) => op.id))
   const { addFavoriteGroup, removeFavoriteGroup } = useFavoriteGroupControls()
@@ -207,39 +206,11 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
         <SortableContext items={operatorIds}>
           <ul className={s.operators}>
             {operatorAtoms.map((operatorAtom) => (
-              <AtomRenderer
-                atom={operatorAtom}
+              <SortableOperator
                 key={operatorAtom.toString()}
-                render={(operator, { onChange }) => (
-                  <Sortable
-                    id={operator.id}
-                    key={operator.id}
-                    data={{
-                      type: 'operator',
-                      container: baseGroup.id,
-                    }}
-                  >
-                    {(attrs) => (
-                      <OperatorItem
-                        operator={operator}
-                        onChange={onChange}
-                        onRemove={() =>
-                          edit(() => {
-                            dispatchOperators({
-                              type: 'remove',
-                              atom: operatorAtom,
-                            })
-                            return {
-                              action: 'remove-operator',
-                              desc: i18n.actions.editor2.delete_operator,
-                            }
-                          })
-                        }
-                        {...attrs}
-                      />
-                    )}
-                  </Sortable>
-                )}
+                operatorAtom={operatorAtom}
+                containerId={baseGroup.id}
+                collection={baseGroup.operAtomsAtom}
               />
             ))}
           </ul>
@@ -333,7 +304,7 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
     }
   }, [isNewlyAdded, setIsNewlyAdded])
 
-  const { debouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery({
+  const { debouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery({
     query: baseGroup.name,
     onQueryChange(query) {
       edit(() => {
@@ -417,6 +388,7 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
           />
         }
         inputProps={{
+          onKeyDown: onSearchKeyDown,
           inputClassName: s.name,
           placeholder: t.components.editor2.GroupItem.group_name + '*',
           inputRef: titleInputRef,

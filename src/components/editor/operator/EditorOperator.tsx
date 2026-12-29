@@ -1,7 +1,7 @@
 import { Icon } from 'components/ui/Icon'
 import { MenuItem } from 'components/ui/Menu'
 import { Highlighter, Users } from 'lucide-react'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 import { FieldValues, useController } from 'react-hook-form'

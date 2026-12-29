@@ -50,7 +50,7 @@ import { IssuesDisplay } from '../Validator'
 import { ActionLinker } from './ActionLinker'
 import s from './ActionItem.module.css'
 
-interface ActionItemProps extends Partial<SortableItemProps> {
+interface ActionItemProps extends Partial<Pick<SortableItemProps, 'attributes' | 'listeners'>> {
   className?: string
   actionAtom: PrimitiveAtom<EditorAction>
   onNextDeploy?: () => void
@@ -74,7 +74,7 @@ const deploymentKeys: Record<string, CopilotDocV1.Direction> = {
 }
 
 export const ActionItem: FC<ActionItemProps> = memo(
-  ({ className, actionAtom, onNextDeploy, isDragging, isSorting, attributes, listeners }) => {
+  ({ className, actionAtom, onNextDeploy, attributes, listeners }) => {
     const t = useTranslation()
     const language = useAtomValue(languageAtom)
     const edit = useEdit()
@@ -154,7 +154,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
 
     return (
       <div onMouseDownCapture={() => setActive(true)}>
-        <ActionLinker actionAtom={actionAtom} isDragging={isDragging} isSorting={isSorting} />
+        <ActionLinker actionAtom={actionAtom} />
         <Card className={clsx(className, 'card-shadow-subtle', s.card, accent[typeInfo.value])}>
           <div className={s.row}>
             <h4

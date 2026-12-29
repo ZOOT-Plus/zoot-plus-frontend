@@ -56,7 +56,7 @@
 .linker {
   color: #9ca3af;
 }
-.dragging,
+.sequence > [data-sorting] .insert,
 .linker:not(:hover) .revealOnHover:not(:focus) {
   opacity: 0;
 }

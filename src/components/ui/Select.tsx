@@ -368,14 +368,17 @@ function SearchPicker<T>({
   useLayoutEffect(() => {
     if (!open || inline || !input) return
     const doc = input.ownerDocument
-    const frame = requestAnimationFrame(() => {
-      // Respect focus restored to another trigger. "Next deployment" opens from a coordinate input.
+    // The positioner hides the input until placement. Focus before the next
+    // keyboard event, without waiting for paint.
+    queueMicrotask(() => {
       const focused = doc.activeElement
-      if (focused === button.current || focused === doc.body || focused instanceof HTMLInputElement) {
+      if (
+        input.isConnected &&
+        (focused === button.current || focused === doc.body || focused instanceof HTMLInputElement)
+      ) {
         input.focus({ preventScroll: true })
       }
     })
-    return () => cancelAnimationFrame(frame)
   }, [open, inline, input])
 
   function pointTo(row: T | typeof createNew) {
@@ -557,6 +560,7 @@ function SearchPicker<T>({
       disabled={disabled}
       highlightItemOnHover={false}
       filter={null}
+      virtualized={items.length > windowThreshold || !!tags}
     >
       {tags ? (
         <Combobox.Chips ref={anchor} className={clsx(styles.tags, className)} onClick={() => input?.focus()}>
@@ -637,9 +641,14 @@ function SearchPicker<T>({
             hidden={!!tags && !rows.length && !noResults}
           >
             {!inline && field}
-            <Combobox.List className={styles.list}>
-              {!rows.length && noResults}
-              {rows.map((row, i) => {
+            <SearchResults
+              count={rows.length}
+              active={index}
+              tabStart={inline ? -1 : rows.findIndex(enabled)}
+              empty={noResults}
+            >
+              {(i) => {
+                const row = rows[i]
                 const id = prefix + '-' + i
                 const disabled = !enabled(row)
                 const handleClick: MouseEventHandler<HTMLElement> = (event) => choose(row, event)
@@ -667,6 +676,8 @@ function SearchPicker<T>({
                   <Combobox.Item
                     key={node.key ?? i}
                     index={i}
+                    aria-posinset={i + 1}
+                    aria-setsize={rows.length}
                     value={row === createNew ? created : row}
                     render={asOption(node, selected, id, inline || disabled ? -1 : 0)}
                     disabled={disabled}
@@ -675,11 +686,91 @@ function SearchPicker<T>({
                     onMouseUp={(event) => event.preventBaseUIHandler()}
                   />
                 )
-              })}
-            </Combobox.List>
+              }}
+            </SearchResults>
           </Popup>
         </Combobox.Positioner>
       </Combobox.Portal>
     </Combobox.Root>
+  )
+}
+
+// A page is taller than the 300px viewport. Measure rendered pages instead of
+// assuming fixed row heights: headings, avatars and wrapped names differ.
+const pageSize = 20
+const windowThreshold = pageSize * 3
+
+function SearchResults({
+  count,
+  active,
+  tabStart,
+  empty,
+  children,
+}: {
+  count: number
+  active: number
+  tabStart: number
+  empty: ReactNode
+  children: (index: number) => ReactElement
+}) {
+  const list = useRef<HTMLDivElement>(null)
+  const pages = count > windowThreshold ? Math.ceil(count / pageSize) : 0
+  // null keeps a page mounted. An offscreen page stores its measured row
+  // pitch; unseen pages use the standard 30px option + 4px gap.
+  const [pageRows, setPageRows] = useState(() => new Map<number, number | null>([[0, null]]))
+  const [focused, setFocused] = useState(-1)
+
+  useLayoutEffect(() => {
+    const root = list.current
+    if (!root || !pages) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // Reuse the exit measurement rather than forcing layout on each keystroke.
+        const updates = new Map<number, number | null>()
+        for (const { target, isIntersecting, boundingClientRect } of entries) {
+          const page = Number(target.getAttribute('data-page'))
+          if (isIntersecting) updates.set(page, null)
+          else if (target.childElementCount && boundingClientRect.height) {
+            updates.set(page, (boundingClientRect.height + 4) / target.childElementCount)
+          }
+        }
+        setPageRows((previous) => {
+          if ([...updates].every(([page, value]) => previous.get(page) === value)) return previous
+          return new Map([...previous, ...updates])
+        })
+      },
+      { root, rootMargin: '300px 0px' },
+    )
+    for (const page of root.children) observer.observe(page)
+    return () => observer.disconnect()
+  }, [pages])
+
+  const render = (start: number, length: number) => Array.from({ length }, (_, i) => children(start + i))
+  // Tab from the input goes to the first enabled option, independently
+  // of the arrow-key highlight. Never unmount the current focus either.
+  const pinned = [Math.floor(active / pageSize), Math.floor(tabStart / pageSize), focused]
+  function renderPage(_: unknown, page: number) {
+    const start = page * pageSize
+    const size = Math.min(pageSize, count - start)
+    const rowHeight = pageRows.get(page)
+    const mounted = rowHeight === null || pinned.includes(page)
+    return (
+      <div
+        key={page}
+        data-page={page}
+        role="presentation"
+        style={mounted ? undefined : { height: size * (rowHeight ?? 34) - 4 }}
+        onFocus={() => setFocused(page)}
+        onBlur={() => setFocused(-1)}
+      >
+        {mounted && render(start, size)}
+      </div>
+    )
+  }
+
+  return (
+    <Combobox.List ref={list} className={styles.list}>
+      {!count ? empty : pages ? Array.from({ length: pages }, renderPage) : render(0, count)}
+    </Combobox.List>
   )
 }

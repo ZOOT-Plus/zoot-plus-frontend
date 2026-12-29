@@ -7,7 +7,7 @@ import { Tooltip } from 'components/ui/Popover'
 import { CircleAlert, ExternalLink, FileText, Highlighter } from 'lucide-react'
 import { useLevels } from 'apis/level'
 import clsx from 'clsx'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { FC, ReactNode, useEffect, useMemo, useState } from 'react'
 import { Control, FieldErrors, UseFormReturn, useController, useWatch } from 'react-hook-form'
 

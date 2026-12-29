@@ -1,11 +1,12 @@
 import { debounce } from 'lodash-es'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { useEffectEvent } from './react'
 
 export interface UseDebouncedQueryParams {
   query?: string
-  /** @default 50(ms) */
+  /** @default 8(ms) */
   debounceTime?: number
   onQueryChange?: (query: string) => void
   onDebouncedQueryChange?: (query: string) => void
@@ -17,7 +18,9 @@ export interface UseDebouncedQueryParams {
  * 传入 query 时为受控模式，否则为非受控模式
  */
 export function useDebouncedQuery({
-  debounceTime = 50,
+  // Local catalogues: keep a short trailing task for IME/mousedown ordering.
+  // Remote searches pass their own network debounce.
+  debounceTime = 8,
   query: externalQuery,
   onQueryChange,
   onDebouncedQueryChange,
@@ -75,11 +78,21 @@ export function useDebouncedQuery({
     updateQuery(debouncedQuery, true)
   }, [debouncedQuery, updateQuery])
 
+  // Local results must be current before the picker's bubbling key handler
+  // navigates or commits. Never force a search during IME confirmation.
+  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.repeat) return
+    if (query !== debouncedQuery && ['Enter', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+      flushSync(updateQuery.flush)
+    }
+  }
+
   return {
     query: externalQuery ?? query,
     debouncedQuery,
     trimmedDebouncedQuery: debouncedQuery.trim(),
     updateQuery,
     onOptionMouseDown,
+    onSearchKeyDown,
   }
 }
