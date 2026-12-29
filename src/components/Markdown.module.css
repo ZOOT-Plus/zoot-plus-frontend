@@ -6,6 +6,15 @@
     background-color: transparent;
   }
 
+  /* Match the GitHub stylesheet's task-list-item rules without GFM classes. */
+  & li:has(> input[type='checkbox'], > p:first-child > input[type='checkbox']) {
+    list-style-type: none;
+
+    & + li:has(> input[type='checkbox'], > p:first-child > input[type='checkbox']) {
+      margin-top: 3px;
+    }
+  }
+
   /* Keep the generated heading accessible without adding a row above the notes. */
   & [data-footnotes] > h2 {
     position: absolute;

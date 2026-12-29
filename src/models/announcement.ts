@@ -23,10 +23,7 @@ export interface AnnouncementSectionMetaRaw {
 }
 
 export function parseAnnouncement(raw: string): Announcement {
-  // remove HTML comments:
-  // actually there is a way to hide comments in react-markdown
-  // (https://github.com/remarkjs/react-markdown#appendix-a-html-in-markdown)
-  // but that can be dangerous, so we simply remove the comments
+  // Ignore commented-out sections before splitting announcements by heading.
   raw = raw.replace(/<!--[\s\S]*?-->/g, '')
 
   // a section starts with a heading of arbitrary level

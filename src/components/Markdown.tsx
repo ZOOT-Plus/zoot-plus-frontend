@@ -1,43 +1,54 @@
 import s from './Markdown.module.css'
+import { parseMarkdown } from '@tanstack/markdown/parser'
+import { renderBlockReact, type MarkdownComponents } from '@tanstack/markdown/react'
 import clsx from 'clsx'
-import { uniq } from 'lodash-es'
-import ReactMarkdown, { Options } from 'react-markdown'
-import remarkBreaks from 'remark-breaks'
-import remarkGfm from 'remark-gfm'
+import { cloneElement, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 
-interface MarkdownProps extends Options {
+import { markdownExtensions } from './markdownExtensions'
+
+interface MarkdownProps {
   className?: string
+  children: string
+  baseUrl?: string
+  headingSuffix?: (index: number) => ReactNode
 }
 
-export function Markdown({ className, remarkPlugins, components, children, ...props }: MarkdownProps) {
-  return (
-    <div className={clsx(className, 'markdown-body', s.content)}>
-      <ReactMarkdown
-        remarkPlugins={uniq([remarkGfm, remarkBreaks, ...(remarkPlugins ?? [])])}
-        components={{
-          ...components,
-
-          a: ({ node, children, ...props }) => {
-            // set target="_blank" for external links, see: https://github.com/remarkjs/react-markdown/issues/12#issuecomment-1479195975
-            if (props.href?.startsWith('http')) {
-              props.target = '_blank'
-              props.rel = 'noopener noreferrer'
-            }
-
-            // by default, ReactMarkdown already handles dangerous URIs and replaces them with "javascript:void(0)",
-            // but React warns about passing such a string to the href, so we'll handle this
-            if (props.href?.startsWith('javascript:')) {
-              props.href = '#'
-              props.onClick = (e) => e.preventDefault()
-            }
-
-            return <a {...props}>{children}</a>
-          },
-        }}
-        {...props}
-      >
-        {children}
-      </ReactMarkdown>
-    </div>
+function MarkdownLink({ children, ...props }: ComponentPropsWithoutRef<'a'>) {
+  return /^https?:/i.test(props.href ?? '') ? (
+    <a {...props} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ) : (
+    <a {...props}>{children}</a>
   )
+}
+
+const components = { a: MarkdownLink } satisfies MarkdownComponents
+
+export function Markdown({ className, children, baseUrl, headingSuffix }: MarkdownProps) {
+  const doc = parseMarkdown(children, {
+    frontmatter: false,
+    headingIds: false,
+    extensions: markdownExtensions,
+    // The third argument is TanStack's sanitized URL. Do not resolve the raw input against the announcement base.
+    urlTransform: (_, kind, safeUrl) => {
+      if (!safeUrl || /^tel:/i.test(safeUrl) || (kind === 'image' && /^mailto:/i.test(safeUrl))) return null
+      if (!baseUrl) return safeUrl
+      try {
+        return new URL(safeUrl, baseUrl).href
+      } catch {
+        return null
+      }
+    },
+  })
+
+  const blocks: ReactNode[] = []
+  let heading = 0
+  for (const [index, block] of doc.children.entries()) {
+    const element = renderBlockReact(block, { components }, String(index))
+    // Only top-level headings correspond to announcements, not quotes or the generated footnotes heading.
+    const suffix = block.type === 'heading' && headingSuffix?.(heading++)
+    blocks.push(suffix ? cloneElement(element, {}, element.props.children, suffix) : element)
+  }
+  return <div className={clsx(className, 'markdown-body', s.content)}>{blocks}</div>
 }
