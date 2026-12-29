@@ -2,7 +2,7 @@ import s from './Operations.module.css'
 import { Button } from 'components/ui/Button'
 import { MenuDivider, MenuItem } from 'components/ui/Menu'
 import { getCreateNewItem } from 'components/ui/Select'
-import { ChevronDown, Highlighter, ScanLine } from 'lucide-react'
+import { ChevronDown, Highlighter, MapPinned } from 'lucide-react'
 import clsx from 'clsx'
 import Fuse from 'fuse.js/basic'
 import { FC, useEffect, useMemo, useState } from 'react'
@@ -165,7 +165,7 @@ export const LevelSelect: FC<LevelSelectProps> = ({ className, value, onChange }
       }}
     >
       {
-        <Button minimal className={s.pickerButton} icon={ScanLine} rightIcon={ChevronDown}>
+        <Button minimal className={s.pickerButton} icon={MapPinned} rightIcon={ChevronDown}>
           {selectedLevel ? selectedLevel.catThree : t.components.LevelSelect.level}
         </Button>
       }

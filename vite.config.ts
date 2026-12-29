@@ -20,10 +20,6 @@ export default defineConfig(({ command, mode }) => {
     define: {
       __SENTRY_DEBUG__: command !== 'build',
     },
-    // react-draggable reads this flag on every floating map drag, including in the browser.
-    optimizeDeps: {
-      rolldownOptions: { transform: { define: { 'process.env.DRAGGABLE_DEBUG': 'false' } } },
-    },
     server: {
       host: '127.0.0.1',
       port: +env.PORT || undefined,

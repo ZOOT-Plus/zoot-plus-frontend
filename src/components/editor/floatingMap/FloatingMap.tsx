@@ -1,11 +1,10 @@
 import { Button } from 'components/ui/Button'
 import { Card, NonIdealState, Spinner } from 'components/ui/Display'
-import { ChevronDown, ChevronUp, ScanLine } from 'lucide-react'
+import { ChevronDown, ChevronUp, MapPinned } from 'lucide-react'
 import clsx from 'clsx'
-import { clamp, isNil } from 'lodash-es'
-import { useCallback, useEffect, useState } from 'react'
+import { isNil } from 'lodash-es'
+import { type PointerEvent, useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Rnd, RndResizeCallback } from 'react-rnd'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { Level } from '../../../models/operation'
@@ -13,26 +12,33 @@ import { sendMessage, useMessage } from '../../../utils/messenger'
 import { useLazyStorage } from '../../../utils/useLazyStorage'
 import { useFloatingMap } from './FloatingMapContext'
 import { CheckMapMessage, ErrorMessage, MAP_ORIGIN, MapReadyMessage, SetMapStateMessage, getMapUrl } from './connection'
+import {
+  DEFAULT_HEIGHT,
+  DEFAULT_WIDTH,
+  HEADER_HEIGHT,
+  type MapRect,
+  type ResizeEdge,
+  fitMap,
+  resizeEdges,
+  resizeMap,
+} from './mapWindow'
 import s from './FloatingMap.module.css'
 
-interface FloatingMapConfig {
+interface FloatingMapConfig extends MapRect {
   show: boolean
-  x: number
-  y: number
-  width: number
-  height: number
   level?: Level
+}
+
+interface Gesture {
+  pointerId: number
+  clientX: number
+  clientY: number
+  start: MapRect
+  edge?: ResizeEdge
 }
 
 const UID = 'floating-map'
 const STORAGE_KEY = `zoot-plus-${UID}`
-
-const HEADER_HEIGHT = 36
-const ASPECT_RATIO = 16 / 9
-const MIN_HEIGHT = 150 + HEADER_HEIGHT
-const MIN_WIDTH = 150 * ASPECT_RATIO
-const DEFAULT_HEIGHT = 300 + HEADER_HEIGHT
-const DEFAULT_WIDTH = 300 * ASPECT_RATIO
 
 const enum MapStatus {
   Loading,
@@ -54,20 +60,28 @@ export function FloatingMap() {
       level: undefined,
     },
     // merge two values in case the saved value is missing some properties
-    (savedValue, defaultValue) => ({ ...defaultValue, ...savedValue }),
+    (savedValue, defaultValue) => {
+      const restored = { ...defaultValue, ...savedValue }
+      return { ...restored, ...fitMap(restored) }
+    },
   )
 
+  const [gesture, setGesture] = useState<Gesture>()
+
   useEffect(() => {
-    function keepInViewport() {
-      setConfig((cfg) => {
-        const x = clamp(cfg.x, 0, Math.max(0, window.innerWidth - cfg.width))
-        const y = clamp(cfg.y, 0, Math.max(0, window.innerHeight - cfg.height))
-        return x === cfg.x && y === cfg.y ? cfg : { ...cfg, x, y }
-      })
+    function cancelGesture() {
+      setGesture(undefined)
     }
-    keepInViewport()
+    function keepInViewport() {
+      cancelGesture()
+      setConfig((cfg) => ({ ...cfg, ...fitMap(cfg) }))
+    }
+    window.addEventListener('blur', cancelGesture)
     window.addEventListener('resize', keepInViewport)
-    return () => window.removeEventListener('resize', keepInViewport)
+    return () => {
+      window.removeEventListener('blur', cancelGesture)
+      window.removeEventListener('resize', keepInViewport)
+    }
   }, [setConfig])
 
   const [iframeWindow, setIframeWindow] = useState<Window | null | undefined>()
@@ -115,65 +129,50 @@ export function FloatingMap() {
     }
   }, [iframeWindow])
 
-  // this function and the following resize/drag handlers are used to
-  // disable pointer events on every iframe while resizing/dragging,
-  // see: https://github.com/bokuweb/react-rnd/issues/609
-  const toggleIframePointerEvents = useCallback((disable = false) => {
-    Array.from(document.getElementsByTagName('iframe')).forEach((iframe) => {
-      // eslint-disable-next-line no-param-reassign
-      iframe.style.pointerEvents = disable ? 'none' : 'auto'
-    })
-  }, [])
+  function startGesture(event: PointerEvent, edge?: ResizeEdge) {
+    if (gesture || !event.isPrimary || event.button !== 0) return
+    const { pointerId, clientX, clientY } = event
+    // Capture on the original target so the header button still receives its click.
+    const target = event.target as Element
+    target.setPointerCapture(pointerId)
+    setGesture({ pointerId, clientX, clientY, start: config, edge })
+  }
 
-  const onDragStartHandler = useCallback(() => {
-    toggleIframePointerEvents(true)
-  }, [toggleIframePointerEvents])
+  function moveGesture(event: PointerEvent) {
+    if (!gesture || gesture.pointerId !== event.pointerId) return
+    const { start, edge } = gesture
+    const dx = event.clientX - gesture.clientX
+    const dy = event.clientY - gesture.clientY
+    const rect = edge ? resizeMap(start, edge, dx, dy) : fitMap({ ...start, x: start.x + dx, y: start.y + dy })
+    setConfig((cfg) => ({ ...cfg, ...rect }))
+  }
 
-  const onDragStopHandler = useCallback(
-    (e, { x, y }) => {
-      toggleIframePointerEvents(false)
-      setConfig((cfg) => ({ ...cfg, x, y }))
-    },
-    [setConfig, toggleIframePointerEvents],
-  )
+  function endGesture(event: PointerEvent) {
+    if (gesture?.pointerId === event.pointerId) setGesture(undefined)
+  }
 
-  const onResizeStartHandler = useCallback(() => {
-    toggleIframePointerEvents(true)
-  }, [toggleIframePointerEvents])
-
-  const onResizeStopHandler: RndResizeCallback = useCallback(
-    (e, direction, ref, delta, pos) => {
-      toggleIframePointerEvents(false)
-      setConfig((cfg) => ({
-        ...cfg,
-        ...pos,
-        width: parseFloat(ref.style.width),
-        height: parseFloat(ref.style.height),
-      }))
-    },
-    [setConfig, toggleIframePointerEvents],
-  )
+  function toggleMap() {
+    setGesture(undefined)
+    setConfig((cfg) => ({ ...cfg, show: !cfg.show }))
+  }
 
   return createPortal(
-    <div className={s.overlay}>
+    <div className={s.overlay} data-moving={gesture ? '' : undefined}>
       {config.show ? (
-        <Rnd
+        <div
           className={s.window}
-          dragHandleClassName={s.header}
-          bounds="window"
-          minWidth={MIN_WIDTH}
-          minHeight={MIN_HEIGHT}
-          lockAspectRatio={ASPECT_RATIO}
-          lockAspectRatioExtraHeight={HEADER_HEIGHT}
-          default={config}
-          position={config}
-          onDragStart={onDragStartHandler}
-          onDragStop={onDragStopHandler}
-          onResizeStart={onResizeStartHandler}
-          onResizeStop={onResizeStopHandler}
+          style={{
+            width: config.width,
+            height: config.height,
+            transform: `translate(${config.x}px, ${config.y}px)`,
+          }}
+          onPointerMove={moveGesture}
+          onPointerUp={endGesture}
+          onPointerCancel={endGesture}
+          onLostPointerCapture={endGesture}
         >
           <Card className={s.panel} elevation={3}>
-            <FloatingMapHeader config={config} setConfig={setConfig} />
+            <FloatingMapHeader config={config} onToggle={toggleMap} onPointerDown={startGesture} />
             {level ? (
               <div className={s.viewport}>
                 <iframe
@@ -195,13 +194,16 @@ export function FloatingMap() {
                 )}
               </div>
             ) : (
-              <NonIdealState icon={ScanLine} title={t.components.editor.floatingMap.FloatingMap.no_stage_selected} />
+              <NonIdealState icon={MapPinned} title={t.components.editor.floatingMap.FloatingMap.no_stage_selected} />
             )}
           </Card>
-        </Rnd>
+          {resizeEdges.map((edge) => (
+            <div key={edge} className={clsx(s.handle, s[edge])} onPointerDown={(event) => startGesture(event, edge)} />
+          ))}
+        </div>
       ) : (
         <Card className={s.minimized} elevation={2}>
-          <FloatingMapHeader config={config} setConfig={setConfig} />
+          <FloatingMapHeader config={config} onToggle={toggleMap} />
         </Card>
       )}
     </div>,
@@ -211,13 +213,13 @@ export function FloatingMap() {
 }
 
 function FloatingMapHeader({
-  className,
+  onPointerDown,
   config,
-  setConfig,
+  onToggle,
 }: {
-  className?: string
+  onPointerDown?: (event: PointerEvent) => void
   config: FloatingMapConfig
-  setConfig: (config: FloatingMapConfig) => void
+  onToggle: () => void
 }) {
   const t = useTranslation()
   let levelName = config.level?.name
@@ -229,7 +231,11 @@ function FloatingMapHeader({
   }
 
   return (
-    <div className={clsx(s.header, config.show && s.draggable, className)} style={{ height: HEADER_HEIGHT }}>
+    <div
+      className={clsx(s.header, config.show && s.draggable)}
+      style={{ height: HEADER_HEIGHT }}
+      onPointerDown={onPointerDown}
+    >
       <Button
         minimal
         style={{ height: HEADER_HEIGHT }}
@@ -240,7 +246,7 @@ function FloatingMapHeader({
             : t.components.editor.floatingMap.FloatingMap.show_map
         }
         icon={config.show ? ChevronDown : ChevronUp}
-        onClick={() => setConfig({ ...config, show: !config.show })}
+        onClick={onToggle}
       >
         {t.components.editor.floatingMap.FloatingMap.map}
         {config.show && ` - ${levelName}`}
