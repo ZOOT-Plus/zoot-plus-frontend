@@ -16,6 +16,7 @@ import { useCurrentSize } from 'utils/useCurrenSize'
 
 import { useTranslation } from '../i18n/i18n'
 import { GlobalErrorBoundary, withGlobalErrorBoundary } from './GlobalErrorBoundary'
+import { ReLinkRenderer } from './ReLink'
 import { AppToaster } from './Toaster'
 import { EditDialog } from './account/EditDialog'
 import { RegisterPanel } from './account/RegisterPanel'
@@ -58,10 +59,16 @@ const AccountMenu: FC = () => {
           <MenuItem disabled icon={TriangleAlert} text={t.components.AccountManager.account_not_activated} />
         )}
 
-        <MenuItem
-          icon={UserIcon}
-          text={(isSM ? authState.username + ' - ' : '') + t.components.AccountManager.profile}
-          href={`/profile/${authState.userId}`}
+        <ReLinkRenderer
+          to={`/profile/${authState.userId}`}
+          render={({ href, onClick }) => (
+            <MenuItem
+              icon={UserIcon}
+              text={(isSM ? authState.username + ' - ' : '') + t.components.AccountManager.profile}
+              href={href}
+              onClick={onClick}
+            />
+          )}
         />
         <MenuItem
           shouldDismissPopover={false}
