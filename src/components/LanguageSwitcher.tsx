@@ -20,7 +20,7 @@ export const LanguageSwitcher: ComponentType = withGlobalErrorBoundary(() => {
     <Select
       items={options}
       filterable={false}
-      activeItem={language}
+      selectedItem={language}
       itemRenderer={(lang, { handleClick }) => (
         <MenuItem key={lang} selected={lang === language} text={allEssentials[lang].language} onClick={handleClick} />
       )}

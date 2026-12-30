@@ -142,10 +142,9 @@
       outline: 2px solid var(--ui-accent);
     }
     > button {
-      display: grid;
-      place-items: center;
+      min-width: 0;
+      min-height: 0;
       padding: 2px 4px;
-      cursor: pointer;
       color: var(--ui-muted);
       background: transparent;
       border: 0;

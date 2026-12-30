@@ -10,6 +10,7 @@ import {
   type MouseEventHandler,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   type SyntheticEvent,
   useId,
   useLayoutEffect,
@@ -112,6 +113,14 @@ function trigger(children: ReactNode) {
   return isValidElement(children) ? children : <Button>{children}</Button>
 }
 
+function restoreTriggerFocus(button: RefObject<HTMLButtonElement>, closingPopup?: HTMLElement | null) {
+  requestAnimationFrame(() => {
+    // Escape can leave focus inside the exiting popup. Don't override an outside press on another field.
+    const focused = document.activeElement
+    if (focused === document.body || closingPopup?.contains(focused)) button.current?.focus({ preventScroll: true })
+  })
+}
+
 export function Select<T>(props: SelectProps<T>) {
   return props.filterable === false ? <FixedSelect {...props} /> : <SearchPicker {...props} />
 }
@@ -122,6 +131,7 @@ function FixedSelect<T>({
   disabled,
   items,
   activeItem,
+  selectedItem,
   onActiveItemChange,
   itemDisabled,
   itemRenderer,
@@ -149,13 +159,13 @@ function FixedSelect<T>({
 
   function changeOpen(next: boolean) {
     setOpen(next)
-    if (next) return
+    if (next) {
+      if (selectedItem !== undefined && selectedItem !== null) setHighlight(selectedItem)
+      return
+    }
     enterPressed.current = false
-    // Without Popup's focus manager, finish closing after the outside press can move focus.
     actions.current?.unmount()
-    requestAnimationFrame(() => {
-      if (document.activeElement === document.body) button.current?.focus({ preventScroll: true })
-    })
+    restoreTriggerFocus(button)
   }
 
   function pointTo(item: T) {
@@ -211,10 +221,7 @@ function FixedSelect<T>({
       disabled={disabled}
       open={open}
       highlightItemOnHover={false}
-      onOpenChange={(next, details) => {
-        if (details.reason === 'escape-key') return details.cancel()
-        changeOpen(next)
-      }}
+      onOpenChange={changeOpen}
     >
       <Fixed.Trigger
         ref={button}
@@ -242,6 +249,8 @@ function FixedSelect<T>({
               const step = event.key === 'ArrowDown' ? 1 : -1
               pointTo(choices[(index + step + choices.length) % choices.length])
             }
+          } else if (open && event.key === 'Tab') {
+            changeOpen(false)
           } else if (open && event.key === 'Enter') {
             event.preventDefault()
             enterPressed.current = true
@@ -362,8 +371,15 @@ function SearchPicker<T>({
   useLayoutEffect(() => {
     if (!open) return
     if (activeItem === undefined || activeItem !== active) report(active)
-    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
-  }, [open, active, activeId, activeItem])
+    if (!activeId) return
+    const option = document.getElementById(activeId)
+    // Once Tab enters the list, Enter activates the focused row. Move focus only
+    // after the destination page mounts, without stealing it from the search field.
+    if (!inline && option?.closest('[role="listbox"]')?.contains(document.activeElement)) {
+      option.focus({ preventScroll: true })
+    }
+    option?.scrollIntoView({ block: 'nearest' })
+  }, [open, active, activeId, activeItem, inline])
 
   useLayoutEffect(() => {
     if (!open || inline || !input) return
@@ -405,8 +421,9 @@ function SearchPicker<T>({
       setActiveTag(-1)
       if (resetOnClose) changeQuery('')
       if (!inline) {
+        const popup = document.getElementById(prefix)
         actions.current?.unmount()
-        requestAnimationFrame(() => button.current?.focus({ preventScroll: true }))
+        restoreTriggerFocus(button, popup)
       }
       popoverProps?.onClosing?.()
     }
@@ -442,6 +459,10 @@ function SearchPicker<T>({
     if (!tags || !tags.selectedItems.length || event.currentTarget.selectionEnd !== 0) return false
     const last = tags.selectedItems.length - 1
     const { key } = event
+    if (event.shiftKey || event.metaKey || event.altKey || event.ctrlKey || key === 'Home' || key === 'End') {
+      setActiveTag(-1)
+      return false
+    }
     if (key === 'ArrowLeft' || key === 'Backspace') {
       setActiveTag(activeTag === -1 ? last : Math.max(0, activeTag - 1))
     } else if (key === 'ArrowRight' && activeTag !== -1) {
@@ -469,7 +490,12 @@ function SearchPicker<T>({
     <Combobox.Input
       render={
         tags ? (
-          <input className={styles.tagInput} id={prefix} onPaste={pasteTagQuery} />
+          <input
+            className={styles.tagInput}
+            id={prefix}
+            onPaste={pasteTagQuery}
+            onPointerDown={() => setActiveTag(-1)}
+          />
         ) : (
           <InputGroup
             {...fieldProps}
@@ -502,6 +528,7 @@ function SearchPicker<T>({
       disabled={disabled || inputProps.disabled}
       onFocus={() => changeOpen(true)}
       onBlur={(event) => {
+        if (tags) setActiveTag(-1)
         // The portal removes tab stops on focus-out. Shift+Tab out, then Tab must reach the field again.
         if (!inline && open && event.currentTarget.tabIndex < 0) event.currentTarget.tabIndex = 0
       }}
@@ -520,7 +547,8 @@ function SearchPicker<T>({
         }
         if (key === ' ' || key === 'Enter' || key === 'ArrowUp' || key === 'ArrowDown') event.preventBaseUIHandler()
         if (navigateTags(event)) {
-          // Tag navigation coexists with native caret movement and text deletion.
+          // One keystroke must not remove a tag and the first character of the query.
+          event.preventDefault()
           event.preventBaseUIHandler()
         } else if (key === 'Enter') {
           event.preventDefault()
@@ -568,24 +596,15 @@ function SearchPicker<T>({
             {tags.selectedItems.map((item, i) => (
               <span key={tags.tagKey(item)} data-active={activeTag === i || undefined} className={styles.tag}>
                 {tags.tagRenderer(item)}
-                <button
-                  type="button"
+                <Button
+                  icon={<X size={16} aria-hidden />}
                   aria-label={t.common.delete}
                   onMouseDown={(event) => event.preventDefault()}
-                  // Enter and Space activated the tag, not its remove button. Delete via the input or a click.
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') event.preventDefault()
-                  }}
-                  onKeyUp={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') input?.focus()
-                  }}
                   onClick={() => {
                     setActiveTag(-1)
                     tags.onRemove(item)
                   }}
-                >
-                  <X size={16} aria-hidden />
-                </button>
+                />
               </span>
             ))}
             {field}
@@ -682,6 +701,7 @@ function SearchPicker<T>({
                     render={asOption(node, selected, id, inline || disabled ? -1 : 0)}
                     disabled={disabled}
                     data-highlighted={i === index ? '' : undefined}
+                    onFocus={row === createNew && i !== index ? () => pointTo(row) : undefined}
                     onClick={(event) => event.preventBaseUIHandler()}
                     onMouseUp={(event) => event.preventBaseUIHandler()}
                   />
@@ -713,7 +733,9 @@ function SearchResults({
   empty: ReactNode
   children: (index: number) => ReactElement
 }) {
-  const list = useRef<HTMLDivElement>(null)
+  // A lazy catalogue can switch Combobox to virtualized mode on open.
+  // This replaces the list node without changing the page count.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const pages = count > windowThreshold ? Math.ceil(count / pageSize) : 0
   // null keeps a page mounted. An offscreen page stores its measured row
   // pitch; unseen pages use the standard 30px option + 4px gap.
@@ -721,7 +743,6 @@ function SearchResults({
   const [focused, setFocused] = useState(-1)
 
   useLayoutEffect(() => {
-    const root = list.current
     if (!root || !pages) return
     const observer = new IntersectionObserver(
       (entries) => {
@@ -743,12 +764,14 @@ function SearchResults({
     )
     for (const page of root.children) observer.observe(page)
     return () => observer.disconnect()
-  }, [pages])
+  }, [root, pages])
 
   const render = (start: number, length: number) => Array.from({ length }, (_, i) => children(start + i))
-  // Tab from the input goes to the first enabled option, independently
-  // of the arrow-key highlight. Never unmount the current focus either.
-  const pinned = [Math.floor(active / pageSize), Math.floor(tabStart / pageSize), focused]
+  // Render the page above the keyboard target before scrollIntoView. Otherwise
+  // replacing its estimated height can push the highlighted row out of view.
+  const activePage = Math.floor(active / pageSize)
+  // Tab starts at the first enabled option; never unmount the focused page.
+  const pinned = [activePage, activePage - 1, Math.floor(tabStart / pageSize), focused]
   function renderPage(_: unknown, page: number) {
     const start = page * pageSize
     const size = Math.min(pageSize, count - start)
@@ -769,7 +792,7 @@ function SearchResults({
   }
 
   return (
-    <Combobox.List ref={list} className={styles.list}>
+    <Combobox.List ref={setRoot} className={styles.list}>
       {!count ? empty : pages ? Array.from({ length: pages }, renderPage) : render(0, count)}
     </Combobox.List>
   )

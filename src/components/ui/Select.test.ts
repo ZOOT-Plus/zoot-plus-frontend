@@ -94,6 +94,40 @@ it.each([
   },
 )
 
+it('starts at the selected value but lets the keyboard explore, cancel and choose another option', async () => {
+  const onItemSelect = vi.fn()
+  render(
+    h(
+      Select<string>,
+      {
+        items: ['Medic', 'Token'],
+        selectedItem: 'Token',
+        filterable: false,
+        itemRenderer: (item, { handleClick }) =>
+          h(MenuItem, { text: item, selected: item === 'Token', onClick: handleClick }),
+        onItemSelect,
+      },
+      h(Button, { text: 'Choose' }),
+    ),
+  )
+  const trigger = screen.getByRole('combobox')
+  const active = () => document.getElementById(trigger.getAttribute('aria-activedescendant')!)?.textContent
+  trigger.focus()
+  for (const key of ['Escape', 'Tab', 'Enter']) {
+    enter(trigger)
+    await screen.findByRole('listbox')
+    expect(active()).toBe('Token')
+    fireEvent.keyDown(trigger, { key: 'ArrowUp' })
+    expect(active()).toBe('Medic')
+    expect(onItemSelect).not.toHaveBeenCalled()
+    fireEvent.keyDown(trigger, { key })
+    fireEvent.keyUp(trigger, { key })
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+  }
+  expect(onItemSelect).toHaveBeenCalledOnce()
+  expect(onItemSelect.mock.calls[0][0]).toBe('Medic')
+})
+
 it('opens on the first arrow and toggles a fixed list with Space without committing', async () => {
   const onItemSelect = vi.fn()
   render(h(Select<string>, { ...choices, filterable: false, onItemSelect }, h(Button, { text: 'Choose' })))
@@ -117,33 +151,47 @@ function enter(input: HTMLElement, isComposing = false) {
 it('keeps a large catalogue addressable across pages, wraparound and filtering', async () => {
   let intersect!: (page: Element, visible: boolean) => void
   class Observer extends IntersectionObserver {
+    private readonly observed = new Set<Element>()
+
+    override observe(target: Element) {
+      this.observed.add(target)
+    }
+
+    override disconnect() {
+      this.observed.clear()
+    }
+
     constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
       super(callback, options)
       if (options?.root) {
-        intersect = (target, isIntersecting) =>
+        intersect = (target, isIntersecting) => {
+          if (!this.observed.has(target) || !options.root?.contains(target)) return
           callback(
             [{ target, isIntersecting, boundingClientRect: new DOMRect(0, 0, 240, 696) } as IntersectionObserverEntry],
             this,
           )
+        }
       }
     }
   }
   vi.stubGlobal('IntersectionObserver', Observer)
   const items = Array.from({ length: 2659 }, (_, i) => 'Stage ' + i)
   const onItemSelect = vi.fn()
-  render(
-    h(
+  // The same results can survive a switch to a lazily populated item list.
+  function catalogue(rows: string[]) {
+    return h(
       Select<string>,
       {
         ...choices,
-        items,
+        items: rows,
         itemDisabled: (item) => item === 'Stage 2658',
         itemListPredicate: (query) => items.filter((item) => item.includes(query)),
         onItemSelect,
       },
       h(Button, { text: 'Search' }),
-    ),
-  )
+    )
+  }
+  const view = render(catalogue([]))
   const trigger = screen.getByRole('button', { name: 'Search' })
   trigger.focus()
   fireEvent.click(trigger)
@@ -152,9 +200,15 @@ it('keeps a large catalogue addressable across pages, wraparound and filtering',
   expect(document.activeElement).toBe(input)
   expect(screen.getAllByRole('option').length).toBeLessThan(100)
   expect(active()?.textContent).toBe('Stage 0')
+  view.rerender(catalogue(items))
+  const second = screen.getByRole('listbox').children[1]
+  act(() => intersect(second, true))
+  expect(second.childElementCount).toBeGreaterThan(0)
   fireEvent.keyDown(input, { key: 'ArrowUp' })
   expect(active()?.textContent).toBe('Stage 2657')
   const pages = screen.getByRole('listbox').children
+  // The preceding page must have its real height before the wraparound scroll.
+  expect(pages[pages.length - 2].childElementCount).toBeGreaterThan(0)
   act(() => {
     intersect(pages[0], false)
     intersect(pages[2], true)
@@ -297,6 +351,80 @@ it.each(['Select', 'Suggest', 'MultiSelect'])(
   },
 )
 
+it('does not take focus back from a field clicked outside a search popup', async () => {
+  render(h(Select<string>, { ...choices, onItemSelect: vi.fn() }, h(Button, { text: 'Search' })))
+  render(h('input', { 'aria-label': 'Title' }))
+  fireEvent.click(screen.getByText('Search'))
+  const input = await screen.findByRole('combobox')
+  await waitFor(() => expect(document.activeElement).toBe(input))
+  const title = screen.getByRole('textbox', { name: 'Title' })
+  fireEvent.pointerDown(title, { pointerType: 'mouse', button: 0 })
+  fireEvent.mouseDown(title)
+  title.focus()
+  fireEvent.mouseUp(title)
+  fireEvent.click(title)
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+  await new Promise(requestAnimationFrame)
+  expect(document.activeElement).toBe(title)
+})
+
+it('returns focus to the search trigger on Escape without committing', async () => {
+  const onItemSelect = vi.fn()
+  render(h(Select<string>, { ...choices, onItemSelect }, h(Button, { text: 'Search' })))
+  const trigger = screen.getByRole('button', { name: 'Search' })
+  fireEvent.click(trigger)
+  const input = await screen.findByRole('combobox')
+  await waitFor(() => expect(document.activeElement).toBe(input))
+  fireEvent.keyDown(input, { key: 'Escape' })
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+  expect(onItemSelect).not.toHaveBeenCalled()
+})
+
+it('navigates from the custom result reached by Tab without skipping its neighbour', async () => {
+  render(
+    h(
+      Select<string>,
+      {
+        ...choices,
+        onItemSelect: vi.fn(),
+        createNewItemFromQuery: String,
+        createNewItemRenderer: (query, active, onClick) => h(MenuItem, { key: query, text: query, active, onClick }),
+      },
+      h(Button, { text: 'Search' }),
+    ),
+  )
+  fireEvent.click(screen.getByText('Search'))
+  const input = await screen.findByRole('combobox')
+  fireEvent.change(input, { target: { value: 'Custom' } })
+  const custom = screen.getByRole('option', { name: 'Custom' })
+  act(() => custom.focus())
+  expect(input.getAttribute('aria-activedescendant')).toBe(custom.id)
+  fireEvent.keyDown(custom, { key: 'ArrowUp' })
+  expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Token' }))
+})
+
+it('moves focus across unmounted result pages, skipping disabled options', async () => {
+  const onItemSelect = vi.fn()
+  const items = Array.from({ length: 546 }, (_, i) => 'Operator ' + i)
+  render(
+    h(
+      Select<string>,
+      { ...choices, items, itemDisabled: (item) => item === items.at(-1), onItemSelect },
+      h(Button, { text: 'Search' }),
+    ),
+  )
+  fireEvent.click(screen.getByText('Search'))
+  const first = await screen.findByRole('option', { name: 'Operator 0' })
+  expect(screen.queryByRole('option', { name: 'Operator 544' })).toBeNull()
+  act(() => first.focus())
+  fireEvent.keyDown(first, { key: 'ArrowUp' })
+  const last = screen.getByRole('option', { name: 'Operator 544' })
+  expect(document.activeElement).toBe(last)
+  fireEvent.keyDown(last, { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(first)
+  expect(onItemSelect).not.toHaveBeenCalled()
+})
+
 it.each(['Enter', ' '])('commits only the focused result and ignores held %j after focus returns', async (key) => {
   const onItemSelect = vi.fn()
   const itemRenderer: SelectProps<string>['itemRenderer'] = (item, props) =>
@@ -325,15 +453,16 @@ it.each(['Enter', ' '])('commits only the focused result and ignores held %j aft
   await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBe(result.id))
   expect(document.activeElement).toBe(result)
   fireEvent.keyDown(result, { key: 'ArrowDown' })
-  expect(input.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Medic' }).id)
-  expect(document.activeElement).toBe(result)
-  fireEvent.keyDown(result, { key })
+  const next = screen.getByRole('option', { name: 'Medic' })
+  expect(input.getAttribute('aria-activedescendant')).toBe(next.id)
+  expect(document.activeElement).toBe(next)
+  fireEvent.keyDown(next, { key })
   await waitFor(() => expect(document.activeElement).toBe(trigger))
   fireEvent.keyDown(trigger, { key, repeat: true })
   fireEvent.keyUp(trigger, { key })
   expect(trigger.getAttribute('aria-expanded')).toBe('false')
   expect(onItemSelect).toHaveBeenCalledOnce()
-  expect(onItemSelect.mock.calls[0][0]).toBe('Token')
+  expect(onItemSelect.mock.calls[0][0]).toBe('Medic')
   fireEvent.keyDown(trigger, { key })
   fireEvent.keyUp(trigger, { key })
   await screen.findByRole('listbox')
@@ -435,27 +564,41 @@ function renderSelectedTags() {
   return { input, remove, onRemove, onClear, onItemSelect }
 }
 
-it.each(['ArrowRight', 'Delete'])('preserves native %s editing after navigating to a tag', (key) => {
+it.each(['ArrowRight', 'Delete'])('handles %s on a tag without also editing the query', (key) => {
   const { input, onRemove } = renderSelectedTags()
   fireEvent.change(input, { target: { value: '白雪' } })
   input.setSelectionRange(0, 0)
   fireEvent.keyDown(input, { key: 'ArrowLeft' })
 
-  // The browser must still move the caret or delete the next character.
-  expect(fireEvent.keyDown(input, { key })).toBe(true)
+  expect(fireEvent.keyDown(input, { key })).toBe(false)
   expect(onRemove.mock.calls).toEqual(key === 'Delete' ? [['Token']] : [])
+  // Once back at the start of the query, Delete belongs to the input again.
+  expect(fireEvent.keyDown(input, { key: 'Delete' })).toBe(true)
+  expect(onRemove).toHaveBeenCalledTimes(key === 'Delete' ? 1 : 0)
 })
 
-it.each(['Enter', ' '])('returns to the multi-select input on %j without deleting the focused tag', (key) => {
+it.each(['Enter', ' '])('removes just the focused tag on release of %j and returns to the query', (key) => {
   const { input, remove, onRemove, onClear, onItemSelect } = renderSelectedTags()
   remove.focus()
   expect(fireEvent.keyDown(remove, { key })).toBe(false)
+  fireEvent.keyDown(remove, { key, repeat: true })
+  expect(onRemove).not.toHaveBeenCalled()
   expect(document.activeElement).toBe(remove)
   fireEvent.keyUp(remove, { key })
   expect(document.activeElement).toBe(input)
-  expect(onRemove).not.toHaveBeenCalled()
+  expect(onRemove.mock.calls).toEqual([['Medic']])
   expect(onClear).not.toHaveBeenCalled()
   expect(onItemSelect).not.toHaveBeenCalled()
+})
+
+it('resumes native deletion when the user clicks back into the query', () => {
+  const { input, onRemove } = renderSelectedTags()
+  fireEvent.change(input, { target: { value: '白雪' } })
+  input.setSelectionRange(0, 0)
+  fireEvent.keyDown(input, { key: 'ArrowLeft' })
+  fireEvent.pointerDown(input)
+  expect(fireEvent.keyDown(input, { key: 'Delete' })).toBe(true)
+  expect(onRemove).not.toHaveBeenCalled()
 })
 
 it('refocuses the multi-select input after removing a tag or clearing all tags', async () => {
