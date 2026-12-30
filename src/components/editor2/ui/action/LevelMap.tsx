@@ -18,7 +18,7 @@ import {
   TileClickMessage,
   getMapUrl,
 } from '../../../editor/floatingMap/connection'
-import { editorAtoms } from '../../core/editor-state'
+import { editorAtoms, useEdit } from '../../core/editor-state'
 import s from './LevelMap.module.css'
 
 interface LevelMapProps {
@@ -78,7 +78,8 @@ export const LevelMap: FC<LevelMapProps> = memo(({ className }) => {
   const [initialized, setInitialized] = useAtom(initializedAtom)
   const shouldInitialize = useAtomValue(shouldInitializeAtom)
   const stageName = useAtomValue(stageNameAtom)
-  const [activeLocation, setActiveLocation] = useAtom(activeActionLocationAtom)
+  const activeLocation = useAtomValue(activeActionLocationAtom)
+  const edit = useEdit()
   const level = useMemo(() => (stageName ? findLevelByStageName(levels, stageName) : undefined), [stageName, levels])
   const [mapStatus, setMapStatus] = useState<MapStatus>('idle')
   const [iframeWindow, setIframeWindow] = useState<Window | null>(null)
@@ -111,7 +112,14 @@ export const LevelMap: FC<LevelMapProps> = memo(({ className }) => {
 
   useMessage<TileClickMessage>(MAP_ORIGIN, 'tileClick', (message) => {
     const location = message.data.maaLocation
-    setActiveLocation(location)
+    edit((get, set, skip) => {
+      const previous = get(activeActionLocationAtom)
+      if (previous?.[0] === location[0] && previous?.[1] === location[1]) return skip
+      const before = get(editorAtoms.actions)
+      set(activeActionLocationAtom, location)
+      if (get(editorAtoms.actions) === before) return skip
+      return { action: 'set-action-location', desc: t.actions.editor2.set_action_location }
+    })
   })
 
   useMessage<MapReadyMessage>(MAP_ORIGIN, 'mapReady', () => {

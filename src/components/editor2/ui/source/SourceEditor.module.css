@@ -18,9 +18,21 @@
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  min-height: 0;
+  overflow: auto;
   gap: 0.5rem;
   padding: 0.5rem 2rem;
   background: var(--ui-page);
+
+  @media (width < 768px) {
+    padding-inline: 1rem;
+  }
+}
+.validation {
+  flex-shrink: 0;
+  max-height: 35dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 .summary {
   cursor: pointer;
@@ -30,6 +42,7 @@
 }
 .source {
   flex-grow: 1;
+  min-height: 8rem;
   padding: 0.25rem;
   resize: none;
   border: 1px solid #e5e7eb;

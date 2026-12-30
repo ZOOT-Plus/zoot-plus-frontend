@@ -14,6 +14,12 @@
   order: 1;
 }
 
+@media (width < 384px) {
+  .profile {
+    padding-inline: 1rem;
+  }
+}
+
 @media (min-width: 768px) {
   .profile {
     flex-direction: row;

@@ -24,17 +24,14 @@ import { UserName } from './UserName'
 import { EDifficulty } from './entity/EDifficulty'
 import { EDifficultyLevel, NeoELevel } from './entity/ELevel'
 
-export const NeoOperationCard = ({
-  operation,
-  selected,
-  selectable,
-  onSelect,
-}: {
+interface OperationCardProps {
   operation: Operation
   selectable?: boolean
   selected?: boolean
   onSelect?: (operation: Operation, selected: boolean) => void
-}) => {
+}
+
+export const NeoOperationCard = ({ operation, ...selection }: OperationCardProps) => {
   const t = useTranslation()
   const { data: levels } = useLevels()
 
@@ -98,7 +95,7 @@ export const NeoOperationCard = ({
                   count: operation.views,
                 })}
               >
-                <div>
+                <div className={s.views}>
                   <Icon icon={Eye} className={s.metaIcon} />
                   <span>{operation.views}</span>
                 </div>
@@ -120,18 +117,12 @@ export const NeoOperationCard = ({
         )}
       />
 
-      <CardActions
-        className={s.actions}
-        operation={operation}
-        selectable={selectable}
-        selected={selected}
-        onSelect={onSelect}
-      />
+      <CardActions className={s.actions} operation={operation} {...selection} />
     </li>
   )
 }
 
-export const OperationCard = ({ operation }: { operation: Operation }) => {
+export const OperationCard = ({ operation, ...selection }: OperationCardProps) => {
   const t = useTranslation()
   const { data: levels } = useLevels()
 
@@ -222,7 +213,7 @@ export const OperationCard = ({ operation }: { operation: Operation }) => {
           </Card>
         )}
       />
-      <CardActions className={s.rowActions} operation={operation} />
+      <CardActions className={s.rowActions} operation={operation} {...selection} />
     </li>
   )
 }
@@ -268,13 +259,7 @@ const CardActions = ({
   selected,
   selectable,
   onSelect,
-}: {
-  className?: string
-  operation: Operation
-  selectable?: boolean
-  selected?: boolean
-  onSelect?: (operation: Operation, selected: boolean) => void
-}) => {
+}: OperationCardProps & { className: string }) => {
   const t = useTranslation()
   return selectable ? (
     <Button
@@ -282,7 +267,9 @@ const CardActions = ({
       minimal={!selected}
       outlined={!selected}
       intent="primary"
-      className={s.actions}
+      className={className}
+      aria-label={t.components.OperationCard.select_job({ title: operation.parsedContent.doc.title })}
+      aria-pressed={!!selected}
       icon={selected ? Check : <span data-icon="" className={s.emptyCheck} />}
       onClick={() => onSelect?.(operation, !selected)}
     />
@@ -292,14 +279,25 @@ const CardActions = ({
         <Button
           small
           icon={Download}
+          aria-label={t.components.OperationCard.download_json}
           onClick={() => handleLazyDownloadJSON(operation.id, operation.parsedContent.doc.title)}
         />
       </Tooltip>
       <Tooltip placement="bottom" content={<div className={s.hint}>{t.components.OperationCard.copy_secret_code}</div>}>
-        <Button small icon={Clipboard} onClick={() => copyShortCode({ id: operation.id, type: 'operation' })} />
+        <Button
+          small
+          icon={Clipboard}
+          aria-label={t.components.OperationCard.copy_secret_code}
+          onClick={() => copyShortCode({ id: operation.id, type: 'operation' })}
+        />
       </Tooltip>
       <Tooltip placement="bottom" content={<div className={s.hint}>{t.components.OperationCard.add_to_job_set}</div>}>
-        <AddToOperationSetButton small icon={Plus} operationIds={[operation.id]} />
+        <AddToOperationSetButton
+          small
+          icon={Plus}
+          aria-label={t.components.OperationCard.add_to_job_set}
+          operationIds={[operation.id]}
+        />
       </Tooltip>
     </div>
   )

@@ -29,6 +29,7 @@ import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { actionDocColors, operatorDirections } from '../../../models/operator'
 import { ACTION_TYPE_ITEMS, findActionType } from '../../../models/types'
 import { useMessage } from '../../../utils/messenger'
+import { useCurrentSize } from '../../../utils/useCurrenSize'
 import { Sortable, useEditorDragSensors } from '../../dnd'
 import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
 import { MAP_ORIGIN, TileClickMessage } from '../../editor/floatingMap/connection'
@@ -67,6 +68,8 @@ const getStringActionValue = (action: EditorAction, key: string, fallback = '') 
 
 export const LegacyActionEditor: FC = () => {
   const t = useTranslation()
+  const { isLG } = useCurrentSize()
+  const locationLabels = t.components.editor.action.EditorActionOperatorLocation
   const actions = useAtomValue(editorAtoms.actions)
   const operators = useAtomValue(editorAtoms.operators)
   const operatorGroups = useAtomValue(editorAtoms.groups)
@@ -344,9 +347,9 @@ export const LegacyActionEditor: FC = () => {
                 action={draft}
                 field="location"
                 length={2}
-                label={t.components.editor.action.EditorActionOperatorLocation.operator_location}
-                description={t.components.editor.action.EditorActionOperatorLocation.map_location_description}
-                helperText={t.components.editor.action.EditorActionOperatorLocation.click_on_map}
+                label={locationLabels.operator_location}
+                description={locationLabels.map_location_description}
+                helperText={isLG ? locationLabels.enter_coordinates : locationLabels.click_on_map}
                 onChange={setField}
               />
             )}

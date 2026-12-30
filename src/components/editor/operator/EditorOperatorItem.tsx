@@ -43,7 +43,7 @@ export const EditorOperatorItem = ({
         <h3 className={s.operatorName}>{getLocalizedOperatorName(operator.name, language)}</h3>
         <div className={s.skill}>
           {t.components.editor.operator.EditorOperatorItem.skill_number({
-            count: operator.skill,
+            count: operator.skill ?? 0,
           })}
           : {skillUsage}
         </div>

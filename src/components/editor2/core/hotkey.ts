@@ -16,11 +16,12 @@ export function useEditorHistoryKeyboard() {
         const throttledUndo = throttle(undo, 100)
         const throttledRedo = throttle(redo, 100)
         const onKeyDown = (e: KeyboardEvent) => {
-          if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
+          const ctrlY = e.code === 'KeyY' && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey
+          if (ctrlY || (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey))) {
             if (shouldUseNativeUndo()) {
               return
             }
-            if (e.shiftKey) {
+            if (ctrlY || e.shiftKey) {
               throttledRedo()
             } else {
               throttledUndo()

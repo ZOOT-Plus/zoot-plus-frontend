@@ -25,13 +25,13 @@ export const EditorPage = withSuspensable(() => {
   const navigate = useNavigate()
   const id = params.id ? +params.id : undefined
   const isNew = !id
-  const apiOperation = useOperation({
+  const { data: apiOperation, mutate: refreshOperation } = useOperation({
     id,
     suspense: true,
     revalidateOnFocus: false,
     revalidateIfStale: false,
     revalidateOnReconnect: false,
-  }).data
+  })
   const t = useTranslation()
   const store = useStore()
   const fatalErrors = useAtomValue(editorAtoms.fatalErrors)
@@ -135,6 +135,9 @@ export const EditorPage = withSuspensable(() => {
               status,
               type,
             })
+            // The viewer shares this key and may otherwise reuse the pre-edit
+            // response for the full SWR deduplication interval.
+            await refreshOperation()
             AppToaster.show({
               message: i18n.pages.editor.edit.success,
               intent: 'success',
@@ -157,7 +160,7 @@ export const EditorPage = withSuspensable(() => {
         await wrapErrorMessage((e) => i18n.pages.editor.upload_failed({ error: formatError(e) }), upload())
         return true
       },
-      [id, navigate],
+      [id, navigate, refreshOperation],
     ),
   )
 

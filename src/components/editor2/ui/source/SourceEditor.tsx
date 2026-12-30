@@ -199,6 +199,7 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
       >
         <div className={s.workspace}>
           <Callout
+            className={s.validation}
             title={
               errors.length || warnings.length
                 ? t.components.editor2.SourceEditor.validation_failed

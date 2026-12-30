@@ -312,7 +312,7 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
           {t.components.OperatorMatcher.match_operators}
         </Button>
         {settings.ownedOperators.length > 0 && (
-          <ButtonGroup>
+          <ButtonGroup className={s.matchModes}>
             {modeOptions.map(({ mode, text }) => (
               <Button
                 key={mode}
@@ -378,6 +378,7 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
         </DialogBody>
 
         <DialogFooter
+          className={s.matchFooter}
           actions={
             <>
               {settings.ownedOperators.length > 0 && (

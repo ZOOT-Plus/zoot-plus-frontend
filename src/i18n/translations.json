@@ -1728,6 +1728,10 @@
             "cn": "可在地图上点击以选择位置",
             "en": "Click on the map to select a location"
           },
+          "enter_coordinates": {
+            "cn": "请手动输入 X、Y 坐标",
+            "en": "Enter the X and Y coordinates"
+          },
           "x_coordinate": {
             "cn": "X 坐标",
             "en": "X Coordinate"
@@ -2417,6 +2421,10 @@
           "not_passed": {
             "cn": "未通过",
             "en": "Not passed"
+          },
+          "not_synced": {
+            "cn": "未同步，保留上次的表单内容",
+            "en": "Not synced. Previous form values kept."
           }
         },
         "SourceEditorHeader": {
@@ -3045,6 +3053,18 @@
           "cn": "所有子评论都会被删除。",
           "en": "All replies will be deleted as well."
         },
+        "delete_failed": {
+          "cn": "删除评论失败：{{error}}",
+          "en": "Failed to delete comment: {{error}}"
+        },
+        "like": {
+          "cn": "赞同评论，当前 {{count}} 赞",
+          "en": "Like comment ({{count}})"
+        },
+        "dislike": {
+          "cn": "不赞同评论",
+          "en": "Dislike comment"
+        },
         "rating_failed": {
           "cn": "评分失败：{{error}}",
           "en": "Rating failed: {{error}}"
@@ -3310,6 +3330,14 @@
           "cn": "作业评分",
           "en": "Job Rating"
         },
+        "like": {
+          "cn": "好评",
+          "en": "Like"
+        },
+        "dislike": {
+          "cn": "差评",
+          "en": "Dislike"
+        },
         "views": {
           "cn": "浏览量",
           "en": "Views"
@@ -3565,6 +3593,10 @@
       }
     },
     "OperationCard": {
+      "select_job": {
+        "cn": "选择作业：{{title}}",
+        "en": "Select Job: {{title}}"
+      },
       "private": {
         "cn": "私有",
         "en": "Private"
@@ -3656,6 +3688,14 @@
       "enable_multi_select": {
         "cn": "启动多选",
         "en": "Enable Multi-select"
+      },
+      "grid_view": {
+        "cn": "网格视图",
+        "en": "Grid View"
+      },
+      "list_view": {
+        "cn": "列表视图",
+        "en": "List View"
       },
       "search_placeholder": {
         "cn": "标题、描述、神秘代码",

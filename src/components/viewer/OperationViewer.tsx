@@ -386,6 +386,8 @@ function OperationViewerInner({
               <Tooltip content="o(*≧▽≦)ツ" placement="bottom">
                 <Button
                   icon={ThumbsUp}
+                  aria-label={t.components.viewer.OperationViewer.like}
+                  aria-pressed={operation.ratingType === OpRatingType.Like}
                   className={s.like}
                   intent={operation.ratingType === OpRatingType.Like ? 'success' : 'none'}
                   active={operation.ratingType === OpRatingType.Like}
@@ -395,6 +397,8 @@ function OperationViewerInner({
               <Tooltip content=" ヽ(。>д<)ｐ" placement="bottom">
                 <Button
                   icon={ThumbsDown}
+                  aria-label={t.components.viewer.OperationViewer.dislike}
+                  aria-pressed={operation.ratingType === OpRatingType.Dislike}
                   className={s.dislike}
                   intent={operation.ratingType === OpRatingType.Dislike ? 'danger' : 'none'}
                   active={operation.ratingType === OpRatingType.Dislike}

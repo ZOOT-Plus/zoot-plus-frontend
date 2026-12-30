@@ -1,14 +1,17 @@
 import { Callout } from 'components/ui/Display'
 import { Tooltip } from 'components/ui/Popover'
 import camelcaseKeys from 'camelcase-keys'
-import { FC, useMemo, useState } from 'react'
+import { debounce, isEqual } from 'lodash-es'
+import { FC, type Ref, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
+import { useEffectEvent } from '../../../utils/react'
 import { useAfterRender } from '../../../utils/useAfterRender'
 import { DrawerLayout } from '../../drawer/DrawerLayout'
 import { toEditableOperation, toMaaOperation } from '../converter'
+import { canRenderSource } from '../validation'
 import { SourceEditorHeader } from './SourceEditorHeader'
 import s from './SourceEditor.module.css'
 
@@ -17,14 +20,14 @@ export interface SourceEditorProps {
   triggerValidation: () => void
 }
 
-export const SourceEditor: FC<SourceEditorProps> = ({
+export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => void> }> = ({
   form: {
     getValues,
-    watch,
     reset,
     formState: { errors },
   },
   triggerValidation,
+  flushRef,
 }) => {
   const t = useTranslation()
   const hasValidationErrors = !!Object.keys(errors).length
@@ -44,26 +47,40 @@ export const SourceEditor: FC<SourceEditorProps> = ({
   const [text, setText] = useState(initialText)
   const [jsonError, setJsonError] = useState<string>()
 
-  const handleChange = (text: string) => {
+  const apply = useEffectEvent((text: string) => {
     try {
-      setJsonError(undefined)
-
       const json = JSON.parse(text)
-      reset(toEditableOperation(camelcaseKeys(json, { deep: true })), {
-        keepDefaultValues: true,
-      })
+      const draft = camelcaseKeys(json, { deep: true })
+      if (!canRenderSource(draft)) {
+        setJsonError(t.components.editor.source.SourceEditor.structure_error)
+        return
+      }
+      setJsonError(undefined)
+      const current = getValues()
+      const previous = toMaaOperation(current)
+      if (isEqual(json, previous)) return
 
-      afterRender(triggerValidation)
+      // Editing a title or formatting JSON must not orphan an open row editor.
+      const next = toEditableOperation(draft)
+      if (isEqual(json.opers, previous.opers)) next.opers = current.opers
+      if (isEqual(json.groups, previous.groups)) next.groups = current.groups
+      if (isEqual(json.actions, previous.actions)) next.actions = current.actions
+      reset(next, { keepDefaultValues: true })
+      void afterRender(triggerValidation)
     } catch (e) {
       if (e instanceof SyntaxError) {
-        setJsonError(t.components.editor.source.SourceEditor.syntax_error)
+        setJsonError(t.components.editor.source.SourceEditor.syntax_error_short)
       } else {
-        // this will most likely not happen
         console.warn(e)
         setJsonError(t.components.editor.source.SourceEditor.structure_error)
       }
     }
-  }
+  })
+
+  // Resetting a large action list on each keystroke would remount every row.
+  const [sync] = useState(() => debounce(apply, 300))
+  useEffect(() => () => sync.cancel(), [sync])
+  useImperativeHandle(flushRef, () => () => sync.flush(), [sync])
 
   return (
     <DrawerLayout
@@ -71,8 +88,9 @@ export const SourceEditor: FC<SourceEditorProps> = ({
         <SourceEditorHeader
           text={text}
           onChange={(text) => {
+            sync.cancel()
             setText(text)
-            handleChange(text)
+            apply(text)
           }}
         />
       }
@@ -85,9 +103,7 @@ export const SourceEditor: FC<SourceEditorProps> = ({
           <div className={s.result}>
             <Callout
               title={t.components.editor.source.SourceEditor.json_validation({
-                status: jsonError
-                  ? t.components.editor.source.SourceEditor.syntax_error_short
-                  : t.components.editor.source.SourceEditor.passed,
+                status: jsonError ?? t.components.editor.source.SourceEditor.passed,
               })}
               intent={jsonError ? 'warning' : 'success'}
             />
@@ -100,19 +116,24 @@ export const SourceEditor: FC<SourceEditorProps> = ({
           >
             <Callout
               title={t.components.editor.source.SourceEditor.form_validation({
-                status: hasValidationErrors
-                  ? t.components.editor.source.SourceEditor.not_passed
-                  : t.components.editor.source.SourceEditor.passed,
+                status: jsonError
+                  ? t.components.editor.source.SourceEditor.not_synced
+                  : hasValidationErrors
+                    ? t.components.editor.source.SourceEditor.not_passed
+                    : t.components.editor.source.SourceEditor.passed,
               })}
-              intent={hasValidationErrors ? 'warning' : 'success'}
+              intent={jsonError || hasValidationErrors ? 'warning' : 'success'}
             />
           </Tooltip>
         </div>
         <textarea
           className={s.code}
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={(e) => handleChange(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            sync(e.target.value)
+          }}
+          onBlur={() => sync.flush()}
         />
       </div>
     </DrawerLayout>

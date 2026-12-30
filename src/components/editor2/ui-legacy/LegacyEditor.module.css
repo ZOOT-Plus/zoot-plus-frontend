@@ -166,6 +166,7 @@
   flex-wrap: wrap;
 }
 .operator {
+  max-width: calc(100% - 0.5rem);
   margin: 0.5rem 0.5rem 0 0;
 }
 .groupsHeading {
@@ -175,5 +176,13 @@
   position: relative;
 }
 .group {
+  max-width: calc(100% - 1rem);
   margin: 1rem 1rem 0 0;
+}
+@media (width < 480px) {
+  .operator,
+  .group {
+    max-width: 100%;
+    margin-right: 0;
+  }
 }

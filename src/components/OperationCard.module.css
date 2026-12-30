@@ -3,6 +3,9 @@
 .row {
   position: relative;
 }
+.item {
+  container-type: inline-size;
+}
 .card,
 .setCard {
   display: flex;
@@ -11,6 +14,9 @@
 }
 .card {
   height: 100%;
+}
+.level {
+  flex-wrap: wrap;
 }
 .ellipsis,
 .setName,
@@ -40,6 +46,24 @@
 .title > :is(.badge, .status) {
   flex-shrink: 0;
 }
+@container (width < 21rem) {
+  /* Keep the type and visibility together when two tags crowd out the name. */
+  .title:has(> :nth-child(3)) {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    & > .ellipsis {
+      flex-basis: 100%;
+    }
+    & > :nth-child(2) {
+      margin-left: 0;
+    }
+  }
+}
+@media (width < 480px) {
+  .setTitle {
+    margin-right: 2rem;
+  }
+}
 .status {
   opacity: 0.75;
 }
@@ -68,6 +92,25 @@
 .titleRow,
 .buttons {
   display: flex;
+}
+.footer:has(> .author) {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+.footer .score {
+  /* Horizontal ratings use row-reverse. Keep the label above the stars when wrapping. */
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+}
+.views {
+  white-space: nowrap;
+}
+.author {
+  margin-left: auto;
+}
+.author,
+.metadata {
+  overflow-wrap: anywhere;
 }
 .rating {
   gap: 0.375rem;
@@ -132,6 +175,7 @@
 .identity {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 0.75rem;
 }
 .titleRow {
@@ -139,6 +183,7 @@
 }
 .rowTitle {
   display: inline-block;
+  overflow-wrap: anywhere;
   padding-bottom: 0.25rem;
   border-bottom: 2px solid var(--ui-line);
   margin-bottom: 0.5rem;
@@ -170,6 +215,14 @@
   }
   .column {
     width: 50%;
+  }
+}
+@media (width < 1280px) {
+  .titleRow {
+    padding-right: 2rem;
+  }
+  .row:has(> .rowActions.buttons) .titleRow {
+    padding-right: 5.5rem;
   }
 }
 @media (min-width: 1280px) {

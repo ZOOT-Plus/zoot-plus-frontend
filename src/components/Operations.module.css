@@ -4,6 +4,7 @@
   margin-bottom: 1rem;
 }
 .heading {
+  container-type: inline-size;
   margin-bottom: 1.5rem;
 }
 .tabs {
@@ -22,6 +23,21 @@
 }
 .multiSelect {
   margin: 0 0.5rem 0 auto;
+}
+@container (width < 21rem) {
+  .tabs {
+    padding-left: 0;
+    & > [role='tablist'] {
+      column-gap: 0.375rem;
+    }
+    & [role='tab'] {
+      margin-right: 0;
+    }
+  }
+  .separator,
+  .multiSelect {
+    margin-right: 0;
+  }
 }
 .searchRow,
 .sortRow,
@@ -129,6 +145,32 @@
 }
 .matcher {
   gap: 0.25rem;
+}
+.matchModes {
+  max-width: 100%;
+  flex-wrap: wrap;
+
+  & > button {
+    flex: 1 0 max-content;
+  }
+}
+.matchFooter {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  & > :first-child:empty {
+    display: none;
+  }
+  & > :last-child {
+    margin-left: auto;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  & > :last-child > button {
+    margin: 0;
+    white-space: nowrap;
+  }
 }
 .stale {
   margin-left: 0.25rem;

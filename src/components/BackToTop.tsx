@@ -2,7 +2,10 @@ import { Button } from 'components/ui/Button'
 import { Triangle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { useTranslation } from '../i18n/i18n'
+
 export const BackToTop = () => {
+  const t = useTranslation()
   const [showButton, setShowButton] = useState(false)
   useEffect(() => {
     const handleScroll = () => {
@@ -25,6 +28,7 @@ export const BackToTop = () => {
       {showButton && (
         <Button
           onClick={handleClickButton}
+          title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorBackToTop.back_to_top}
           style={{
             position: 'fixed',
             bottom: 20,

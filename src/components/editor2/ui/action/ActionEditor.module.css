@@ -2,6 +2,11 @@
   flex-grow: 1;
   min-height: 0;
   padding: 0 1rem 1rem;
+
+  @media (width < 768px) {
+    /* Let the last action scroll clear of the fixed back-to-top button. */
+    padding-bottom: 4.5rem;
+  }
 }
 .header {
   position: sticky;
@@ -54,11 +59,15 @@
   align-items: center;
 }
 .linker {
-  color: #9ca3af;
+  color: var(--ui-muted);
 }
-.sequence > [data-sorting] .insert,
-.linker:not(:hover) .revealOnHover:not(:focus) {
+.sequence > [data-sorting] .insert {
   opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .linker:not(:hover) .revealOnHover:not(:focus) {
+    opacity: 0;
+  }
 }
 .add {
   color: inherit;

@@ -5,7 +5,7 @@ import { Tooltip } from 'components/ui/Popover'
 import { Check, Ellipsis, FolderPlus, Slash, Trash2, X } from 'lucide-react'
 import { UseOperationsParams, useOperations } from 'apis/operation'
 import { useAtomValue } from 'jotai'
-import { ComponentType, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { ComponentType, useEffect, useMemo, useRef, useState } from 'react'
 
 import { neoLayoutAtom } from 'store/pref'
 
@@ -131,25 +131,7 @@ export function OperationListView({
     }
   }
 
-  const items: ReactNode = neoLayout ? (
-    <ul className={s.grid}>
-      {visibleOperations.map(({ operation }) => (
-        <NeoOperationCard
-          operation={operation}
-          key={operation.id}
-          selectable={multiselect}
-          selected={selectedOperations?.some((op) => op.id === operation.id)}
-          onSelect={onSelect}
-        />
-      ))}
-    </ul>
-  ) : (
-    <ul>
-      {visibleOperations.map(({ operation }) => (
-        <OperationCard operation={operation} key={operation.id} />
-      ))}
-    </ul>
-  )
+  const Item = neoLayout ? NeoOperationCard : OperationCard
 
   return (
     <>
@@ -209,7 +191,17 @@ export function OperationListView({
         </Callout>
       )}
 
-      {items}
+      <ul className={neoLayout ? s.grid : undefined}>
+        {visibleOperations.map(({ operation }) => (
+          <Item
+            operation={operation}
+            key={operation.id}
+            selectable={multiselect}
+            selected={selectedOperations.some((op) => op.id === operation.id)}
+            onSelect={onSelect}
+          />
+        ))}
+      </ul>
 
       {isReachingEnd && visibleOperations.length === 0 && (
         <NonIdealState

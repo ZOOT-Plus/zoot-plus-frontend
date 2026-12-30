@@ -4,7 +4,7 @@ import { Tooltip } from 'components/ui/Popover'
 import { Upload } from 'lucide-react'
 import { isEqual } from 'lodash-es'
 import { CopilotSetStatus } from 'zoot-plus-client'
-import { ComponentType, useMemo, useState } from 'react'
+import { ComponentType, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useParams } from 'react-router-dom'
 
@@ -16,9 +16,9 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { createOperation, updateOperation, useOperation } from '../apis/operation'
 import { withSuspensable } from '../components/Suspensable'
 import { AppToaster } from '../components/Toaster'
-import { patchOperation, toMaaOperation } from '../components/editor/converter'
+import { patchOperation, toMaaOperation, withEditorIds, withoutEditorIds } from '../components/editor/converter'
 import { SourceEditorButton } from '../components/editor/source/SourceEditorButton'
-import { AutosaveOptions, AutosaveSheet, isChangedSinceLastSave, useAutosave } from '../components/editor/useAutosave'
+import { AutosaveOptions, AutosaveSheet, useAutosave } from '../components/editor/useAutosave'
 import { validateOperation } from '../components/editor/validation'
 import { useTranslation } from '../i18n/i18n'
 import { toCopilotOperation } from '../models/converter'
@@ -50,12 +50,13 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
     const isNew = !id
     const submitAction = isNew ? t.pages.create.publish : t.pages.create.update
 
-    const apiOperation = useOperation({ id, suspense: true }).data
+    const { data: apiOperation, mutate: refreshOperation } = useOperation({ id, suspense: true })
 
-    const form = useForm<CopilotDocV1.Operation>({
-      // set form values by fetched data, or an empty operation by default
-      defaultValues: apiOperation ? toCopilotOperation(apiOperation) : defaultOperation,
-    })
+    const defaultValues = useMemo(
+      () => (apiOperation ? withEditorIds(toCopilotOperation(apiOperation)) : defaultOperation),
+      [apiOperation],
+    )
+    const form = useForm<CopilotDocV1.Operation>({ defaultValues })
     const { handleSubmit, getValues, trigger, reset, setValue, setError, clearErrors } = form
 
     // 作业类型：创建时可选，编辑时锁定为已保存的类型。videoUrl 仅 VIDEO 类型使用。
@@ -85,17 +86,26 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
       apply: applyTypeChange,
     })
 
+    const restoredDraft = useRef<CopilotDocV1.Operation>()
     const autosaveOptions: AutosaveOptions<CopilotDocV1.Operation> = useMemo(
       () => ({
         key: 'zoot-plus-editor',
         interval: 1000 * 60,
         limit: 20,
-        shouldSave: (operation, archive) => isChangedSinceLastSave(operation, archive) && isDirty(operation),
+        // Old archives may contain session-specific IDs. Restoring an older
+        // entry is not itself an edit and must not evict another draft.
+        shouldSave: (draft, [latest]) =>
+          isDirty(draft) &&
+          !isEqual(draft, restoredDraft.current) &&
+          (!latest || !isEqual(draft, withoutEditorIds(latest.v))),
+        onSave: () => {
+          restoredDraft.current = undefined
+        },
       }),
       [],
     )
 
-    const { archive } = useAutosave<CopilotDocV1.Operation>(getValues, autosaveOptions)
+    const { archive } = useAutosave(() => withoutEditorIds(getValues()), autosaveOptions)
 
     const [operationStatus, setOperationStatus] = useState<Operation['status']>(
       apiOperation ? apiOperation.status : CopilotSetStatus.Public,
@@ -153,6 +163,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
               status: operationStatus,
               type,
             })
+            await refreshOperation()
           }
         } catch (e) {
           // handle a special error
@@ -207,7 +218,10 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                 archive={archive}
                 options={autosaveOptions}
                 itemTitle={(record) => record.v.doc?.title || t.pages.create.untitled}
-                onRestore={(value) => reset(value, { keepDefaultValues: true })}
+                onRestore={(value) => {
+                  restoredDraft.current = withoutEditorIds(value)
+                  reset(withEditorIds(value), { keepDefaultValues: true })
+                }}
               />
               <SourceEditorButton className={s.toolbarAction} form={form} triggerValidation={triggerValidation} />
               <Button

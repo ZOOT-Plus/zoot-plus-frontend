@@ -44,6 +44,7 @@
   flex-grow: 1;
   display: flex;
   flex-wrap: wrap;
+  row-gap: 0.375rem;
   align-items: center;
   justify-content: flex-end;
   padding-block: 0.25rem;

@@ -137,6 +137,7 @@ const CardActions = ({ className, operationSet }: { className?: string; operatio
         <Button
           small
           icon={Clipboard}
+          aria-label={t.components.OperationSetCard.copy_secret_code}
           onClick={(e) => {
             e.stopPropagation()
             copyShortCode({ id: operationSet.id, type: 'operation-set' })

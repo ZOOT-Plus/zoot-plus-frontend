@@ -226,7 +226,7 @@ const CommentActions = ({ className, comment }: { className?: string; comment: C
     setPending(true)
 
     await wrapErrorMessage(
-      (e) => t.components.viewer.comment.rating_failed({ error: formatError(e) }),
+      (e) => t.components.viewer.comment.delete_failed({ error: formatError(e) }),
       deleteComment({ commentId: comment.commentId }),
     ).catch(console.warn)
 
@@ -306,6 +306,7 @@ const CommentRatingButtons = ({ comment }: { comment: CommentInfo }) => {
         minimal
         small
         className={s.like}
+        aria-label={t.components.viewer.comment.like({ count: like || 0 })}
         icon={<OutlinedIcon icon={ThumbsUp} size={14} />}
         onClick={() => rate(CommentRating.Like)}
       >
@@ -314,6 +315,7 @@ const CommentRatingButtons = ({ comment }: { comment: CommentInfo }) => {
       <Button
         minimal
         small
+        aria-label={t.components.viewer.comment.dislike}
         icon={<OutlinedIcon icon={ThumbsDown} size={14} />}
         onClick={() => rate(CommentRating.Dislike)}
       />

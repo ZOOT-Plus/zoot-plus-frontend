@@ -98,15 +98,18 @@
 }
 
 .operatorSlot {
+  max-width: calc(100% - 0.5rem);
   margin: 0.5rem 0.5rem 0 0;
 }
 
 .groupSlot {
+  max-width: calc(100% - 1rem);
   margin: 1rem 1rem 0 0;
 }
 
 .group {
   width: fit-content;
+  max-width: 100%;
 }
 
 .groupHeader,
@@ -123,6 +126,7 @@
 .operatorName {
   font-weight: 700;
   line-height: 1;
+  overflow-wrap: anywhere;
 }
 
 .groupName {
@@ -131,7 +135,8 @@
 
 .operator {
   width: 324px;
-  height: 72px;
+  max-width: 100%;
+  min-height: 72px;
 }
 
 .draggingOperator {
@@ -143,8 +148,27 @@
 }
 
 .details {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin-left: 1rem;
   flex-grow: 1;
+}
+
+@media (width < 480px) {
+  .operatorSlot,
+  .groupSlot {
+    max-width: 100%;
+    margin-right: 0;
+  }
+
+  .operator,
+  .group {
+    padding-inline: 0.75rem;
+  }
+
+  .details {
+    margin-left: 0.5rem;
+  }
 }
 
 .operatorName {
@@ -152,14 +176,9 @@
 }
 
 .skill {
-  color: #9ca3af;
+  color: var(--ui-muted);
   font-size: 0.75rem;
   line-height: 1rem;
-}
-
-:global(html[data-theme='dark']) .skill,
-:global(html[data-theme='high-contrast']) .skill {
-  color: var(--ui-text);
 }
 
 .remove {

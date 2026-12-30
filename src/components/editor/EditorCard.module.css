@@ -1,5 +1,7 @@
 .formHeader {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
   align-items: center;
   margin-bottom: 1rem;
 }
@@ -41,6 +43,7 @@
 
 .handle {
   cursor: grab;
+  touch-action: none;
   padding: 0.25rem;
   margin-top: -0.25rem;
   margin-left: -0.5rem;

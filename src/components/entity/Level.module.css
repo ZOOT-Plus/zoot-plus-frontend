@@ -35,12 +35,13 @@
 }
 
 .summaryText {
-  display: flex;
-  white-space: pre;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .stage {
   display: inline-block;
+  color: inherit;
   margin-block: auto;
   font-weight: 700;
 }

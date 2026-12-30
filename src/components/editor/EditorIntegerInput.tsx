@@ -44,6 +44,7 @@ export const EditorIntegerInput = <T extends FieldValues>({
 
   return (
     <NumericInput2
+      fill
       intOnly
       selectAllOnFocus
       minorStepSize={null}

@@ -61,12 +61,26 @@ export const Operations: ComponentType = withSuspensable(() => {
             icon={ListChecks}
             title={t.components.Operations.enable_multi_select}
             className={s.multiSelect}
-            active={multiselect}
+            disabled={tab !== 'operation'}
+            active={tab === 'operation' && multiselect}
+            aria-pressed={tab === 'operation' && multiselect}
             onClick={() => setMultiselect((v) => !v)}
           />
           <ButtonGroup>
-            <Button icon={LayoutGrid} active={neoLayout} onClick={() => setNeoLayout(true)} />
-            <Button icon={List} active={!neoLayout} onClick={() => setNeoLayout(false)} />
+            <Button
+              icon={LayoutGrid}
+              aria-label={t.components.Operations.grid_view}
+              aria-pressed={neoLayout}
+              active={neoLayout}
+              onClick={() => setNeoLayout(true)}
+            />
+            <Button
+              icon={List}
+              aria-label={t.components.Operations.list_view}
+              aria-pressed={!neoLayout}
+              active={!neoLayout}
+              onClick={() => setNeoLayout(false)}
+            />
           </ButtonGroup>
         </CardTitle>
         {tab === 'operation' && (

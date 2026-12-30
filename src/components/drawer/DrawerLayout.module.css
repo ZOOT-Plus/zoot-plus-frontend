@@ -6,7 +6,9 @@
 }
 .header {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
+  row-gap: 0.5rem;
   align-items: center;
   width: 100%;
   min-height: 3rem;

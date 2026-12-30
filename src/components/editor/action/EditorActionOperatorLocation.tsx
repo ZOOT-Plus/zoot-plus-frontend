@@ -8,6 +8,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { useTranslation } from '../../../i18n/i18n'
 import { Level } from '../../../models/operation'
 import { useMessage } from '../../../utils/messenger'
+import { useCurrentSize } from '../../../utils/useCurrenSize'
 import { FieldResetButton } from '../../FieldResetButton'
 import { FormField2 } from '../../FormField'
 import { useFloatingMap } from '../floatingMap/FloatingMapContext'
@@ -28,6 +29,8 @@ export const EditorActionOperatorLocation = ({
   ...controllerProps
 }: EditorActionOperatorLocationProps) => {
   const t = useTranslation()
+  const { isLG } = useCurrentSize()
+  const labels = t.components.editor.action.EditorActionOperatorLocation
   const isRequired = actionType === 'Deploy' || actionType === 'SetUnitLocation'
 
   const {
@@ -37,20 +40,20 @@ export const EditorActionOperatorLocation = ({
     name,
     control,
     rules: {
-      required: isRequired && t.components.editor.action.EditorActionOperatorLocation.location_required,
+      required: isRequired && labels.location_required,
       validate: (v) => {
         // v being undefined is allowed because the `required` rule will handle it properly
         if (v) {
           if (!(Array.isArray(v) && v.length === 2 && v.every((i) => i >= 0 && Number.isFinite(i)))) {
-            return t.components.editor.action.EditorActionOperatorLocation.invalid_location
+            return labels.invalid_location
           }
 
           if (level) {
             if (v[0] >= level.width) {
-              return t.components.editor.action.EditorActionOperatorLocation.x_out_of_range({ max: level.width - 1 })
+              return labels.x_out_of_range({ max: level.width - 1 })
             }
             if (v[1] >= level.height) {
-              return t.components.editor.action.EditorActionOperatorLocation.y_out_of_range({ max: level.height - 1 })
+              return labels.y_out_of_range({ max: level.height - 1 })
             }
           }
         }
@@ -95,21 +98,21 @@ export const EditorActionOperatorLocation = ({
 
   return (
     <FormField2
-      label={t.components.editor.action.EditorActionOperatorLocation.operator_location}
+      label={labels.operator_location}
       field="location"
       asterisk={isRequired}
       error={errors[name]}
-      description={t.components.editor.action.EditorActionOperatorLocation.map_location_description}
+      description={labels.map_location_description}
       className={s.parameter}
       FormGroupProps={{
-        helperText: t.components.editor.action.EditorActionOperatorLocation.click_on_map,
+        helperText: isLG ? labels.enter_coordinates : labels.click_on_map,
       }}
     >
       <div className={s.coordinates}>
         <InputGroup
           onChange={(v) => onChange(transform.fromX(castInteger(v.target.value)))}
           value={value?.[0]?.toString() ?? ''}
-          placeholder={t.components.editor.action.EditorActionOperatorLocation.x_coordinate}
+          placeholder={labels.x_coordinate}
           className={s.firstCoordinate}
           rightElement={
             <FieldResetButton disabled={value?.[0] === undefined} onReset={() => reset(transform.fromX(undefined))} />
@@ -119,7 +122,7 @@ export const EditorActionOperatorLocation = ({
         <InputGroup
           onChange={(v) => onChange(transform.fromY(castInteger(v.target.value)))}
           value={value?.[1]?.toString() ?? ''}
-          placeholder={t.components.editor.action.EditorActionOperatorLocation.y_coordinate}
+          placeholder={labels.y_coordinate}
           rightElement={
             <FieldResetButton disabled={value?.[1] === undefined} onReset={() => reset(transform.fromY(undefined))} />
           }

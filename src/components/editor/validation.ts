@@ -1,10 +1,47 @@
 import { DeepPartial, UseFormSetError } from 'react-hook-form'
+import * as z from 'zod'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 import { i18n } from '../../i18n/i18n'
 import { validateCopilotSchema } from '../../models/copilot.schema.validator'
 import { findActionType, validTypesFollowingBulletTime } from '../../models/types'
+
+// Guard the fields rendered immediately on reset, after key normalization.
+// Unlike submission, drafts allow missing fields and unfinished coordinates.
+const text = z.string().nullish()
+const number = z.number().nullish()
+const vector = z.array(z.number().nullable()).nullish()
+const performer = z.object({ name: text, role: text, skill: number, skillUsage: number, skillTimes: number })
+const opers = z.array(performer).optional()
+const action = performer.extend({
+  type: text,
+  direction: text,
+  location: vector,
+  distance: vector,
+  rect: vector,
+  begin: vector,
+  end: vector,
+  kills: number,
+  costs: number,
+  costChanges: number,
+  cooling: number,
+  preDelay: number,
+  rearDelay: number,
+  postDelay: number,
+  doc: text,
+})
+const sourceShape = z.object({
+  stageName: text,
+  minimumRequired: text,
+  doc: z.object({ title: text, details: text }).optional(),
+  opers,
+  groups: z.array(z.object({ name: text, opers })).optional(),
+  actions: z.array(action).optional(),
+})
+
+// Only check the shape. Parsing into a new value would strip extension fields.
+export const canRenderSource = (draft: unknown) => sourceShape.safeParse(draft).success
 
 export function validateOperation(
   operation: DeepPartial<CopilotDocV1.OperationSnakeCased>,

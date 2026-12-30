@@ -1,11 +1,13 @@
 .operator {
   display: flex;
   align-items: flex-start;
-  height: 72px;
+  min-height: 72px;
   width: 324px;
+  max-width: 100%;
 }
 .group {
   width: fit-content;
+  max-width: 100%;
 }
 .editing {
   background: #f3f4f6;
@@ -36,6 +38,16 @@
   margin-left: 1rem;
   flex-grow: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (width < 480px) {
+  .operator,
+  .group {
+    padding-inline: 0.75rem;
+  }
+  .details {
+    margin-left: 0.5rem;
+  }
 }
 .name,
 .groupName {
@@ -49,7 +61,7 @@
   white-space: nowrap;
 }
 .skill {
-  color: #9ca3af;
+  color: var(--ui-muted);
   font-size: 0.75rem;
   line-height: 1rem;
 }
@@ -63,6 +75,7 @@
 }
 .groupName {
   flex-grow: 1;
+  overflow-wrap: anywhere;
 }
 .member {
   margin-bottom: 0.5rem;
