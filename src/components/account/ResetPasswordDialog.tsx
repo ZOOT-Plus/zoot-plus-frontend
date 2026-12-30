@@ -3,19 +3,18 @@ import { Button } from 'components/ui/Button'
 import { Callout } from 'components/ui/Display'
 import { Dialog } from 'components/ui/Dialog'
 import { InputGroup } from 'components/ui/Forms'
-import { CircleAlert, KeyRound, Mail, RefreshCw, Save } from 'lucide-react'
-import { resetPassword, sendResetPasswordEmail } from 'apis/auth'
-import { FC, useState } from 'react'
-import { FieldErrors, useForm } from 'react-hook-form'
+import { CircleAlert, KeyRound, Save } from 'lucide-react'
+import { resetPassword } from 'apis/auth'
+import { FC } from 'react'
+import { useForm } from 'react-hook-form'
 
 import { useTranslation } from '../../i18n/i18n'
 import { formatError } from '../../utils/error'
-import { useNetworkState } from '../../utils/useNetworkState'
-import { wrapErrorMessage } from '../../utils/wrapErrorMessage'
 import { FormField } from '../FormField'
 import { GlobalErrorBoundary } from '../GlobalErrorBoundary'
 import { AppToaster } from '../Toaster'
 import { AuthFormEmailField, AuthFormPasswordField } from './AuthFormShared'
+import { EmailCodeButton } from './EmailCodeButton'
 
 interface ResetPasswordDialogProps {
   isOpen: boolean
@@ -35,11 +34,8 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
     control,
     handleSubmit,
     setError,
-    clearErrors,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm<FormValues>()
-
-  const globalError = (errors as FieldErrors<{ global: void }>).global?.message
+  } = useForm<FormValues>({ mode: 'onChange' })
 
   const onSubmit = handleSubmit(async (values) => {
     try {
@@ -56,7 +52,7 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
       onClose()
     } catch (e) {
       console.warn(e)
-      setError('global' as any, { message: formatError(e) })
+      setError('root', { message: formatError(e) })
     }
   })
 
@@ -70,10 +66,10 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
     >
       <div className={s.body}>
         <GlobalErrorBoundary>
-          <form>
-            {globalError && (
+          <form onSubmit={onSubmit}>
+            {errors.root?.message && (
               <Callout intent="danger" icon={CircleAlert} title={t.components.account.ResetPasswordDialog.error}>
-                {globalError}
+                {errors.root.message}
               </Callout>
             )}
 
@@ -81,8 +77,8 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
               field="email"
               control={control}
               error={errors.email}
-              inputGroupProps={({ field, fieldState }) => ({
-                rightElement: <RequestTokenButton email={field.value} disabled={!!fieldState.error} />,
+              inputGroupProps={({ field }) => ({
+                rightElement: <EmailCodeButton purpose="reset" email={field.value} disabled={isSubmitting} />,
               })}
             />
 
@@ -115,11 +111,6 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
                 loading={isSubmitting}
                 type="submit"
                 icon={Save}
-                onClick={(e) => {
-                  // manually clear the `global` error or else the submission will be blocked
-                  clearErrors()
-                  onSubmit(e)
-                }}
               >
                 {t.components.account.ResetPasswordDialog.save}
               </Button>
@@ -128,44 +119,5 @@ export const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ isOpen, onCl
         </GlobalErrorBoundary>
       </div>
     </Dialog>
-  )
-}
-
-const RequestTokenButton = ({ email, disabled }: { email: string; disabled: boolean }) => {
-  const t = useTranslation()
-  const { networkState, start, finish } = useNetworkState()
-  const [sent, setSent] = useState(false)
-
-  const handleClick = () => {
-    start()
-    wrapErrorMessage(
-      (e) =>
-        t.components.account.ResetPasswordDialog.get_code_failed({
-          error: formatError(e),
-        }),
-      sendResetPasswordEmail({ email }),
-    )
-      .then(() => {
-        finish(null)
-        setSent(true)
-        AppToaster.show({
-          message: t.components.account.ResetPasswordDialog.code_sent,
-          intent: 'success',
-        })
-      })
-      .catch((e) => finish(e))
-  }
-
-  return (
-    <Button
-      small
-      minimal
-      icon={sent ? RefreshCw : Mail}
-      disabled={disabled || !email}
-      onClick={handleClick}
-      loading={networkState.loading}
-    >
-      {sent ? t.components.account.ResetPasswordDialog.resend : t.components.account.ResetPasswordDialog.get_code}
-    </Button>
   )
 }

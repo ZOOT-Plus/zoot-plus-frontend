@@ -1310,10 +1310,6 @@
           "cn": "注册成功",
           "en": "Registration successful"
         },
-        "invalid_email": {
-          "cn": "邮箱输入为空或格式错误,请重新输入",
-          "en": "Email is empty or has an invalid format, please try again"
-        },
         "send_failed": {
           "cn": "发送失败：{{error}}",
           "en": "Sending failed: {{error}}"

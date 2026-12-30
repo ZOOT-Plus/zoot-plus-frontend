@@ -1,13 +1,12 @@
 import s from './Account.module.css'
 import { Button } from 'components/ui/Button'
 import { Mail } from 'lucide-react'
-import { register, sendRegistrationEmail } from 'apis/auth'
-import { FC, useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { register } from 'apis/auth'
+import { FC } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 
 import { AppToaster } from 'components/Toaster'
 import { formatError } from 'utils/error'
-import { REGEX_EMAIL } from 'utils/regexes'
 import { wrapErrorMessage } from 'utils/wrapErrorMessage'
 
 import { useTranslation } from '../../i18n/i18n'
@@ -17,6 +16,7 @@ import {
   AuthFormUsernameField,
   AuthRegistrationTokenField,
 } from './AuthFormShared'
+import { EmailCodeButton } from './EmailCodeButton'
 
 export interface RegisterFormValues {
   email: string
@@ -34,10 +34,9 @@ export const RegisterPanel: FC<{
     control,
     handleSubmit,
     formState: { errors, isValid, isSubmitting },
-    getValues,
   } = useForm<RegisterFormValues>({ mode: 'onChange' })
-  const [isSendEmailButtonDisabled, setSendEmailButtonDisabled] = useState(false)
-  const [countdown, setCountdown] = useState(60)
+  const email = useWatch({ control, name: 'email' })
+
   const onSubmit = async (val: RegisterFormValues) => {
     try {
       await wrapErrorMessage(
@@ -61,64 +60,12 @@ export const RegisterPanel: FC<{
       // Error handled by wrapErrorMessage (toast shown), prevent isSubmitting from getting stuck
     }
   }
-  const handleCountdownTick = () => {
-    setCountdown((prevCountdown) => prevCountdown - 1)
-  }
-  useEffect(() => {
-    let countdownInterval
-    if (countdown <= 0) {
-      setCountdown(60)
-      setSendEmailButtonDisabled(false)
-    } else if (isSendEmailButtonDisabled) {
-      countdownInterval = setInterval(handleCountdownTick, 1000)
-    }
-    return () => clearInterval(countdownInterval)
-  }, [isSendEmailButtonDisabled, countdown])
 
-  const onEmailSubmit = async () => {
-    try {
-      const val = getValues()
-      if (!REGEX_EMAIL.test(val.email)) {
-        AppToaster.show({
-          intent: 'danger',
-          message: t.components.account.RegisterPanel.invalid_email,
-        })
-        return
-      }
-      await wrapErrorMessage(
-        (e) =>
-          t.components.account.RegisterPanel.send_failed({
-            error: formatError(e),
-          }),
-        sendRegistrationEmail({ email: val.email }),
-      )
-      AppToaster.show({
-        intent: 'success',
-        message: t.components.account.RegisterPanel.email_sent_success,
-      })
-      setSendEmailButtonDisabled(true)
-    } catch (e) {
-      console.warn(e)
-    }
-  }
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <AuthFormEmailField register control={control} error={errors.email} field="email" />
       <div className={s.actions}>
-        <Button
-          disabled={!!errors.email || isSubmitting || isSendEmailButtonDisabled}
-          intent="primary"
-          type="button"
-          icon={Mail}
-          className={s.submit}
-          onClick={onEmailSubmit}
-        >
-          {isSendEmailButtonDisabled
-            ? t.components.account.RegisterPanel.retry_seconds({
-                seconds: countdown,
-              })
-            : t.components.account.RegisterPanel.send_verification_code}
-        </Button>
+        <EmailCodeButton purpose="register" email={email} disabled={isSubmitting} />
       </div>
       <AuthRegistrationTokenField
         register
