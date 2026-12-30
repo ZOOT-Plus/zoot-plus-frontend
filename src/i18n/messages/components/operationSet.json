@@ -1,0 +1,154 @@
+{
+  "AddToOperationSet": {
+    "add_to_job_set_title": {
+      "cn": "添加 {{count}} 份作业到作业集",
+      "en": "Add {{count}} Jobs to Job Set"
+    },
+    "not_logged_in": {
+      "cn": "未登录",
+      "en": "Not logged in"
+    },
+    "error": {
+      "cn": "错误",
+      "en": "Error"
+    },
+    "no_job_sets_yet": {
+      "cn": "还没有作业集哦(￣▽￣)",
+      "en": "No Job sets yet (￣▽￣)"
+    },
+    "no_added_job_sets_yet": {
+      "cn": "还没有已添加的作业集哦(￣▽￣)",
+      "en": "No Job sets added yet (￣▽￣)"
+    },
+    "added_to_job_set": {
+      "cn": "已添加到作业集",
+      "en": "Added to Job Set"
+    },
+    "click_to_view": {
+      "cn": "点击查看",
+      "en": "Click to view"
+    },
+    "show_only_added": {
+      "cn": "只显示已添加的",
+      "en": "Show only added"
+    },
+    "create_job_set": {
+      "cn": "创建作业集...",
+      "en": "Create Job Set..."
+    },
+    "confirm": {
+      "cn": "确定",
+      "en": "Confirm"
+    },
+    "load_more": {
+      "cn": "加载更多",
+      "en": "Load more"
+    },
+    "private": {
+      "cn": "私有",
+      "en": "Private"
+    }
+  },
+  "OperationSetEditor": {
+    "operation_unavailable": {
+      "cn": "作业详情不可用",
+      "en": "Job details unavailable"
+    },
+    "create_job_set": {
+      "cn": "创建作业集",
+      "en": "Create Job Set"
+    },
+    "edit_job_set": {
+      "cn": "编辑作业集",
+      "en": "Edit Job Set"
+    },
+    "update_success": {
+      "cn": "更新作业集成功",
+      "en": "Job set updated successfully"
+    },
+    "create_success": {
+      "cn": "创建作业集成功",
+      "en": "Job set created successfully"
+    },
+    "no_jobs_yet": {
+      "cn": "还没有添加作业哦(￣▽￣)",
+      "en": "No Jobs added yet (￣▽￣)"
+    },
+    "add_from_list": {
+      "cn": "请从作业列表中添加",
+      "en": "Please add from the Job list"
+    },
+    "title": {
+      "cn": "标题",
+      "en": "Title"
+    },
+    "title_required": {
+      "cn": "标题不能为空",
+      "en": "Title is required"
+    },
+    "description": {
+      "cn": "描述",
+      "en": "Description"
+    },
+    "for_personal_use": {
+      "cn": "仅对自己可见（自用）",
+      "en": "For Personal Use"
+    },
+    "personal_use_warning": {
+      "cn": "自用作业集请勾选「仅对自己可见（自用）」哦",
+      "en": "Personal use job sets should be marked as 'For Personal Use'"
+    },
+    "click_save": {
+      "cn": "修改后请点击保存按钮",
+      "en": "Click save after making changes"
+    },
+    "save": {
+      "cn": "保存",
+      "en": "Save"
+    },
+    "create": {
+      "cn": "创建",
+      "en": "Create"
+    },
+    "error": {
+      "cn": "错误",
+      "en": "Error"
+    },
+    "sort_by_level": {
+      "cn": "按关卡",
+      "en": "By Level"
+    },
+    "loading": {
+      "cn": "加载中...",
+      "en": "Loading..."
+    },
+    "level_load_failed": {
+      "cn": "关卡加载失败，使用备用排序",
+      "en": "Stage loading failed, using fallback sorting"
+    },
+    "sort_by_title": {
+      "cn": "按标题",
+      "en": "By Title"
+    },
+    "sort_by_id": {
+      "cn": "按 ID",
+      "en": "By ID"
+    },
+    "quick_sort": {
+      "cn": "一键排序",
+      "en": "Quick Sort"
+    },
+    "reverse_list": {
+      "cn": "反转列表",
+      "en": "Reverse List"
+    },
+    "private_usage_warning": {
+      "cn": "自用作业集请勾选「自用」哦",
+      "en": "Personal use job sets should be marked as 'For Personal Use'"
+    },
+    "private_usage_public_warning": {
+      "cn": "标题含有「自用」关键字且勾选了公开，请取消勾选公开再次提交",
+      "en": "Title contains 'personal use' keyword and is marked as public, please uncheck public and submit again"
+    }
+  }
+}

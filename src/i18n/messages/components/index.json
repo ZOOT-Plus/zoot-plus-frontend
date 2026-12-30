@@ -1,0 +1,690 @@
+{
+  "announcement": {
+    "AnnDialog": {
+      "title": {
+        "cn": "公告",
+        "en": "Announcement"
+      },
+      "no_announcements": {
+        "cn": "暂无公告",
+        "en": "No announcements"
+      },
+      "ok": {
+        "cn": "确定",
+        "en": "OK"
+      }
+    },
+    "AnnPanel": {
+      "title": {
+        "cn": "公告",
+        "en": "Announcement"
+      },
+      "load_failed": {
+        "cn": "公告加载失败：{{error}}",
+        "en": "Failed to load announcement: {{error}}"
+      }
+    }
+  },
+  "drawer": {
+    "NavAside": {
+      "menu": {
+        "cn": "导航菜单",
+        "en": "Navigation menu"
+      },
+      "create_job_set": {
+        "cn": "创建作业集...",
+        "en": "Create Job Set"
+      },
+      "announcement": {
+        "cn": "公告",
+        "en": "Announcement"
+      }
+    }
+  },
+  "entity": {
+    "EDifficulty": {
+      "regular": {
+        "cn": "普通",
+        "en": "Standard"
+      },
+      "regular_description": {
+        "cn": "本作业支持普通难度作战",
+        "en": "This Job supports Standard mode"
+      },
+      "hard": {
+        "cn": "突袭",
+        "en": "Challenge"
+      },
+      "hard_description": {
+        "cn": "本作业支持突袭难度作战",
+        "en": "This Job supports Challenge mode"
+      },
+      "unknown": {
+        "cn": "未知难度",
+        "en": "Unknown Difficulty"
+      },
+      "unknown_description": {
+        "cn": "本作业并未支持难度支持标识，请自行根据作业的文字描述判断其所支持的作业难度等级。通常来说，未写明支持难度的作业均兼容突袭和普通难度作战。",
+        "en": "This Job doesn't specify supported difficulty levels. Please refer to the Job description to determine compatibility. Generally, Jobs without specified difficulty support both standard and challenge modes."
+      }
+    },
+    "ELevel": {
+      "custom_level": {
+        "cn": "自定义关卡",
+        "en": "Custom Stage"
+      }
+    }
+  },
+  "AccountManager": {
+    "logout_success": {
+      "cn": "已退出登录",
+      "en": "Logged out successfully"
+    },
+    "cancel": {
+      "cn": "取消",
+      "en": "Cancel"
+    },
+    "logout": {
+      "cn": "退出登录",
+      "en": "Log Out"
+    },
+    "logout_confirm": {
+      "cn": "确定要退出登录吗？",
+      "en": "Are you sure you want to log out?"
+    },
+    "account_not_activated": {
+      "cn": "账号未激活，请在退出登录后，以重置密码的方式激活",
+      "en": "Account not activated. Please log out and use the password reset feature to activate."
+    },
+    "profile": {
+      "cn": "个人主页",
+      "en": "Profile"
+    },
+    "edit_info": {
+      "cn": "修改信息...",
+      "en": "Edit Information"
+    },
+    "account": {
+      "cn": "PRTS Plus 账户",
+      "en": "PRTS Plus Account"
+    },
+    "login": {
+      "cn": "登录",
+      "en": "Login"
+    },
+    "register": {
+      "cn": "注册",
+      "en": "Register"
+    },
+    "login_register": {
+      "cn": "登录 / 注册",
+      "en": "Login / Register"
+    }
+  },
+  "ActionCard": {
+    "coordinates": {
+      "cn": "坐标",
+      "en": "Coordinates"
+    },
+    "rect": {
+      "cn": "像素区域",
+      "en": "Pixel Rect"
+    },
+    "swipe_range": {
+      "cn": "滑动范围",
+      "en": "Swipe Range"
+    },
+    "keep_kills": {
+      "cn": "保持击杀数",
+      "en": "Keep Kills"
+    },
+    "direction": {
+      "cn": "朝向",
+      "en": "Direction"
+    },
+    "distance": {
+      "cn": "距离",
+      "en": "Distance"
+    },
+    "kills": {
+      "cn": "击杀",
+      "en": "Kills"
+    },
+    "cooling": {
+      "cn": "冷却中",
+      "en": "On Cooldown"
+    },
+    "cost": {
+      "cn": "费用",
+      "en": "DP Cost"
+    },
+    "cost_changes": {
+      "cn": "费用变化",
+      "en": "DP Change"
+    },
+    "pre_delay": {
+      "cn": "前置",
+      "en": "Pre-Delay"
+    },
+    "rear_delay": {
+      "cn": "后置",
+      "en": "Post-Delay"
+    }
+  },
+  "Confirm": {
+    "cancel": {
+      "cn": "取消",
+      "en": "Cancel"
+    },
+    "confirm": {
+      "cn": "确定",
+      "en": "Confirm"
+    }
+  },
+  "LevelSelect": {
+    "annihilation": {
+      "cn": "剿灭作战",
+      "en": "Annihilation"
+    },
+    "contingency_contract": {
+      "cn": "危机合约",
+      "en": "Contingency Contract"
+    },
+    "related_levels": {
+      "cn": "相关关卡",
+      "en": "Related Stages"
+    },
+    "search_level": {
+      "cn": "直接搜索关卡 \"{{query}}\"",
+      "en": "Search Stage \"{{query}}\""
+    },
+    "level_search_placeholder": {
+      "cn": "关卡名、类型、编号",
+      "en": "Stage name, category, or ID"
+    },
+    "level": {
+      "cn": "关卡",
+      "en": "Stage"
+    }
+  },
+  "OperationCard": {
+    "select_job": {
+      "cn": "选择作业：{{title}}",
+      "en": "Select Job: {{title}}"
+    },
+    "private": {
+      "cn": "私有",
+      "en": "Private"
+    },
+    "operators_and_groups": {
+      "cn": "干员/干员组",
+      "en": "Operators/Groups"
+    },
+    "no_operators": {
+      "cn": "无干员",
+      "en": "No operators"
+    },
+    "no_records": {
+      "cn": "无记录",
+      "en": "No records"
+    },
+    "views_count": {
+      "cn": "访问量：{{count}}",
+      "en": "Views: {{count}}"
+    },
+    "download_json": {
+      "cn": "下载原 JSON",
+      "en": "Download Original JSON"
+    },
+    "copy_secret_code": {
+      "cn": "复制神秘代码",
+      "en": "Copy Secret Code"
+    },
+    "add_to_job_set": {
+      "cn": "添加到作业集",
+      "en": "Add to Job Set"
+    },
+    "type_video": {
+      "cn": "视频",
+      "en": "Video"
+    },
+    "type_prts": {
+      "cn": "PRTS",
+      "en": "PRTS"
+    }
+  },
+  "OperationList": {
+    "selected_jobs": {
+      "cn": "已选择 {{count}} 份作业",
+      "en": "{{count}} Jobs selected"
+    },
+    "only_loaded_items": {
+      "cn": "只能选择已加载的项目",
+      "en": "Only loaded items can be selected"
+    },
+    "select_all": {
+      "cn": "全选",
+      "en": "Select All"
+    },
+    "clear": {
+      "cn": "清空",
+      "en": "Clear"
+    },
+    "add_to_job_set": {
+      "cn": "添加到作业集",
+      "en": "Add to Job Set"
+    },
+    "no_jobs_found": {
+      "cn": "没有找到任何作业",
+      "en": "No Jobs found"
+    },
+    "sad_face": {
+      "cn": "(つД｀)･ﾟ･",
+      "en": "(つД｀)･ﾟ･"
+    },
+    "reached_bottom": {
+      "cn": "已经到底了哦 (ﾟ▽ﾟ)/",
+      "en": "You've reached the bottom (ﾟ▽ﾟ)/"
+    },
+    "load_more": {
+      "cn": "加载更多",
+      "en": "Load More"
+    }
+  },
+  "Operations": {
+    "operations": {
+      "cn": "作业",
+      "en": "Jobs"
+    },
+    "operation_sets": {
+      "cn": "作业集",
+      "en": "Job Sets"
+    },
+    "enable_multi_select": {
+      "cn": "启动多选",
+      "en": "Enable Multi-select"
+    },
+    "grid_view": {
+      "cn": "网格视图",
+      "en": "Grid View"
+    },
+    "list_view": {
+      "cn": "列表视图",
+      "en": "List View"
+    },
+    "search_placeholder": {
+      "cn": "标题、描述、神秘代码",
+      "en": "Title, Description, Secret Code"
+    },
+    "sort_by": {
+      "cn": "排序:",
+      "en": "Sort by:"
+    },
+    "popularity": {
+      "cn": "热度",
+      "en": "Popularity"
+    },
+    "newest": {
+      "cn": "最新",
+      "en": "Newest"
+    },
+    "views": {
+      "cn": "访问量",
+      "en": "Views"
+    },
+    "type_all": {
+      "cn": "全部",
+      "en": "All"
+    },
+    "type_prts": {
+      "cn": "PRTS",
+      "en": "PRTS"
+    },
+    "type_video": {
+      "cn": "视频",
+      "en": "Videos"
+    }
+  },
+  "OperationSetCard": {
+    "private": {
+      "cn": "私有",
+      "en": "Private"
+    },
+    "jobs_count": {
+      "cn": "{{count}}份作业",
+      "en": "{{count}} Jobs"
+    },
+    "copy_secret_code": {
+      "cn": "复制神秘代码",
+      "en": "Copy Secret Code"
+    }
+  },
+  "OperationSetList": {
+    "match_limit": {
+      "cn": "干员匹配已跳过包含超过 {{limit}} 个作业的作业集。",
+      "en": "Operator matching skipped sets with more than {{limit}} jobs."
+    },
+    "match_failed": {
+      "cn": "部分作业加载失败，匹配结果不完整。",
+      "en": "Some jobs failed to load. Matching results are incomplete."
+    },
+    "no_job_sets_found": {
+      "cn": "没有找到任何作业集",
+      "en": "No Job Sets found"
+    },
+    "sad_face": {
+      "cn": "(つД｀)･ﾟ･",
+      "en": "(つД｀)･ﾟ･"
+    },
+    "reached_bottom": {
+      "cn": "已经到底了哦 (ﾟ▽ﾟ)/",
+      "en": "You've reached the bottom (ﾟ▽ﾟ)/"
+    },
+    "load_more": {
+      "cn": "加载更多",
+      "en": "Load More"
+    }
+  },
+  "OperatorFilter": {
+    "disable_operator_selection": {
+      "cn": "禁用干员选择",
+      "en": "Disable operator selection"
+    },
+    "operators": {
+      "cn": "干员",
+      "en": "Operators"
+    },
+    "select_operators": {
+      "cn": "选择干员",
+      "en": "Select Operators"
+    },
+    "included_operators": {
+      "cn": "包含的干员",
+      "en": "Included Operators"
+    },
+    "excluded_operators": {
+      "cn": "排除的干员",
+      "en": "Excluded Operators"
+    },
+    "search_help": {
+      "cn": "输入干员名、拼音或拼音首字母以搜索",
+      "en": "Enter operator name, initials to start search"
+    },
+    "cancel": {
+      "cn": "取消",
+      "en": "Cancel"
+    },
+    "confirm": {
+      "cn": "确认",
+      "en": "Confirm"
+    },
+    "remember_selection": {
+      "cn": "记住选择",
+      "en": "Remember Selection"
+    }
+  },
+  "OperatorMatcher": {
+    "match_operators": {
+      "cn": "干员匹配设置",
+      "en": "Operator Match Settings"
+    },
+    "dialog_title": {
+      "cn": "干员匹配设置",
+      "en": "Operator Match Settings"
+    },
+    "token_help": {
+      "cn": "Token 会保存到当前浏览器的本地存储，仅用于直接向{{yituliu}}请求干员数据，不会发送至作业站。",
+      "en": "The token is stored in this browser and used only for direct operator-data requests to {{yituliu}}. It is not sent to PRTS Plus."
+    },
+    "token_placeholder": {
+      "cn": "输入一图流第三方 API Token",
+      "en": "Enter your Yituliu OpenAPI token"
+    },
+    "token_required": {
+      "cn": "请输入 Token",
+      "en": "Enter a token first"
+    },
+    "import_local": {
+      "cn": "本地导入 JSON",
+      "en": "Import local JSON"
+    },
+    "local_import_help": {
+      "cn": "如不想使用 Token 拉取，也可以使用 MAA 导出干员的 JSON 数据。",
+      "en": "If you prefer not to fetch with a token, you can also use the operator JSON data exported from MAA."
+    },
+    "invalid_file": {
+      "cn": "JSON 文件格式不正确，无法解析出干员数据。",
+      "en": "The JSON file is invalid and no operator data could be parsed."
+    },
+    "fetch_failed": {
+      "cn": "获取干员数据失败",
+      "en": "Failed to fetch operator data"
+    },
+    "no_operators": {
+      "cn": "未读取到可用于匹配的干员数据",
+      "en": "No usable operator data was returned"
+    },
+    "imported": {
+      "cn": "已导入 {{count}} 名干员",
+      "en": "Imported {{count}} operators"
+    },
+    "imported_count": {
+      "cn": "已导入{{count}}名干员数据",
+      "en": "Imported data for {{count}} operators"
+    },
+    "ready": {
+      "cn": "可以直接打",
+      "en": "Ready"
+    },
+    "borrow": {
+      "cn": "需要借干员",
+      "en": "Borrow"
+    },
+    "train": {
+      "cn": "需要提升练度",
+      "en": "Train"
+    },
+    "blocked": {
+      "cn": "干员不满足要求",
+      "en": "Blocked"
+    },
+    "enabled": {
+      "cn": "启用干员匹配",
+      "en": "Enable operator matching"
+    },
+    "clear": {
+      "cn": "清除本地数据",
+      "en": "Clear local data"
+    },
+    "clear_title": {
+      "cn": "清除干员匹配数据？",
+      "en": "Clear operator matching data?"
+    },
+    "clear_message": {
+      "cn": "这将删除本地保存的 Token、干员数据和匹配设置。",
+      "en": "This will delete the locally saved token, operator data, and matching settings."
+    },
+    "clear_confirm": {
+      "cn": "清除",
+      "en": "Clear"
+    },
+    "sync": {
+      "cn": "同步干员数据",
+      "en": "Sync operator data"
+    },
+    "stale_reminder": {
+      "cn": "干员数据超过 33 天未变动，建议确认一图流数据是否为最新。",
+      "en": "Operator data has not changed in over 33 days. Confirm that it is up to date in Yituliu."
+    },
+    "import": {
+      "cn": "导入",
+      "en": "Import"
+    }
+  },
+  "OperatorSelect": {
+    "no_matching_operators": {
+      "cn": "没有匹配的干员",
+      "en": "No matching operators"
+    }
+  },
+  "Suspensable": {
+    "loading": {
+      "cn": "加载中",
+      "en": "Loading"
+    },
+    "loadFailed": {
+      "cn": "加载失败",
+      "en": "Load Failed"
+    },
+    "dataLoadFailedRetry": {
+      "cn": "数据加载失败，请重试",
+      "en": "Data load failed, please retry"
+    },
+    "retry": {
+      "cn": "重试",
+      "en": "Retry"
+    }
+  },
+  "ThemeSwitchButton": {
+    "light": {
+      "cn": "浅色模式",
+      "en": "Light Mode"
+    },
+    "dark": {
+      "cn": "深色模式",
+      "en": "Dark Mode"
+    },
+    "highContrast": {
+      "cn": "深色模式 (高对比)",
+      "en": "Dark Mode (High Contrast)"
+    }
+  },
+  "UserFilter": {
+    "searching": {
+      "cn": "正在搜索...",
+      "en": "Searching..."
+    },
+    "search_failed": {
+      "cn": "搜索失败：",
+      "en": "Search failed: "
+    },
+    "no_user_found": {
+      "cn": "查无此人 (ﾟДﾟ≡ﾟдﾟ)!?",
+      "en": "No user found (ﾟДﾟ≡ﾟдﾟ)!?"
+    },
+    "enter_username": {
+      "cn": "输入用户名以搜索",
+      "en": "Enter username to search"
+    },
+    "username_placeholder": {
+      "cn": "用户名称",
+      "en": "Username"
+    },
+    "author": {
+      "cn": "作者",
+      "en": "Author"
+    },
+    "view_my_jobs": {
+      "cn": "查看我自己的作业",
+      "en": "View my own Jobs"
+    },
+    "only_following": {
+      "cn": "只看关注",
+      "en": "Only following"
+    },
+    "view_mine": {
+      "cn": "看看我的",
+      "en": "View personal"
+    }
+  },
+  "UserProfile": {
+    "follow": {
+      "cn": "关注",
+      "en": "Follow"
+    },
+    "following": {
+      "cn": "已关注",
+      "en": "Following"
+    },
+    "mutual": {
+      "cn": "互相关注",
+      "en": "Mutual"
+    },
+    "followBack": {
+      "cn": "回关",
+      "en": "Follow Back"
+    },
+    "unfollowSuccess": {
+      "cn": "已取消关注",
+      "en": "Unfollowed"
+    },
+    "followSuccess": {
+      "cn": "关注成功",
+      "en": "Followed successfully"
+    },
+    "notActivated": {
+      "cn": "未激活",
+      "en": "Not activated"
+    },
+    "loginToFollow": {
+      "cn": "登录后可关注用户",
+      "en": "Login to follow users"
+    },
+    "loading": {
+      "cn": "加载中...",
+      "en": "Loading..."
+    },
+    "loadFailed": {
+      "cn": "加载失败",
+      "en": "Failed to load profile"
+    }
+  },
+  "UserStats": {
+    "following": {
+      "cn": "关注",
+      "en": "Following"
+    },
+    "fans": {
+      "cn": "粉丝",
+      "en": "Fans"
+    },
+    "operations": {
+      "cn": "作业",
+      "en": "Jobs"
+    }
+  },
+  "CopilotTypePicker": {
+    "type_label": {
+      "cn": "作业类型",
+      "en": "Job Type"
+    },
+    "type_prts": {
+      "cn": "动作序列",
+      "en": "Action Sequence"
+    },
+    "type_video": {
+      "cn": "攻略视频",
+      "en": "Video Guide"
+    },
+    "immutable_hint": {
+      "cn": "类型创建后不可更改，切换会清除对应的动作序列 / 视频链接。",
+      "en": "Type cannot be changed after creation. Switching will clear the corresponding action sequence / video link."
+    },
+    "immutable_locked": {
+      "cn": "类型创建后不可更改。",
+      "en": "Type cannot be changed after creation."
+    },
+    "video_url": {
+      "cn": "视频链接",
+      "en": "Video URL"
+    },
+    "video_url_placeholder": {
+      "cn": "如 https://www.bilibili.com/video/...",
+      "en": "e.g. https://www.bilibili.com/video/..."
+    },
+    "video_url_helper": {
+      "cn": "玩家可通过此链接观看攻略视频。",
+      "en": "Players can watch the guide via this link."
+    }
+  }
+}

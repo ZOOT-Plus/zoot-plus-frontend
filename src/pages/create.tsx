@@ -43,12 +43,12 @@ const isDirty = (operation: CopilotDocV1.Operation) => !isEqual(operation, defau
 
 export const CreatePage: ComponentType = withGlobalErrorBoundary(
   withSuspensable(() => {
-    const t = useTranslation()
+    const t = useTranslation().pages.create
     const params = useParams()
     const id = params.id ? +params.id : undefined
 
     const isNew = !id
-    const submitAction = isNew ? t.pages.create.publish : t.pages.create.update
+    const submitAction = isNew ? t.publish : t.update
 
     const { data: apiOperation, mutate: refreshOperation } = useOperation({ id, suspense: true })
 
@@ -130,7 +130,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
 
         if (type === CopilotType.VIDEO && !videoUrl.trim()) {
           setError('global' as any, {
-            message: t.pages.create.video_url_required,
+            message: t.video_url_required,
           })
           return
         }
@@ -173,7 +173,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
 
             if (actionWithNegativeCostChanges !== -1) {
               throw new Error(
-                t.pages.create.negative_cost_not_supported({
+                t.negative_cost_not_supported({
                   actionIndex: actionWithNegativeCostChanges + 1,
                 }),
               )
@@ -185,15 +185,15 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
 
         AppToaster.show({
           intent: 'success',
-          message: isNew ? t.pages.create.task_publish_success : t.pages.create.task_update_success,
+          message: isNew ? t.task_publish_success : t.task_update_success,
         })
       } catch (e) {
         setError('global' as any, {
           message:
             e instanceof NetworkError
               ? isNew
-                ? t.pages.create.task_publish_failed({ error: e.message })
-                : t.pages.create.task_update_failed({ error: e.message })
+                ? t.task_publish_failed({ error: e.message })
+                : t.task_update_failed({ error: e.message })
               : formatError(e),
         })
       } finally {
@@ -217,7 +217,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                 className={s.autosave}
                 archive={archive}
                 options={autosaveOptions}
-                itemTitle={(record) => record.v.doc?.title || t.pages.create.untitled}
+                itemTitle={(record) => record.v.doc?.title || t.untitled}
                 onRestore={(value) => {
                   restoredDraft.current = withoutEditorIds(value)
                   reset(withEditorIds(value), { keepDefaultValues: true })
@@ -242,9 +242,9 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                   placement="bottom"
                   content={
                     <>
-                      {t.pages.create.public_task_description}
+                      {t.public_task_description}
                       <br />
-                      {t.pages.create.private_task_description}
+                      {t.private_task_description}
                     </>
                   }
                 >
@@ -255,7 +255,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                       setOperationStatus(e.currentTarget.checked ? CopilotSetStatus.Public : CopilotSetStatus.Private)
                     }
                   >
-                    <span className={s.publicLabel}>{t.pages.create.public}</span>
+                    <span className={s.publicLabel}>{t.public}</span>
                   </Checkbox>
                 </Tooltip>
               </div>

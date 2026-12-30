@@ -1,0 +1,886 @@
+{
+  "label": {
+    "operation": {
+      "version": {
+        "cn": "版本号",
+        "en": "Version"
+      },
+      "stage_name": {
+        "cn": "关卡名称",
+        "en": "Stage Name"
+      },
+      "minimum_required": {
+        "cn": "最低要求客户端版本",
+        "en": "Minimum Required Client Version"
+      },
+      "difficulty": {
+        "cn": "难度",
+        "en": "Difficulty"
+      },
+      "doc": {
+        "title": {
+          "cn": "标题",
+          "en": "Title"
+        },
+        "details": {
+          "cn": "详情",
+          "en": "Details"
+        },
+        "title_color": {
+          "cn": "标题颜色",
+          "en": "Title Color"
+        },
+        "details_color": {
+          "cn": "详情颜色",
+          "en": "Details Color"
+        }
+      },
+      "groups": {
+        "_item": {
+          "cn": "干员组",
+          "en": "Group"
+        },
+        "name": {
+          "cn": "名称",
+          "en": "Name"
+        }
+      },
+      "actions": {
+        "_item": {
+          "cn": "动作",
+          "en": "Action"
+        },
+        "type": {
+          "cn": "动作类型",
+          "en": "Action Type"
+        },
+        "name": {
+          "cn": "对象",
+          "en": "Target"
+        },
+        "role": {
+          "cn": "角色",
+          "en": "Role"
+        },
+        "location": {
+          "cn": "位置",
+          "en": "Location"
+        },
+        "distance": {
+          "cn": "距离",
+          "en": "Distance"
+        },
+        "direction": {
+          "cn": "朝向",
+          "en": "Direction"
+        },
+        "skill_usage": {
+          "cn": "技能用法",
+          "en": "Skill Usage"
+        },
+        "skill_times": {
+          "cn": "技能使用次数",
+          "en": "Skill Usage Count"
+        },
+        "kills": {
+          "cn": "击杀数",
+          "en": "Kills"
+        },
+        "costs": {
+          "cn": "费用",
+          "en": "DP"
+        },
+        "cost_changes": {
+          "cn": "费用变化",
+          "en": "DP Change"
+        },
+        "cooling": {
+          "cn": "冷却中的干员",
+          "en": "Operators on Cooldown"
+        },
+        "pre_delay": {
+          "cn": "前置延迟",
+          "en": "Pre-Delay"
+        },
+        "rear_delay": {
+          "cn": "后置延迟",
+          "en": "Post-Delay"
+        },
+        "post_delay": {
+          "cn": "后置延迟",
+          "en": "Post-Delay"
+        },
+        "doc": {
+          "cn": "日志",
+          "en": "Log"
+        },
+        "doc_color": {
+          "cn": "日志颜色",
+          "en": "Log Color"
+        },
+        "keep_kills": {
+          "cn": "保持击杀数",
+          "en": "Keep Kills"
+        },
+        "rect": {
+          "cn": "像素区域",
+          "en": "Pixel Rect"
+        },
+        "begin": {
+          "cn": "起点区域",
+          "en": "Begin Rect"
+        },
+        "end": {
+          "cn": "终点区域",
+          "en": "End Rect"
+        },
+        "duration": {
+          "cn": "时长 (ms)",
+          "en": "Duration (ms)"
+        },
+        "extra_swipe": {
+          "cn": "补偿滑动",
+          "en": "Extra Swipe"
+        },
+        "slope_in": {
+          "cn": "起始斜率",
+          "en": "Start Slope"
+        },
+        "slope_out": {
+          "cn": "结束斜率",
+          "en": "End Slope"
+        },
+        "with_pause": {
+          "cn": "附带暂停",
+          "en": "With Pause"
+        },
+        "high_resolution_swipe_fix": {
+          "cn": "高分辨率修正",
+          "en": "Hi-Res Swipe Fix"
+        },
+        "high_resolution_swipe_fix_tip": {
+          "cn": "绝大多数情况下无需开启：该修正仅针对未使用 Unity 滑动方式的界面（现阶段仅主线关卡导航的章节滑动需要），自动战斗中的滑动不涉及",
+          "en": "In most cases there is no need to enable this: the fix only applies to screens that don't use Unity swiping (currently only the chapter swiping in main story stage navigation); swiping during auto battles is never affected"
+        }
+      }
+    },
+    "opers": {
+      "_item": {
+        "cn": "干员",
+        "en": "Operator"
+      },
+      "name": {
+        "cn": "名称",
+        "en": "Name"
+      },
+      "role": {
+        "cn": "角色",
+        "en": "Role"
+      },
+      "skill": {
+        "cn": "技能",
+        "en": "Skill"
+      },
+      "skill_usage": {
+        "cn": "技能用法",
+        "en": "Skill Usage"
+      },
+      "skill_times": {
+        "cn": "技能使用次数",
+        "en": "Skill Usage Count"
+      },
+      "requirements": {
+        "elite": {
+          "cn": "精英等级",
+          "en": "Elite Level"
+        },
+        "level": {
+          "cn": "等级",
+          "en": "Level"
+        },
+        "skill_level": {
+          "cn": "技能等级",
+          "en": "Skill Level"
+        },
+        "module": {
+          "cn": "模组",
+          "en": "Module"
+        },
+        "potentiality": {
+          "cn": "潜能",
+          "en": "Potential"
+        }
+      }
+    }
+  },
+  "validation": {
+    "formation_name_taken": {
+      "cn": "组名“{{name}}”与其他干员组或独立干员重名，会导致 MAA 自动编队失败，请修改组名。",
+      "en": "Group name “{{name}}” conflicts with another group or standalone operator. Rename the group to allow MAA to form the squad."
+    },
+    "duplicate_group_member": {
+      "cn": "同一干员组内不能重复添加“{{name}}”。",
+      "en": "An operator group cannot contain “{{name}}” twice."
+    },
+    "required": {
+      "cn": "必填",
+      "en": "Required"
+    },
+    "role_ambiguous": {
+      "cn": "\"{{name}}\" 对应的干员不唯一，可能是 {{roles}}，请指定角色",
+      "en": "\"{{name}}\" corresponds to multiple operators, possibly {{roles}}. Please specify the role."
+    },
+    "role_fix": {
+      "cn": "点击干员 -> 选择角色",
+      "en": "Click the operator -> Select Role"
+    },
+    "role_fix_action": {
+      "cn": "重新选择干员",
+      "en": "Re-select the operator"
+    },
+    "skill_locked": {
+      "cn": "技能 {{skill}} 在精 {{elite}} 时尚未解锁",
+      "en": "Skill {{skill}} is not unlocked at Elite {{elite}}"
+    },
+    "skill_level_locked": {
+      "cn": "技能等级 {{skill_level}} 在精 {{elite}} 时尚未解锁",
+      "en": "Skill level {{skill_level}} is not unlocked at Elite {{elite}}"
+    },
+    "name_or_location_required": {
+      "cn": "对象或位置至少需要填写一项",
+      "en": "Either target or location is required"
+    },
+    "rect_or_location_required": {
+      "cn": "像素区域或位置至少需要填写一项",
+      "en": "Either rect or location is required"
+    },
+    "action_name_not_found": {
+      "cn": "\"{{name}}\" 不是已有的干员或干员组",
+      "en": "\"{{name}}\" is not an existing operator or operator group"
+    }
+  },
+  "EditorToolbar": {
+    "title": {
+      "cn": "作业编辑器v2",
+      "en": "Job Editor v2"
+    },
+    "auto_save_interval": {
+      "cn": "每隔 {{count}} 分钟自动保存 ({{records}}/{{limit}})",
+      "en": {
+        "1": "Auto save every {{count}} minute ({{records}}/{{limit}})",
+        "other": "Auto save every {{count}} minutes ({{records}}/{{limit}})"
+      }
+    },
+    "save_now": {
+      "cn": "立即保存",
+      "en": "Save Now"
+    },
+    "cannot_save": {
+      "cn": "无法保存: {{error}}",
+      "en": "Cannot save: {{error}}"
+    },
+    "untitled": {
+      "cn": "无标题",
+      "en": "Untitled"
+    },
+    "auto_save": {
+      "cn": "自动保存",
+      "en": "Auto Save"
+    },
+    "undo": {
+      "cn": "撤销 (Ctrl+Z)",
+      "en": "Undo (Ctrl+Z)"
+    },
+    "redo": {
+      "cn": "重做 (Ctrl+Y)",
+      "en": "Redo (Ctrl+Y)"
+    },
+    "undo_history": {
+      "cn": "操作历史",
+      "en": "Undo History"
+    },
+    "undo_history_header": {
+      "cn": "操作历史 (上限{{limit}})",
+      "en": "Undo History (limit {{limit}})"
+    },
+    "errors_header": {
+      "cn": "问题",
+      "en": "Problems"
+    },
+    "no_errors": {
+      "cn": "无错误",
+      "en": "No Errors"
+    },
+    "show_errors": {
+      "cn": "在编辑器中显示错误",
+      "en": "Show Errors in Editor"
+    }
+  },
+  "InfoEditor": {
+    "job_info": {
+      "cn": "作业信息",
+      "en": "Job Information"
+    },
+    "title": {
+      "cn": "标题",
+      "en": "Title"
+    },
+    "title_placeholder": {
+      "cn": "起一个引人注目的标题吧",
+      "en": "Create an eye-catching title"
+    },
+    "description": {
+      "cn": "描述",
+      "en": "Description"
+    },
+    "description_placeholder": {
+      "cn": "如：作者名、参考的视频攻略链接（如有）等",
+      "en": "Example: Author name, reference video strategy links (if any), etc."
+    },
+    "stage": {
+      "cn": "关卡",
+      "en": "Stage"
+    },
+    "difficulty": {
+      "cn": "适用难度",
+      "en": "Difficulty"
+    },
+    "visibility": {
+      "cn": "可见范围",
+      "en": "Visibility"
+    },
+    "public": {
+      "cn": "公开",
+      "en": "Public"
+    },
+    "private": {
+      "cn": "仅自己可见",
+      "en": "Only Visible to Yourself"
+    },
+    "private_note": {
+      "cn": "其他人无法在列表中看见，但可以通过神秘代码访问",
+      "en": "Others cannot see it in the list, but can access it via shortcode"
+    }
+  },
+  "LevelSelect": {
+    "related_levels": {
+      "cn": "相关关卡",
+      "en": "Related Stages"
+    },
+    "custom_level": {
+      "cn": "{{name}} (自定义)",
+      "en": "{{name}} (Custom)"
+    },
+    "use_custom_level": {
+      "cn": "使用自定义关卡 \"{{name}}\"",
+      "en": "Use Custom Stage \"{{name}}\""
+    },
+    "placeholder": {
+      "cn": "关卡名、类型、编号",
+      "en": "Stage name, category, or ID"
+    },
+    "view_external": {
+      "cn": "在 PRTS.Map 中查看关卡",
+      "en": "View Stage on PRTS.Map"
+    },
+    "load_error": {
+      "cn": "加载关卡失败：{{error}}",
+      "en": "Failed to load stages: {{error}}"
+    }
+  },
+  "DifficultyPicker": {
+    "default": {
+      "cn": "默认",
+      "en": "Default"
+    },
+    "regular": {
+      "cn": "普通",
+      "en": "Standard"
+    },
+    "hard": {
+      "cn": "突袭",
+      "en": "Challenge"
+    },
+    "regular_and_hard": {
+      "cn": "普通+突袭",
+      "en": "Standard + Challenge"
+    },
+    "select_level": {
+      "cn": "请选择关卡",
+      "en": "Please select a Level"
+    },
+    "no_hard_mode": {
+      "cn": "该关卡没有突袭难度，无需选择",
+      "en": "This level has no challenge mode, no need to select."
+    }
+  },
+  "Settings": {
+    "title": {
+      "cn": "编辑器设置",
+      "en": "Editor Settings"
+    },
+    "edit": {
+      "cn": "编辑",
+      "en": "Edit"
+    },
+    "ui": {
+      "cn": "界面",
+      "en": "UI"
+    },
+    "show_linker_buttons": {
+      "cn": "始终显示动作之间的按钮",
+      "en": "Always Show Buttons Between Actions"
+    },
+    "auto_toggle_selector_panel": {
+      "cn": "自动在干员列表与关卡地图之间切换",
+      "en": "Automatically Toggle Between Operator List and Level Map"
+    },
+    "show_errors_by_default": {
+      "cn": "默认显示验证错误",
+      "en": "Show Validation Errors by Default"
+    },
+    "legacy_ui": {
+      "cn": "使用旧版编辑器布局",
+      "en": "Use Legacy Editor Layout"
+    },
+    "operator_presets": {
+      "cn": "干员预设",
+      "en": "Operator Presets"
+    },
+    "reset_to_default": {
+      "cn": "重置所有选项为默认值",
+      "en": "Reset all the options to default"
+    },
+    "presets_when_adding": {
+      "cn": "添加干员时使用的预设值",
+      "en": "Presets when adding an operator"
+    },
+    "rarity": {
+      "cn": {
+        "0": "{{count}}星（通常为召唤物）",
+        "other": "{{count}}星"
+      },
+      "en": {
+        "0": "{{count}}-star (usually a summon)",
+        "other": "{{count}}-star"
+      }
+    },
+    "history_limit": {
+      "cn": "撤销记录上限",
+      "en": "Undo History Limit"
+    },
+    "history_limit_note": {
+      "cn": "更高的上限将使用更多内存。",
+      "en": "A higher limit will use more memory."
+    }
+  },
+  "SourceEditor": {
+    "edit_json": {
+      "cn": "编辑 JSON",
+      "en": "Edit JSON"
+    },
+    "format_json": {
+      "cn": "格式化 JSON",
+      "en": "Format JSON"
+    },
+    "auto_sync": {
+      "cn": "自动同步",
+      "en": "Auto Sync"
+    },
+    "auto_sync_note": {
+      "cn": "编辑后的 JSON 会自动校验并同步到编辑器里。如果将延迟设置为 0，则会禁用自动校验和同步，仅在关闭 JSON 编辑器时才会执行。",
+      "en": "The edited JSON will be automatically validated and synchronized to the editor. If the delay is set to 0, automatic validation and synchronization will be disabled, and will only be executed when the JSON editor is being closed."
+    },
+    "auto_sync_timeout": {
+      "cn": "自动同步延迟 (毫秒)",
+      "en": "Auto Sync Delay (ms)"
+    },
+    "validation_failed": {
+      "cn": "验证未通过",
+      "en": "Validation Failed"
+    },
+    "validation_passed": {
+      "cn": "验证通过",
+      "en": "Validation Passed"
+    },
+    "error_count": {
+      "cn": "{{count}} 个问题",
+      "en": {
+        "1": "{{count}} problem",
+        "other": "{{count}} problems"
+      }
+    },
+    "json_syntax_error": {
+      "cn": "JSON 语法错误：{{error}}",
+      "en": "JSON Syntax Error: {{error}}"
+    },
+    "unknown_error": {
+      "cn": "未知错误: {{error}}",
+      "en": "Unknown Error: {{error}}"
+    },
+    "unsaved_changes": {
+      "cn": "修改未保存",
+      "en": "Unsaved Changes"
+    },
+    "unsaved_warning": {
+      "cn": "未保存的修改将在关闭 JSON 编辑器后丢失，是否仍要关闭？",
+      "en": "Unsaved changes will be lost after closing the JSON editor. Do you still want to close it?"
+    },
+    "submit": {
+      "cn": "提交",
+      "en": "Submit"
+    },
+    "recovery_note": {
+      "cn": "作业解析失败，无法进行编辑。请修正 JSON 后提交以恢复编辑器状态。",
+      "en": "Failed to parse operation, cannot edit. Please fix the JSON and submit to recover the editor state."
+    },
+    "recovery_submit_failed": {
+      "cn": "验证未通过，请修正后再提交",
+      "en": "Validation failed, please fix the issues before submitting"
+    }
+  },
+  "SelectorPanel": {
+    "operator": {
+      "cn": "干员",
+      "en": "Operator"
+    },
+    "map": {
+      "cn": "地图",
+      "en": "Map"
+    }
+  },
+  "ActionEditor": {
+    "action_sequence": {
+      "cn": "动作序列",
+      "en": "Action Sequence"
+    },
+    "add_action": {
+      "cn": "添加动作",
+      "en": "Add Action"
+    },
+    "move_action": {
+      "cn": "移动动作",
+      "en": "Move Action"
+    }
+  },
+  "ActionItem": {
+    "direction_keys": {
+      "cn": "输入坐标时，按 W / A / S / D 选择上 / 左 / 下 / 右，按 X 取消朝向",
+      "en": "While entering coordinates, press W / A / S / D for up / left / down / right, or X for no direction"
+    },
+    "next_deploy": {
+      "cn": "↵ 继续部署",
+      "en": "↵ Deploy next"
+    },
+    "unnamed_group": {
+      "cn": "(未命名干员组)",
+      "en": "(Unnamed Group)"
+    },
+    "select_target": {
+      "cn": "选择对象",
+      "en": "Select Target"
+    },
+    "group": {
+      "cn": "干员组",
+      "en": "Operator Group"
+    },
+    "operator": {
+      "cn": "干员",
+      "en": "Operator"
+    },
+    "token": {
+      "cn": "召唤物",
+      "en": "Summon"
+    },
+    "unknown_target": {
+      "cn": "未知单位",
+      "en": "Unknown Unit"
+    },
+    "target_or_location": {
+      "cn": "对象或位置只需填入其中一项",
+      "en": "Only one of target or location is required"
+    },
+    "rect_or_location": {
+      "cn": "像素区域与位置至少填一项；同时填写时优先使用像素区域",
+      "en": "At least one of pixel rect or location is required; when both are set, the pixel rect takes precedence"
+    },
+    "disabled": {
+      "cn": "不启用",
+      "en": "Disabled"
+    },
+    "or": {
+      "cn": "或",
+      "en": "or"
+    },
+    "select_usage": {
+      "cn": "选择用法",
+      "en": "Select Usage"
+    },
+    "add_doc": {
+      "cn": "添加日志",
+      "en": "Add Log"
+    },
+    "duplicate": {
+      "cn": "复制一份",
+      "en": "Duplicate"
+    },
+    "delete": {
+      "cn": "删除",
+      "en": "Delete"
+    },
+    "doc_placeholder": {
+      "cn": "客户端执行此动作时显示的文字",
+      "en": "Text displayed when the client executes this action"
+    }
+  },
+  "ActionLinker": {
+    "action": {
+      "cn": "动作",
+      "en": "Action"
+    },
+    "condition": {
+      "cn": "条件",
+      "en": "Condition"
+    },
+    "condition_delay": {
+      "cn": "延迟",
+      "en": "Delay"
+    }
+  },
+  "CreateActionMenu": {
+    "add_action": {
+      "cn": "添加动作",
+      "en": "Add Action"
+    }
+  },
+  "LevelMap": {
+    "select_level": {
+      "cn": "请选择关卡",
+      "en": "Please select a level"
+    }
+  },
+  "OperatorEditor": {
+    "no_operators": {
+      "cn": "暂无干员",
+      "en": "No Operators"
+    },
+    "add_operator": {
+      "cn": "干员",
+      "en": "Operator"
+    },
+    "add_group": {
+      "cn": "干员组",
+      "en": "Operator Group"
+    },
+    "operator_error": {
+      "cn": "\"{{name}}\": {{error}}",
+      "en": "\"{{name}}\": {{error}}"
+    },
+    "operator_field_error": {
+      "cn": "\"{{name}}\"的{{field}}: {{error}}",
+      "en": "\"{{name}}\"'s {{field}}: {{error}}"
+    }
+  },
+  "GroupItem": {
+    "group_actions": {
+      "cn": "干员组操作",
+      "en": "Group actions"
+    },
+    "add_to_favorites": {
+      "cn": "添加到收藏",
+      "en": "Add to Favorites"
+    },
+    "added_to_favorites": {
+      "cn": "已添加到收藏",
+      "en": "Added to favorites"
+    },
+    "move_left": {
+      "cn": "左移",
+      "en": "Move Left"
+    },
+    "move_right": {
+      "cn": "右移",
+      "en": "Move Right"
+    },
+    "select_operator_from_list": {
+      "cn": "从列表中选择干员",
+      "en": "Select operator from list"
+    },
+    "guide": {
+      "cn": "点击快捷编辑|点击添加干员|拖动上方的干员到这里",
+      "en": "Click Quick Edit|Click Add Operator|Drag Operators Here"
+    },
+    "quick_edit": {
+      "cn": "快捷编辑",
+      "en": "Quick Edit"
+    },
+    "finish": {
+      "cn": "完成",
+      "en": "Finish"
+    },
+    "add_operator": {
+      "cn": "添加干员...",
+      "en": "Add Operator..."
+    },
+    "group_name": {
+      "cn": "干员组名称",
+      "en": "Operator Group Name"
+    },
+    "replace_existing_operators": {
+      "cn": "是否要替换掉已有的干员？",
+      "en": "Do you want to replace the existing operators?"
+    },
+    "replace_existing_favorite_group": {
+      "cn": "存在同名收藏分组，要覆盖已有收藏还是添加为新的收藏？",
+      "en": "A favorite group with the same name already exists. Overwrite it or add this as a new favorite?"
+    },
+    "copy_name": {
+      "cn": "{{name}}-副本",
+      "en": "{{name}} - Copy"
+    },
+    "append": {
+      "cn": "追加",
+      "en": "Append"
+    },
+    "overwrite": {
+      "cn": "覆盖",
+      "en": "Overwrite"
+    },
+    "add_as_new_favorite": {
+      "cn": "添加为新收藏",
+      "en": "Add as New Favorite"
+    },
+    "overwrite_favorite": {
+      "cn": "覆盖收藏",
+      "en": "Overwrite Favorite"
+    },
+    "load_operator_group_from_favorites": {
+      "cn": "从收藏中读取干员组",
+      "en": "Load operator group from favorites"
+    },
+    "no_matching_groups": {
+      "cn": "没有匹配的干员组",
+      "en": "No matching operator groups"
+    },
+    "no_fav_groups": {
+      "cn": "没有已收藏的干员组",
+      "en": "No favorite operator groups"
+    }
+  },
+  "OperatorItem": {
+    "add_to_favorites": {
+      "cn": "添加到收藏",
+      "en": "Add to Favorites"
+    },
+    "added_to_favorites": {
+      "cn": "已添加到收藏",
+      "en": "Added to favorites"
+    },
+    "remove_from_favorites": {
+      "cn": "取消收藏",
+      "en": "Remove from favorites"
+    },
+    "removed_from_favorites": {
+      "cn": "已取消收藏",
+      "en": "Removed from favorites"
+    },
+    "select_role": {
+      "cn": "选择角色",
+      "en": "Select Role"
+    },
+    "unset_role": {
+      "cn": "不指定",
+      "en": "Don't Specify"
+    },
+    "elite": {
+      "cn": "精英{{level}}",
+      "en": "Elite {{level}}"
+    },
+    "level": {
+      "cn": "等级（可使用鼠标滚轮调整）",
+      "en": "Level (use mouse wheel to adjust)"
+    },
+    "level_unset": {
+      "cn": "未设置等级",
+      "en": "Level not set"
+    },
+    "module": {
+      "cn": "模组",
+      "en": "Module"
+    },
+    "module_title": {
+      "cn": {
+        "-1": "不改变",
+        "0": "切换到初始模组",
+        "other": "切换到{{name}}模组"
+      },
+      "en": {
+        "-1": "Don't Change",
+        "0": "Switch to Original Module",
+        "other": "Switch to {{name}} Module"
+      }
+    },
+    "selected_skill": {
+      "cn": "{{skill}}（可使用鼠标滚轮调整等级）",
+      "en": "{{skill}} (use mouse wheel to adjust level)"
+    },
+    "skill_level_unset": {
+      "cn": "未指定",
+      "en": "Unset"
+    },
+    "skill_not_available": {
+      "cn": "当前等级未解锁该技能",
+      "en": "This skill is not available at the current level"
+    }
+  },
+  "OperatorSelect": {
+    "add_operator": {
+      "cn": "干员名、拼音或首字母 · 回车连加",
+      "en": "Name or pinyin · Enter to keep adding"
+    },
+    "search_operator": {
+      "cn": "干员名、拼音或首字母",
+      "en": "Name, pinyin or initials"
+    },
+    "use_custom_name": {
+      "cn": "使用自定义名称 \"{{name}}\"",
+      "en": "Use Custom Name \"{{name}}\""
+    }
+  },
+  "OperatorFilterSummary": {
+    "current": {
+      "cn": "当前筛选",
+      "en": "Active filters"
+    },
+    "profession": {
+      "cn": "职业：{{name}}",
+      "en": "Class: {{name}}"
+    },
+    "sub_profession": {
+      "cn": "分支：{{name}}",
+      "en": "Branch: {{name}}"
+    },
+    "rarity": {
+      "cn": "星级：{{rarities}}（{{order}}）",
+      "en": "Rarity: {{rarities}} ({{order}})"
+    },
+    "ascending": {
+      "cn": "升序",
+      "en": "ascending"
+    },
+    "descending": {
+      "cn": "降序",
+      "en": "descending"
+    }
+  },
+  "misc": {
+    "already_exists": {
+      "cn": "干员 \"{{name}}\" 已存在",
+      "en": "Operator \"{{name}}\" already exists"
+    },
+    "autosave_error": {
+      "cn": "自动保存失败：{{error}}",
+      "en": "Failed to autosave: {{error}}"
+    }
+  }
+}

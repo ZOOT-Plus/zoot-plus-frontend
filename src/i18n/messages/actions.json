@@ -1,0 +1,200 @@
+{
+  "editor2": {
+    "init": {
+      "cn": "初始化（锁定）",
+      "en": "Initialize (Locked)"
+    },
+    "set_title": {
+      "cn": "修改标题",
+      "en": "Change Title"
+    },
+    "set_description": {
+      "cn": "修改描述",
+      "en": "Change Description"
+    },
+    "set_level": {
+      "cn": "修改关卡",
+      "en": "Change Level"
+    },
+    "set_difficulty": {
+      "cn": "修改难度",
+      "en": "Change Difficulty"
+    },
+    "set_visibility": {
+      "cn": "修改可见范围",
+      "en": "Change Visibility"
+    },
+    "set_action_target": {
+      "cn": "修改动作的对象",
+      "en": "Change Action's Target"
+    },
+    "set_action_location": {
+      "cn": "修改动作的位置",
+      "en": "Change Action's Location"
+    },
+    "set_action_distance": {
+      "cn": "修改动作的距离",
+      "en": "Change Action's Distance"
+    },
+    "set_action_direction": {
+      "cn": "修改动作的朝向",
+      "en": "Change Action's Direction"
+    },
+    "set_action_skill_usage": {
+      "cn": "修改动作的技能用法",
+      "en": "Change Action's Skill Usage"
+    },
+    "set_action_skill_times": {
+      "cn": "修改动作的技能使用次数",
+      "en": "Change Action's Skill Usage Count"
+    },
+    "set_action_rect": {
+      "cn": "修改动作的像素区域",
+      "en": "Change Action's Pixel Rect"
+    },
+    "set_action_begin": {
+      "cn": "修改动作的滑动起点",
+      "en": "Change Action's Swipe Begin Rect"
+    },
+    "set_action_end": {
+      "cn": "修改动作的滑动终点",
+      "en": "Change Action's Swipe End Rect"
+    },
+    "set_action_duration": {
+      "cn": "修改动作的滑动时长",
+      "en": "Change Action's Swipe Duration"
+    },
+    "set_action_extra_swipe": {
+      "cn": "修改动作的补偿滑动方向",
+      "en": "Change Action's Extra Swipe Direction"
+    },
+    "set_action_slope_in": {
+      "cn": "修改动作的滑动起始斜率",
+      "en": "Change Action's Swipe Start Slope"
+    },
+    "set_action_slope_out": {
+      "cn": "修改动作的滑动结束斜率",
+      "en": "Change Action's Swipe End Slope"
+    },
+    "set_action_with_pause": {
+      "cn": "修改动作的滑动暂停设置",
+      "en": "Change Action's Swipe With-Pause Setting"
+    },
+    "set_action_high_resolution_swipe_fix": {
+      "cn": "修改动作的高分辨率滑动修正设置",
+      "en": "Change Action's Hi-Res Swipe Fix Setting"
+    },
+    "set_action_keep_kills": {
+      "cn": "修改动作的保持击杀数设置",
+      "en": "Change Action's Keep-Kills Setting"
+    },
+    "duplicate_action": {
+      "cn": "复制动作",
+      "en": "Duplicate Action"
+    },
+    "delete_action": {
+      "cn": "删除动作",
+      "en": "Delete Action"
+    },
+    "set_action_doc": {
+      "cn": "修改动作日志",
+      "en": "Change Action's Log"
+    },
+    "delete_action_doc": {
+      "cn": "删除动作日志",
+      "en": "Delete Action's Log"
+    },
+    "set_action_doc_color": {
+      "cn": "修改动作日志颜色",
+      "en": "Change Action's Log Color"
+    },
+    "add_action_condition": {
+      "cn": "添加动作条件: {{title}}",
+      "en": "Add Action Condition: {{title}}"
+    },
+    "set_action_condition": {
+      "cn": "修改动作条件: {{title}}",
+      "en": "Change Action Condition: {{title}}"
+    },
+    "delete_action_condition": {
+      "cn": "删除动作条件: {{title}}",
+      "en": "Delete Action Condition: {{title}}"
+    },
+    "update_operator": {
+      "cn": "更新干员",
+      "en": "Update Operator"
+    },
+    "add_operator": {
+      "cn": "添加干员",
+      "en": "Add Operator"
+    },
+    "delete_operator": {
+      "cn": "删除干员",
+      "en": "Delete Operator"
+    },
+    "move_operator": {
+      "cn": "移动干员",
+      "en": "Move Operator"
+    },
+    "set_operator_role": {
+      "cn": "修改干员角色",
+      "en": "Change Operator Role"
+    },
+    "set_operator_level": {
+      "cn": "修改干员等级",
+      "en": "Change Operator Level"
+    },
+    "set_operator_module": {
+      "cn": "修改干员模组",
+      "en": "Change Operator Module"
+    },
+    "set_operator_skill": {
+      "cn": "修改干员技能",
+      "en": "Change Operator Skill"
+    },
+    "set_operator_skill_level": {
+      "cn": "修改干员技能等级",
+      "en": "Change Operator Skill Level"
+    },
+    "set_operator_skill_count": {
+      "cn": "修改干员技能次数",
+      "en": "Change Operator Skill Usage Count"
+    },
+    "set_operator_skill_usage": {
+      "cn": "修改干员技能用法",
+      "en": "Change Operator Skill Usage"
+    },
+    "update_group": {
+      "cn": "更新干员组",
+      "en": "Update Operator Group"
+    },
+    "add_group": {
+      "cn": "添加干员组",
+      "en": "Add Operator Group"
+    },
+    "delete_group": {
+      "cn": "删除干员组",
+      "en": "Delete Operator Group"
+    },
+    "move_group": {
+      "cn": "移动干员组",
+      "en": "Move Operator Group"
+    },
+    "set_group_name": {
+      "cn": "修改干员组名称",
+      "en": "Change Operator Group Name"
+    },
+    "set_group_from_fav": {
+      "cn": "从收藏中读取干员组",
+      "en": "Load Operator Group from Favorites"
+    },
+    "set_json": {
+      "cn": "修改 JSON",
+      "en": "Edit JSON"
+    },
+    "restore_from_autosave": {
+      "cn": "从自动保存恢复",
+      "en": "Restore from autosave"
+    }
+  }
+}

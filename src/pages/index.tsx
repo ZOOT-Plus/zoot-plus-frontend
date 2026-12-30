@@ -20,7 +20,7 @@ import { useCurrentSize } from '../utils/useCurrenSize'
 
 export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
   const { isMD } = useCurrentSize()
-  const t = useTranslation()
+  const { pages, links: linkLabels } = useTranslation()
   const { SOCIAL_LINKS, FRIENDLY_LINKS } = useLinks()
   return (
     <div className={s.page}>
@@ -32,7 +32,7 @@ export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
         <div className={s.sidebar}>
           <Card className={s.launchers}>
             <CardTitle icon={Plus} className={s.section}>
-              {t.pages.index.create_new_task}
+              {pages.index.create_new_task}
             </CardTitle>
 
             <OperationEditorLauncher />
@@ -58,7 +58,7 @@ export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
           </div>
 
           <div className={s.section}>
-            <div className={links.title}>{t.links.friendly_links}</div>
+            <div className={links.title}>{linkLabels.friendly_links}</div>
             <div className={clsx(links.group, s.friends)}>
               {FRIENDLY_LINKS.map((link) => (
                 <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
@@ -85,7 +85,7 @@ export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
 })
 
 const Ad = () => {
-  const t = useTranslation()
+  const t = useTranslation().pages.index
   const sendEvent = () => {
     window.gtag('event', 'click_ad', { ad_type: 'mirrorchyan' })
   }
@@ -98,7 +98,7 @@ const Ad = () => {
       onClick={sendEvent}
     >
       <img src="/ad_mirrorchyan.webp" alt="Mirror酱" />
-      <div className={s.adLabel}>{t.pages.index.advertisement}</div>
+      <div className={s.adLabel}>{t.advertisement}</div>
     </a>
   )
 }

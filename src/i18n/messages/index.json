@@ -1,0 +1,172 @@
+{
+  "common": {
+    "loading": {
+      "cn": "加载中...",
+      "en": "Loading..."
+    },
+    "confirm": {
+      "cn": "确认",
+      "en": "Confirm"
+    },
+    "cancel": {
+      "cn": "取消",
+      "en": "Cancel"
+    },
+    "delete": {
+      "cn": "删除",
+      "en": "Delete"
+    },
+    "close": {
+      "cn": "关闭",
+      "en": "Close"
+    }
+  },
+  "apis": {
+    "announcement": {
+      "network_error": {
+        "cn": "网络错误",
+        "en": "Network error"
+      }
+    },
+    "comment": {
+      "invalid_operation_id": {
+        "cn": "无效的作业ID",
+        "en": "Invalid operation ID"
+      }
+    },
+    "operation_set": {
+      "search_requires_suspense": {
+        "cn": "useOperationSetSearch 必须使用 suspense",
+        "en": "useOperationSetSearch must be used with suspense"
+      },
+      "search_cannot_be_disabled": {
+        "cn": "useOperationSetSearch 不能被禁用",
+        "en": "useOperationSetSearch cannot be disabled"
+      }
+    }
+  },
+  "services": {
+    "operation": {
+      "json_downloaded": {
+        "cn": "已下载作业 JSON 文件，导入客户端即可使用~",
+        "en": "Job JSON file downloaded, import it into the client to use it~"
+      },
+      "json_download_failed": {
+        "cn": "JSON下载失败：{{error}}",
+        "en": "JSON download failed: {{error}}"
+      },
+      "json_data_error": {
+        "cn": "JSON 数据错误，请联系开发者",
+        "en": "JSON data error, please contact the developer"
+      },
+      "shortcode_copied": {
+        "cn": "已复制神秘代码~",
+        "en": "Secret code copied~"
+      },
+      "shortcode_copy_failed": {
+        "cn": "复制神秘代码失败：{{error}}",
+        "en": "Failed to copy secret code: {{error}}"
+      }
+    }
+  },
+  "utils": {
+    "error": {
+      "unknown_error": {
+        "cn": "未知错误",
+        "en": "Unknown error"
+      },
+      "unauthorized": {
+        "cn": "未登录，请先登录",
+        "en": "Not logged in, please login first"
+      },
+      "token_expired": {
+        "cn": "登录已过期，请重新登录",
+        "en": "Login has expired, please login again"
+      },
+      "invalid_token": {
+        "cn": "登录失效，请重新登录",
+        "en": "Login is invalid, please login again"
+      },
+      "not_found": {
+        "cn": "资源不存在",
+        "en": "Resource not found"
+      },
+      "network_error": {
+        "cn": "网络错误",
+        "en": "Network error"
+      },
+      "api_error": {
+        "cn": "请求错误",
+        "en": "Request error"
+      }
+    },
+    "api_client": {
+      "invalid_response": {
+        "cn": "返回值无效",
+        "en": "Invalid response"
+      },
+      "server_error": {
+        "cn": "服务器错误",
+        "en": "Server error"
+      },
+      "serialization_comment": {
+        "cn": "默认的序列化会把 undefined 转成字符串，我真的会谢",
+        "en": "Default serialization converts undefined to string, which is undesirable"
+      }
+    }
+  },
+  "links": {
+    "recommendations": {
+      "cn": "养成推荐",
+      "en": "Training"
+    },
+    "home": {
+      "cn": "首页",
+      "en": "Home"
+    },
+    "create_job": {
+      "cn": "创建作业",
+      "en": "Create Job"
+    },
+    "editor": {
+      "cn": "编辑器v2",
+      "en": "Editor v2"
+    },
+    "about": {
+      "cn": "关于",
+      "en": "About"
+    },
+    "map_site": {
+      "cn": "明日方舟地图站",
+      "en": "Arknights PRTS.Map"
+    },
+    "theresa_site": {
+      "cn": "特蕾西娅",
+      "en": "Theresa"
+    },
+    "yituliu_site": {
+      "cn": "明日方舟一图流",
+      "en": "Yituliu"
+    },
+    "feedback": {
+      "cn": "意见与反馈",
+      "en": "Feedback"
+    },
+    "frontend_repo": {
+      "cn": "前端 GitHub Repo",
+      "en": "Frontend GitHub Repo"
+    },
+    "backend_repo": {
+      "cn": "后端 GitHub Repo",
+      "en": "Backend GitHub Repo"
+    },
+    "creator_group": {
+      "cn": "作业制作者交流群：{{groupNumber}}",
+      "en": "Creator Community Group: {{groupNumber}}"
+    },
+    "friendly_links": {
+      "cn": "友情链接",
+      "en": "Friendly Links"
+    }
+  }
+}

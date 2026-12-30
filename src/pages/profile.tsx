@@ -19,10 +19,10 @@ import { NotFoundError } from '../utils/error'
 import s from './profile.module.css'
 
 const _ProfilePage: ComponentType = () => {
-  const t = useTranslation()
+  const t = useTranslation().pages.profile
   const { id } = useParams()
   if (!id) {
-    throw new Error(t.pages.profile.invalid_id)
+    throw new Error(t.invalid_id)
   }
 
   const { data: userInfo, mutate } = useUserInfo({ userId: id, suspense: true })
@@ -55,11 +55,11 @@ const _ProfilePage: ComponentType = () => {
         <div className={s.tabs}>
           <ButtonGroup className={s.listMode}>
             <Button icon={FileText} active={listMode === 'operation'} onClick={() => setListMode('operation')}>
-              {t.pages.profile.tasks}
+              {t.tasks}
               {operationCount === -1 ? '' : ` (${operationCount})`}
             </Button>
             <Button icon={Folder} active={listMode === 'operationSet'} onClick={() => setListMode('operationSet')}>
-              {t.pages.profile.task_sets}
+              {t.task_sets}
               {operationSetCount === -1 ? '' : ` (${operationSetCount})`}
             </Button>
           </ButtonGroup>

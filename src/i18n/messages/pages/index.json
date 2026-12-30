@@ -1,0 +1,200 @@
+{
+  "_404": {
+    "page_not_found": {
+      "cn": "未找到页面",
+      "en": "Page Not Found"
+    },
+    "check_url": {
+      "cn": "请检查您的 URL 是否正确",
+      "en": "Please check if your URL is correct"
+    },
+    "return_home": {
+      "cn": "返回首页",
+      "en": "Return to Home"
+    }
+  },
+  "index": {
+    "create_new_task": {
+      "cn": "创建新作业",
+      "en": "Create a new Job"
+    },
+    "advertisement": {
+      "cn": "广告",
+      "en": "Ad"
+    }
+  },
+  "profile": {
+    "invalid_id": {
+      "cn": "ID 无效",
+      "en": "Invalid ID"
+    },
+    "tasks": {
+      "cn": "作业",
+      "en": "Jobs"
+    },
+    "task_sets": {
+      "cn": "作业集",
+      "en": "Job Sets"
+    }
+  },
+  "create": {
+    "publish": {
+      "cn": "发布",
+      "en": "Publish"
+    },
+    "update": {
+      "cn": "更新",
+      "en": "Update"
+    },
+    "task_publish_success": {
+      "cn": "作业发布成功",
+      "en": "Job published successfully"
+    },
+    "task_update_success": {
+      "cn": "作业更新成功",
+      "en": "Job updated successfully"
+    },
+    "task_publish_failed": {
+      "cn": "作业发布失败：{{error}}",
+      "en": "Failed to publish Job: {{error}}"
+    },
+    "task_update_failed": {
+      "cn": "作业更新失败：{{error}}",
+      "en": "Failed to update Job: {{error}}"
+    },
+    "negative_cost_not_supported": {
+      "cn": "目前暂不支持上传费用变化量为负数的动作（第{{actionIndex}}个动作）",
+      "en": "Currently, actions with negative DP Change are not supported (action #{{actionIndex}})"
+    },
+    "untitled": {
+      "cn": "无标题",
+      "en": "Untitled"
+    },
+    "public": {
+      "cn": "公开",
+      "en": "Public"
+    },
+    "public_task_description": {
+      "cn": "公开作业：会在所有列表中显示",
+      "en": "Public Job: Will be visible in all lists"
+    },
+    "private_task_description": {
+      "cn": "私有作业：其他人无法在列表中看见，但可以通过神秘代码访问",
+      "en": "Private Job: Others won't see it in lists, but can be accessed via secret code"
+    },
+    "video_url_required": {
+      "cn": "请填写视频链接",
+      "en": "Please fill in the video link"
+    },
+    "switch_to_video_warning": {
+      "cn": "切换为攻略视频将清除已添加的动作序列，确定继续吗？",
+      "en": "Switching to Video Guide will clear the added action sequence. Continue?"
+    },
+    "switch_to_prts_warning": {
+      "cn": "切换为动作序列将清除视频链接，确定继续吗？",
+      "en": "Switching to Action Sequence will clear the video link. Continue?"
+    }
+  },
+  "editor": {
+    "create": {
+      "submit": {
+        "cn": "创建作业",
+        "en": "Create Job"
+      },
+      "subtitle": {
+        "cn": "正在创建新作业",
+        "en": "Creating New Job"
+      },
+      "success": {
+        "cn": "作业创建成功",
+        "en": "Job created successfully"
+      }
+    },
+    "edit": {
+      "submit": {
+        "cn": "更新作业",
+        "en": "Update Job"
+      },
+      "subtitle": {
+        "cn": "正在编辑作业",
+        "en": "Editing Job"
+      },
+      "success": {
+        "cn": "作业更新成功",
+        "en": "Job updated successfully"
+      }
+    },
+    "upload_failed": {
+      "cn": "作业上传失败：{{error}}",
+      "en": "Failed to upload Job: {{error}}"
+    },
+    "validation_error": {
+      "cn": "作业内容存在错误，请检查",
+      "en": "Job content has errors, please check"
+    },
+    "video_url_required": {
+      "cn": "请填写视频链接",
+      "en": "Please fill in the video link"
+    }
+  },
+  "about": {
+    "slogan_line1": {
+      "cn": "作业站解君愁",
+      "en": "The Job Site Solves Your Worries"
+    },
+    "slogan_line2": {
+      "cn": "点个收藏不迷路",
+      "en": "Bookmark us so can find your way back!"
+    },
+    "changelog": {
+      "cn": "更新日志",
+      "en": "Changelog"
+    }
+  },
+  "following": {
+    "title": {
+      "cn": "关注列表",
+      "en": "Following"
+    },
+    "empty_title": {
+      "cn": "暂无关注",
+      "en": "No Following"
+    },
+    "empty_description": {
+      "cn": "还没有关注任何用户",
+      "en": "No users followed yet"
+    }
+  },
+  "fans": {
+    "title": {
+      "cn": "粉丝列表",
+      "en": "Fans"
+    },
+    "empty_title": {
+      "cn": "暂无粉丝",
+      "en": "No Fans"
+    },
+    "empty_description": {
+      "cn": "还没有粉丝",
+      "en": "No fans yet"
+    }
+  },
+  "followCommon": {
+    "no_more": {
+      "cn": "没有更多了",
+      "en": "No more"
+    },
+    "load_more": {
+      "cn": "加载更多",
+      "en": "Load more"
+    },
+    "error_title": {
+      "cn": "加载失败",
+      "en": "Failed to load"
+    },
+    "error_description": {
+      "cn": "无法获取列表，请稍后重试",
+      "en": "Could not fetch the list. Please try again later."
+    }
+  }
+}

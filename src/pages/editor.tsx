@@ -32,7 +32,7 @@ export const EditorPage = withSuspensable(() => {
     revalidateIfStale: false,
     revalidateOnReconnect: false,
   })
-  const t = useTranslation()
+  const t = useTranslation().pages.editor
   const store = useStore()
   const fatalErrors = useAtomValue(editorAtoms.fatalErrors)
 
@@ -168,8 +168,8 @@ export const EditorPage = withSuspensable(() => {
     <SourceEditorForRecovery input={apiOperation?.content || ''} onRecover={handleRecover} />
   ) : (
     <OperationEditor
-      subtitle={isNew ? t.pages.editor.create.subtitle : t.pages.editor.edit.subtitle}
-      submitAction={isNew ? t.pages.editor.create.submit : t.pages.editor.edit.submit}
+      subtitle={isNew ? t.create.subtitle : t.edit.subtitle}
+      submitAction={isNew ? t.create.submit : t.edit.submit}
       onSubmit={handleSubmit}
     />
   )

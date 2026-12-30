@@ -10,17 +10,17 @@ import { useTranslation } from '../i18n/i18n'
 import s from './404.module.css'
 
 export const NotFoundPage: ComponentType = withGlobalErrorBoundary(() => {
-  const t = useTranslation()
+  const t = useTranslation().pages._404
 
   return (
     <NonIdealState
       className={s.notFound}
       icon={Slash}
-      title={t.pages._404.page_not_found}
-      description={t.pages._404.check_url}
+      title={t.page_not_found}
+      description={t.check_url}
       action={
         <Link to="/">
-          <Button intent="primary" text={t.pages._404.return_home} />
+          <Button intent="primary" text={t.return_home} />
         </Link>
       }
     />

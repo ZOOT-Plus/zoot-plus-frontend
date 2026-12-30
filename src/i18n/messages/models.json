@@ -1,0 +1,559 @@
+{
+  "announcement": {
+    "default_title": {
+      "cn": "公告",
+      "en": "Announcement"
+    }
+  },
+  "converter": {
+    "invalid_operation_content": {
+      "cn": "无法解析作业内容",
+      "en": "Unable to parse Job content"
+    },
+    "failed_to_parse_operation": {
+      "cn": "解析作业失败",
+      "en": "Failed to parse operation"
+    }
+  },
+  "level": {
+    "custom_level": {
+      "cn": "自定义关卡",
+      "en": "Custom Stage"
+    }
+  },
+  "operator": {
+    "operator": {
+      "cn": "干员",
+      "en": "Operator"
+    },
+    "operator_group": {
+      "cn": "干员组",
+      "en": "Operator Group"
+    },
+    "unnamed_group": {
+      "cn": "未命名分组",
+      "en": "Unnamed Group"
+    },
+    "skill_number": {
+      "cn": {
+        "0": "不指定技能",
+        "1": "一技能",
+        "2": "二技能",
+        "3": "三技能",
+        "other": "未知技能"
+      },
+      "en": {
+        "0": "Unspecified Skill",
+        "1": "S1",
+        "2": "S2",
+        "3": "S3",
+        "other": "Unknown Skill"
+      }
+    },
+    "elite": {
+      "cn": "精英{{level}}",
+      "en": "Elite {{level}}"
+    },
+    "role": {
+      "Unknown": {
+        "cn": "未知",
+        "en": "Unknown"
+      },
+      "Pioneer": {
+        "cn": "先锋",
+        "en": "Pioneer"
+      },
+      "Warrior": {
+        "cn": "近卫",
+        "en": "Warrior"
+      },
+      "Tank": {
+        "cn": "重装",
+        "en": "Tank"
+      },
+      "Sniper": {
+        "cn": "狙击",
+        "en": "Sniper"
+      },
+      "Caster": {
+        "cn": "术士",
+        "en": "Caster"
+      },
+      "Medic": {
+        "cn": "医疗",
+        "en": "Medic"
+      },
+      "Support": {
+        "cn": "辅助",
+        "en": "Support"
+      },
+      "Special": {
+        "cn": "特种",
+        "en": "Special"
+      },
+      "Token": {
+        "cn": "召唤物",
+        "en": "Summon (Token)"
+      },
+      "Trap": {
+        "cn": "装置",
+        "en": "Device (Trap)"
+      }
+    },
+    "skill_usage": {
+      "none": {
+        "title": {
+          "cn": "不自动使用",
+          "en": "Don't use automatically"
+        },
+        "alt_title": {
+          "cn": "手动使用技能",
+          "en": "Manual Activation"
+        },
+        "description": {
+          "cn": "不由客户端自动开启技能、或干员技能并不需要操作开启（自动触发）。若需要手动开启技能，请添加「使用技能」动作",
+          "en": "Skills won't be activated automatically by the client, or for operators whose skills don't need manual activation (auto-trigger). If you need to manually activate a skill, add a 'Use Skill' action"
+        }
+      },
+      "ready_to_use": {
+        "title": {
+          "cn": "好了就用",
+          "en": "Use when ready"
+        },
+        "alt_title": {
+          "cn": "自动使用技能",
+          "en": "Auto Activation"
+        },
+        "description": {
+          "cn": "有多少次用多少次，例如：棘刺 3 技能、桃金娘 1 技能等",
+          "en": "Use as many times as available. Examples: Thorns S3, Perfumer S1, etc."
+        }
+      },
+      "ready_to_use_times": {
+        "title": {
+          "cn": "好了就用（指定次数）",
+          "en": "Use when ready (specific times)"
+        },
+        "alt_title": {
+          "cn": "自动使用技能（指定次数）",
+          "en": "Auto Activation (specific times)"
+        },
+        "description": {
+          "cn": "默认仅使用一次，例如：山 2 技能",
+          "en": "By default, only use once. Example: Mountain S2"
+        },
+        "format": {
+          "cn": "好了就用（{{times}}次）",
+          "en": {
+            "1": "Use when ready (1 time)",
+            "other": "Use when ready ({{times}} times)"
+          }
+        },
+        "alt_format": {
+          "cn": "自动使用x{{times}}",
+          "en": "Auto Activation x{{times}}"
+        }
+      },
+      "automatically": {
+        "title": {
+          "cn": "自动判断使用时机",
+          "en": "Automatically determine timing"
+        },
+        "alt_title": {
+          "cn": "智能判断使用时机",
+          "en": "Smart Activation"
+        },
+        "description": {
+          "cn": "(锐意开发中) 画饼.jpg",
+          "en": "(In development) Coming Soon™"
+        }
+      },
+      "unknown": {
+        "title": {
+          "cn": "未知用法",
+          "en": "Unknown usage"
+        },
+        "description": {
+          "cn": "未知用法",
+          "en": "Unknown usage"
+        }
+      }
+    },
+    "direction": {
+      "none": {
+        "cn": "无",
+        "en": "None"
+      },
+      "up": {
+        "cn": "上",
+        "en": "Up"
+      },
+      "down": {
+        "cn": "下",
+        "en": "Down"
+      },
+      "left": {
+        "cn": "左",
+        "en": "Left"
+      },
+      "right": {
+        "cn": "右",
+        "en": "Right"
+      },
+      "unknown": {
+        "cn": "未知方向",
+        "en": "Unknown direction"
+      }
+    },
+    "color": {
+      "black": {
+        "cn": "黑色",
+        "en": "Black"
+      },
+      "gray": {
+        "cn": "灰色",
+        "en": "Gray"
+      },
+      "dark_red": {
+        "cn": "红色",
+        "en": "Red"
+      },
+      "dark_goldenrod": {
+        "cn": "橙色",
+        "en": "Orange"
+      },
+      "gold": {
+        "cn": "黄色",
+        "en": "Yellow"
+      },
+      "spring_green": {
+        "cn": "绿色",
+        "en": "Green"
+      },
+      "dark_cyan": {
+        "cn": "青色",
+        "en": "Cyan"
+      },
+      "deep_sky_blue": {
+        "cn": "蓝色",
+        "en": "Blue"
+      },
+      "purple": {
+        "cn": "紫色",
+        "en": "Purple"
+      },
+      "pink": {
+        "cn": "粉色",
+        "en": "Pink"
+      }
+    }
+  },
+  "rating": {
+    "overwhelmingly_negative": {
+      "cn": "差评如潮",
+      "en": "Overwhelmingly Negative"
+    },
+    "very_negative": {
+      "cn": "特别差评",
+      "en": "Very Negative"
+    },
+    "negative": {
+      "cn": "差评",
+      "en": "Negative"
+    },
+    "mostly_negative": {
+      "cn": "多半差评",
+      "en": "Mostly Negative"
+    },
+    "mixed": {
+      "cn": "褒贬不一",
+      "en": "Mixed"
+    },
+    "mostly_positive": {
+      "cn": "多半好评",
+      "en": "Mostly Positive"
+    },
+    "positive": {
+      "cn": "好评",
+      "en": "Positive"
+    },
+    "very_positive": {
+      "cn": "特别好评",
+      "en": "Very Positive"
+    },
+    "overwhelmingly_positive": {
+      "cn": "好评如潮",
+      "en": "Overwhelmingly Positive"
+    }
+  },
+  "types": {
+    "action_group": {
+      "operator_deploy_retreat": {
+        "cn": "干员上/退场",
+        "en": "Operator Deploy/Retreat"
+      },
+      "operator_skills": {
+        "cn": "干员技能",
+        "en": "Operator Skills"
+      },
+      "battle_control": {
+        "cn": "作战控制",
+        "en": "Battle Control"
+      },
+      "miscellaneous": {
+        "cn": "杂项",
+        "en": "Miscellaneous"
+      },
+      "unknown": {
+        "cn": "未知",
+        "en": "Unknown"
+      }
+    },
+    "action_type": {
+      "deploy": {
+        "title": {
+          "cn": "部署",
+          "en": "Deploy"
+        },
+        "short_title": {
+          "cn": "部署",
+          "en": "Deploy"
+        },
+        "description": {
+          "cn": "部署干员至指定位置。当费用不够时，会一直等待到费用够（除非 timeout）",
+          "en": "Deploy operator to specified location. When DP is insufficient, will wait until enough (unless timeout)"
+        }
+      },
+      "retreat": {
+        "title": {
+          "cn": "撤退",
+          "en": "Retreat"
+        },
+        "short_title": {
+          "cn": "撤退",
+          "en": "Retreat"
+        },
+        "description": {
+          "cn": "将干员从作战中撤出",
+          "en": "Withdraw operator from battle"
+        }
+      },
+      "skill": {
+        "title": {
+          "cn": "使用技能",
+          "en": "Use Skill"
+        },
+        "short_title": {
+          "cn": "技能",
+          "en": "Skill"
+        },
+        "description": {
+          "cn": "当技能 CD 没转好时，一直等待到技能 CD 好（除非 timeout）",
+          "en": "When skill cooldown isn't ready, will wait until it is (unless timeout)"
+        }
+      },
+      "skill_usage": {
+        "title": {
+          "cn": "切换技能用法",
+          "en": "Switch Skill Usage"
+        },
+        "short_title": {
+          "cn": "技能用法",
+          "en": "Skill Usage"
+        },
+        "description": {
+          "cn": "切换干员技能用法。例如，刚下桃金娘、需要她帮忙打几个怪，但此时不能自动开技能否则会漏怪，等中后期平稳了才需要她自动开技能，则可以在对应时刻后，将桃金娘的技能用法从「不自动使用」改为「好了就用」。",
+          "en": "Switch operator skill usage. For example, when Perfumer is just deployed and needs to help defeat some enemies, but automatic skill activation would miss enemies, and only in mid/late game should she activate skills automatically, you can change Perfumer's skill usage from 'Don't use automatically' to 'Use when ready'."
+        }
+      },
+      "speed_up": {
+        "title": {
+          "cn": "切换二倍速",
+          "en": "Toggle 2× Speed"
+        },
+        "short_title": {
+          "cn": "二倍速",
+          "en": "2× Speed"
+        },
+        "description": {
+          "cn": "执行后切换至二倍速，再次执行切换至一倍速",
+          "en": "After execution, switches to 2× speed; executing again switches to 1× speed"
+        }
+      },
+      "bullet_time": {
+        "title": {
+          "cn": "进入子弹时间",
+          "en": "Enter Bullet Time"
+        },
+        "short_title": {
+          "cn": "子弹时间",
+          "en": "Bullet Time"
+        },
+        "description": {
+          "cn": "执行后将点击任意干员，进入 1/5 速度状态；再进行任意动作会恢复正常速度。下一个任务必须是\"部署\"、\"技能\"、\"撤退\"其中之一，此时会提前点开该干员，等待满足条件后再执行。",
+          "en": "After execution, click any operator to enter 1/5 speed state; any further action will restore normal speed. The next task must be one of 'Deploy', 'Skill', or 'Retreat', which will select that operator in advance and wait until conditions are met before executing."
+        }
+      },
+      "move_camera": {
+        "title": {
+          "cn": "移动相机",
+          "en": "Move Camera"
+        },
+        "short_title": {
+          "cn": "移动相机",
+          "en": "Camera"
+        },
+        "description": {
+          "cn": "仅用于引航者试炼模式中切换区域",
+          "en": "Only used for switching areas in Integrated Strategies mode"
+        }
+      },
+      "click": {
+        "title": {
+          "cn": "点击",
+          "en": "Click"
+        },
+        "short_title": {
+          "cn": "点击",
+          "en": "Click"
+        },
+        "description": {
+          "cn": "直接点击像素区域或战场格子，不做任何识别，空格子也可点击；两者至少填一项，同时填写时优先使用像素区域",
+          "en": "Directly click a pixel rect or a battlefield tile without any recognition; empty tiles are clickable too. At least one of rect and location is required; when both are set, the rect takes precedence"
+        }
+      },
+      "swipe": {
+        "title": {
+          "cn": "滑动",
+          "en": "Swipe"
+        },
+        "short_title": {
+          "cn": "滑动",
+          "en": "Swipe"
+        },
+        "description": {
+          "cn": "从起点矩形滑动到终点矩形，直接下发底层滑动指令，可配置时长、补偿滑动、斜率等参数",
+          "en": "Swipe from the begin rect to the end rect, sending the raw controller swipe command, with optional duration, extra swipe, slopes and more"
+        }
+      },
+      "set_unit_location": {
+        "title": {
+          "cn": "设置单位坐标",
+          "en": "Set Unit Location"
+        },
+        "short_title": {
+          "cn": "设置坐标",
+          "en": "Set Loc"
+        },
+        "description": {
+          "cn": "设置战场单位（干员/装置）的位置，用于位移后修正或装置登记",
+          "en": "Set the position of a battlefield unit (operator or device), for correcting displacement or registering devices"
+        }
+      },
+      "skill_daemon": {
+        "title": {
+          "cn": "开始挂机",
+          "en": "Start Auto Mode"
+        },
+        "short_title": {
+          "cn": "挂机",
+          "en": "Auto"
+        },
+        "description": {
+          "cn": "进入挂机模式。仅使用 \"好了就用\" 的技能，其他什么都不做，直到战斗结束",
+          "en": "Enter auto mode. Only uses skills set to 'Use when ready', does nothing else until battle ends"
+        }
+      },
+      "output": {
+        "title": {
+          "cn": "打印描述内容",
+          "en": "Print Description"
+        },
+        "short_title": {
+          "cn": "打印描述",
+          "en": "Print"
+        },
+        "description": {
+          "cn": "对作战没有实际作用，仅用于输出描述内容（用来做字幕之类的）",
+          "en": "Has no actual effect on battle, only outputs description content (for subtitles, etc.)"
+        }
+      },
+      "unknown": {
+        "title": {
+          "cn": "未知类型",
+          "en": "Unknown Type"
+        },
+        "short_title": {
+          "cn": "未知",
+          "en": "Unknown"
+        },
+        "description": {
+          "cn": "未知动作类型",
+          "en": "Unknown action type"
+        }
+      }
+    },
+    "action_condition": {
+      "intermediate_pre_delay": {
+        "title": {
+          "cn": "前置延迟",
+          "en": "Pre-Delay"
+        },
+        "description": {
+          "cn": "延迟一定时间后，开始检查其他条件。注意：这里的含义和旧版编辑器以及作业协议里的前置延迟是相反的",
+          "en": "Delay for a certain time before checking other conditions. Note: The meaning here is opposite to the pre-delay in the old editor and the Job Protocol."
+        }
+      },
+      "intermediate_post_delay": {
+        "title": {
+          "cn": "后置延迟",
+          "en": "Post-Delay"
+        },
+        "description": {
+          "cn": "所有条件全部满足后，延迟一定时间。注意：这里的含义和旧版编辑器以及作业协议里的后置延迟是相反的",
+          "en": "Delay for a certain time after all conditions are met. Note: The meaning here is opposite to the post-delay in the old editor and the Job Protocol."
+        }
+      },
+      "costs": {
+        "title": {
+          "cn": "费用",
+          "en": "DP"
+        },
+        "description": {
+          "cn": "达到一定费用后开始执行。费用受潜能等影响，可能并不完全正确，仅适合对时间轴要求不严格的战斗，否则请使用费用变化量条件。仅在费用是两位数的时候识别的比较准，三位数的费用可能会识别错，不推荐使用。",
+          "en": "Execute after reaching a certain DP. DP is affected by potential and other factors, and may not be completely accurate. It is only suitable for battles with less strict timeline requirements. Otherwise, please use the DP Change condition. Recognition is more reliable with a two-digit DP; a three-digit DP may be recognized incorrectly and are not recommended."
+        }
+      },
+      "cost_changes": {
+        "title": {
+          "cn": "费用变化量",
+          "en": "DP Change"
+        },
+        "description": {
+          "cn": "从前一个动作结束时的费用开始计算，达到一定变化量后开始执行。支持负数，即费用变少了（例如“孑”等吸费干员使得费用变少了）。仅在费用是两位数的时候识别的比较准，三位数的费用可能会识别错，不推荐使用。",
+          "en": "Execute after reaching a certain change in DP from the previous action. Supports negative values (e.g., when DP decreases due to operators like Jaye). Recognition is more reliable with a two-digit DP; a three-digit DP may be recognized incorrectly and are not recommended."
+        }
+      },
+      "kills": {
+        "title": {
+          "cn": "击杀",
+          "en": "Kill Count"
+        },
+        "description": {
+          "cn": "达到一定击杀数时开始执行",
+          "en": "Execute after reaching a certain number of kills"
+        }
+      },
+      "cooling": {
+        "title": {
+          "cn": "冷却中的干员",
+          "en": "Operators on cooldown"
+        },
+        "description": {
+          "cn": "冷却中的干员达到一定数量时开始执行",
+          "en": "Execute after reaching a certain number of operators on cooldown"
+        }
+      }
+    }
+  }
+}
