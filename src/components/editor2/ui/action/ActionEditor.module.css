@@ -16,7 +16,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  padding-block: 0.5rem;
+  /* 吸顶时盖住卡片两侧的阴影，标题和工具栏仍与卡片对齐。 */
+  margin-inline: -0.5rem;
+  padding: 0.5rem;
   background: var(--ui-page);
   @media (min-width: 768px) {
     top: 0;
