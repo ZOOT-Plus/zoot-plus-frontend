@@ -41,7 +41,7 @@ const sourceShape = z.object({
 })
 
 // Only check the shape. Parsing into a new value would strip extension fields.
-export const canRenderSource = (draft: unknown) => sourceShape.safeParse(draft).success
+export const canRenderSource = (draft: unknown): boolean => sourceShape.validate(draft)
 
 export function validateOperation(
   operation: DeepPartial<CopilotDocV1.OperationSnakeCased>,

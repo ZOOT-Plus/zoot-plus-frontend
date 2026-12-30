@@ -45,6 +45,50 @@ describe('operationForParsing', () => {
 })
 
 describe('operationForValidation', () => {
+  it('checks roles against each operator and reports missing roles only for ambiguous names', () => {
+    const result = operationForValidation.safeParse({
+      stage_name: '1-7',
+      doc: { title: 'Example' },
+      opers: [
+        { name: '芬' },
+        { name: '能天使', role: 'Sniper' },
+        { name: '芬', role: 'Sniper' },
+        { name: 'Mon3tr' },
+        { name: 'Mon3tr', role: 'Medic' },
+      ],
+      actions: [
+        { type: 'Skill', name: 'Mon3tr' },
+        { type: 'Skill', name: 'Mon3tr', role: 'Medic' },
+      ],
+    })
+
+    expect(result.error?.issues.map(({ code, path }) => [code, path])).toEqual([
+      ['invalid_value', ['opers', 2, 'role']],
+      ['custom', ['opers', 3, 'name']],
+      ['custom', ['actions', 0, 'name']],
+    ])
+  })
+
+  it('checks skills and action references independently of other invalid fields', () => {
+    const result = operationForValidation.safeParse({
+      stage_name: '1-7',
+      doc: { title: 'Example' },
+      opers: [{ name: '芬', role: 'Medic', skill: 3, requirements: { elite: 0 } }],
+      groups: [{ name: 'Team', opers: [{ name: '桃金娘', skill: 4, requirements: { elite: 0 } }] }],
+      actions: [
+        { type: 'Skill', name: 'Team' },
+        { type: 'Skill', name: 'Missing' },
+      ],
+    })
+
+    expect(result.error?.issues.map(({ path }) => path)).toEqual([
+      ['opers', 0, 'role'],
+      ['opers', 0, 'skill'],
+      ['groups', 0, 'opers', 0, 'skill'],
+      ['actions', 1, 'name'],
+    ])
+  })
+
   it('allows SkillUsage to use the default count but still rejects negative counts', () => {
     const action = { type: CopilotDocV1.Type.SkillUsage, name: '芬', skill_usage: 2 }
     const operation = { stage_name: '1-7', doc: { title: 'Example' }, opers: [{ name: '芬' }] }

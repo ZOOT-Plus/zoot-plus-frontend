@@ -1,6 +1,6 @@
 import type { Params } from 'zod/v4/core'
 
-import { get, isNumber, isObject, isString } from 'lodash-es'
+import { get, isNumber, isObject, isString, memoize } from 'lodash-es'
 import type { Primitive } from 'type-fest'
 import * as z from 'zod'
 
@@ -69,16 +69,20 @@ const operatorIdentityForParsing = z.looseObject({
   name: z.string(),
   role: z.string().optional(),
 })
+const optionalIdentityForParsing = operatorIdentityForParsing.partial()
+const roleError = localizeValues((value) => (isString(value) && i18n.models.operator.role[value]) || value)
 const baseOperatorIdentityForValidation = z.looseObject({
   ...operatorIdentityForParsing.shape,
   name: operatorIdentityForParsing.shape.name.min(1),
-  role: z
-    .enum(
-      CopilotDocV1.Role,
-      localizeValues((value) => (isString(value) && i18n.models.operator.role[value]) || value),
-    )
-    .optional(),
+  role: z.enum(CopilotDocV1.Role, roleError).optional(),
 })
+const optionalIdentityForValidation = baseOperatorIdentityForValidation.partial()
+// 只按图鉴中的职业组合复用规则，不缓存用户输入的名称或翻译后的文案。
+const roleSchemaFor = memoize(
+  (roles: CopilotDocV1.Role[]) => z.looseObject({ role: z.enum(roles, roleError) }),
+  (roles) => roles.join(','),
+)
+
 function withOperatorIdentityForValidation<
   T extends z.core.$ZodShape,
   U extends z.core.$ZodObjectConfig,
@@ -86,23 +90,17 @@ function withOperatorIdentityForValidation<
 >(schema: z.ZodObject<T, U>, optional: O) {
   const isAction = !!schema.shape.type
   const refinement: Parameters<typeof z.superRefine<unknown>>[0] = (value, ctx) => {
-    const identity = baseOperatorIdentityForValidation.safeParse(value).data
-    if (!identity) return
-    const roles = getRolesByName(identity.name)
-    // 进一步检查 role 是否为 name 对应的可用值
-    const validRole = z.enum(
-      roles,
-      localizeValues((value) => (isString(value) && i18n.models.operator.role[value]) || value),
-    )
-    const invalidRoleError = z.looseObject({ role: validRole.optional() }).safeParse(value).error
-    if (invalidRoleError) {
-      ctx.issues.push(...(invalidRoleError.issues as typeof ctx.issues))
+    if (!baseOperatorIdentityForValidation.validate(value)) return
+    const roles = getRolesByName(value.name)
+    if (value.role !== undefined) {
+      const { error } = roleSchemaFor(roles).safeParse(value)
+      if (error) ctx.issues.push(...(error.issues as typeof ctx.issues))
       return
     }
     // 检查是否有歧义：name 对应的干员有多个角色，但 role 没有指定
-    if (roles.length > 1 && !identity.role) {
+    if (roles.length > 1) {
       const messages = i18n.components.editor2.validation
-      const name = getLocalizedOperatorName(identity.name)
+      const name = getLocalizedOperatorName(value.name)
       const fix = isAction ? messages.role_fix_action : messages.role_fix
       const rolesString = roles.map((r) => `"${i18n.models.operator.role[r] || r}"`).join(' / ')
       ctx.addIssue({
@@ -117,7 +115,7 @@ function withOperatorIdentityForValidation<
     .extend(baseOperatorIdentityForValidation.shape)
     .superRefine(refinement, { when: () => true })
   const optionalSchema = schema
-    .extend(baseOperatorIdentityForValidation.partial().shape)
+    .extend(optionalIdentityForValidation.shape)
     .superRefine(refinement, { when: () => true })
   return (optional ? optionalSchema : requiredSchema) as O extends true ? typeof optionalSchema : typeof requiredSchema
 }
@@ -136,9 +134,10 @@ const baseOperatorForValidation = z.looseObject({
   skill_times: operatorForParsing.shape.skill_times.unwrap().min(0).optional(),
   requirements: requirementsForValidation.optional(),
 })
+const skillAndRequirements = baseOperatorForValidation.pick({ skill: true, requirements: true })
 const operatorForValidation = withOperatorIdentityForValidation(baseOperatorForValidation, true).superRefine(
   (value, ctx) => {
-    if (!baseOperatorForValidation.pick({ skill: true, requirements: true }).safeParse(value).success) return
+    if (!skillAndRequirements.validate(value)) return
     const { skill, requirements } = value
     if (requirements?.elite !== undefined && skill !== undefined) {
       if (requirements.elite + 1 < skill) {
@@ -182,6 +181,7 @@ const groupForParsing = z.looseObject({
   name: z.string(),
   opers: z.array(operatorForParsing).default([]),
 })
+const groupNameForParsing = groupForParsing.pick({ name: true })
 const groupForValidation = z.looseObject({
   ...groupForParsing.shape,
   name: groupForParsing.shape.name.min(1),
@@ -268,33 +268,33 @@ const specializedActionForValidation = {
 const actionForParsing = z.discriminatedUnion('type', [
   z.looseObject({
     ...baseActionForParsing,
-    ...operatorIdentityForParsing.partial().shape,
+    ...optionalIdentityForParsing.shape,
     type: z.literal(CopilotDocV1.Type.Deploy),
     location: specializedActionForParsing.location.optional(),
     direction: specializedActionForParsing.direction.optional(),
   }),
   z.looseObject({
     ...baseActionForParsing,
-    ...operatorIdentityForParsing.partial().shape,
+    ...optionalIdentityForParsing.shape,
     type: z.literal(CopilotDocV1.Type.SkillUsage),
     skill_usage: specializedActionForParsing.skill_usage.optional(),
     skill_times: specializedActionForParsing.skill_times.optional(),
   }),
   z.looseObject({
     ...baseActionForParsing,
-    ...operatorIdentityForParsing.partial().shape,
+    ...optionalIdentityForParsing.shape,
     type: z.literal(CopilotDocV1.Type.Skill),
     location: specializedActionForParsing.location.optional(),
   }),
   z.looseObject({
     ...baseActionForParsing,
-    ...operatorIdentityForParsing.partial().shape,
+    ...optionalIdentityForParsing.shape,
     type: z.literal(CopilotDocV1.Type.Retreat),
     location: specializedActionForParsing.location.optional(),
   }),
   z.looseObject({
     ...baseActionForParsing,
-    ...operatorIdentityForParsing.partial().shape,
+    ...optionalIdentityForParsing.shape,
     type: z.literal(CopilotDocV1.Type.BulletTime),
     location: specializedActionForParsing.location.optional(),
   }),
@@ -326,7 +326,7 @@ const actionForParsing = z.discriminatedUnion('type', [
   }),
   z.looseObject({
     ...baseActionForParsing,
-    ...operatorIdentityForParsing.partial().shape,
+    ...optionalIdentityForParsing.shape,
     type: z.literal(CopilotDocV1.Type.SetUnitLocation),
     location: specializedActionForParsing.location.optional(),
   }),
@@ -514,36 +514,22 @@ export const operationForValidation = z
     (value, ctx) => {
       if (!isObject(value)) return
       if (!Array.isArray(value.actions)) return
-      const validatedOpers: CopilotDocV1.OperatorIdentity[] = []
-      if (Array.isArray(value.opers)) {
-        value.opers.forEach((o) => {
-          const parsed = operatorIdentityForParsing.safeParse(o).data
-          if (parsed) validatedOpers.push(parsed)
-        })
-      }
-      const validatedGroups: { name: string }[] = []
-      if (Array.isArray(value.groups)) {
-        value.groups.forEach((g) => {
-          const parsed = groupForParsing.pick({ name: true }).safeParse(g).data
-          if (parsed) validatedGroups.push(parsed)
-        })
-      }
+      const validatedOpers = Array.isArray(value.opers)
+        ? value.opers.filter((operator) => operatorIdentityForParsing.validate(operator))
+        : []
+      const validatedGroups = Array.isArray(value.groups)
+        ? value.groups.filter((group) => groupNameForParsing.validate(group))
+        : []
       value.actions.forEach((action, index) => {
-        // 检查有没有 name，没有就跳过
-        const actionWithIdentity = baseOperatorIdentityForValidation.safeParse(action).data
-        if (!actionWithIdentity) return
-        // 检查 name 是否对应到干员组，有就跳过
-        const matchingGroup = validatedGroups.find((g) => g.name === actionWithIdentity.name)
-        if (matchingGroup) return
-        // 检查 name 是否对应到干员，没有就报错
-        const matchingOperator = validatedOpers.find((o) => matchOperatorIdentity(actionWithIdentity, o))
-        if (matchingOperator) return
+        if (!baseOperatorIdentityForValidation.validate(action)) return
+        if (validatedGroups.some((group) => group.name === action.name)) return
+        if (validatedOpers.some((operator) => matchOperatorIdentity(action, operator))) return
         ctx.addIssue({
           code: 'custom',
-          input: actionWithIdentity.name,
+          input: action.name,
           path: ['actions', index, 'name'],
           message: i18n.components.editor2.validation.action_name_not_found({
-            name: getLocalizedOperatorName(actionWithIdentity.name),
+            name: getLocalizedOperatorName(action.name),
           }),
         })
       })
