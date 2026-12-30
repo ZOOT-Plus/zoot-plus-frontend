@@ -4,26 +4,56 @@
   top: 0;
   left: 0;
   display: flex;
+  overflow: hidden;
   border-radius: 0.5rem;
-  box-shadow:
-    0 1px 3px #0000001a,
-    0 1px 2px -1px #0000001a;
-  color: #e5e7eb;
-  background: linear-gradient(90deg, currentColor 33%, #a855f7 33% 66%, currentColor 66%) 0% 0% / 150%;
-  transition: background-position 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elevation);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 50% 0 0;
+    background: #9e44f1;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+
+  &:has(> :last-child[aria-pressed='true'])::before {
+    transform: translateX(100%);
+  }
 }
 
-.operatorMode {
-  background-position: 100%;
-}
 .modeButton {
   min-width: 1.5rem;
   min-height: 1.5rem;
   padding: 0;
+  border: 0;
+  border-radius: 0;
+
+  &[aria-pressed='true'] {
+    color: var(--ui-on-primary);
+
+    &:hover {
+      background: #0001;
+    }
+    &:active,
+    &[data-active] {
+      background: #0002;
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+    border-radius: 0.375rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
-.selected {
-  color: var(--ui-on-primary);
-}
+
 .panel {
   position: absolute;
   inset: 0;

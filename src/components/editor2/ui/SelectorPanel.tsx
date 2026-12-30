@@ -16,12 +16,12 @@ export const SelectorPanel = () => {
 
   return (
     <>
-      <div className={clsx(s.switcher, mode === 'operator' && s.operatorMode)}>
+      <div className={s.switcher}>
         <Button
           minimal
           aria-label={labels.operator}
           aria-pressed={mode === 'operator'}
-          icon={<Icon icon={Users} size={14} className={clsx(mode === 'operator' && s.selected)} />}
+          icon={<Icon icon={Users} size={14} />}
           className={s.modeButton}
           onClick={() => setMode('operator')}
         />
@@ -29,7 +29,7 @@ export const SelectorPanel = () => {
           minimal
           aria-label={labels.map}
           aria-pressed={mode === 'map'}
-          icon={<Icon icon={MapPinned} size={14} className={clsx(mode === 'map' && s.selected)} />}
+          icon={<Icon icon={MapPinned} size={14} />}
           className={s.modeButton}
           onClick={() => setMode('map')}
         />
