@@ -13,6 +13,36 @@
   gap: 0.5rem;
 }
 
+.copyButton [data-label] {
+  display: grid;
+  place-items: center;
+
+  & > span {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Keep the original label in the grid so the toolbar never shifts. */
+  & > [aria-hidden='true'] {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .copied {
+    animation: copySuccess 200ms ease-out;
+  }
+}
+
+@keyframes copySuccess {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.94);
+  }
+}
+
 .body {
   height: 100%;
   overflow: auto;
@@ -293,6 +323,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .copyButton,
   .chevron {
     transition: none;
   }

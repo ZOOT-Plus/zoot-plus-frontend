@@ -8,7 +8,6 @@ import { Switch } from 'components/ui/Forms'
 import {
   ChevronDown,
   CircleAlert,
-  Clipboard,
   Clock,
   Download,
   Eye,
@@ -30,7 +29,7 @@ import { banComments, deleteOperation, rateOperation, useOperation, useRefreshOp
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
 import { ComponentType, FC, useEffect, useId, useState } from 'react'
-import { copyShortCode, handleDownloadJSON } from 'services/operation'
+import { handleDownloadJSON } from 'services/operation'
 import { BanCommentsStatusEnum, CopilotSetStatus } from 'zoot-plus-client'
 
 import { FactItem } from 'components/FactItem'
@@ -62,6 +61,7 @@ import { Confirm } from '../Confirm'
 import { ReLinkRenderer } from '../ReLink'
 import { UserName } from '../UserName'
 import { CommentArea } from './comment/CommentArea'
+import { CopyShortCodeButton } from './CopyShortCodeButton'
 import s from './Viewer.module.css'
 
 const ManageMenu: FC<{
@@ -303,12 +303,7 @@ export const OperationViewer: ComponentType<{
                 onClick={() => handleDownloadJSON(operation.parsedContent)}
               />
 
-              <Button
-                icon={Clipboard}
-                text={t.components.viewer.OperationViewer.copy_secret_code}
-                intent="primary"
-                onClick={() => copyShortCode({ id: operation.id, type: 'operation' })}
-              />
+              <CopyShortCodeButton key={operation.id} id={operation.id} type="operation" />
             </div>
           </>
         }

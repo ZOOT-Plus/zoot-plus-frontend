@@ -123,6 +123,16 @@
       "en": "{{percent}}% of users liked this Job ({{ratio}})"
     }
   },
+  "CopyShortCodeButton": {
+    "copy_secret_code": {
+      "cn": "复制神秘代码",
+      "en": "Copy Secret Code"
+    },
+    "copied": {
+      "cn": "复制成功",
+      "en": "Copied"
+    }
+  },
   "OperationSetViewer": {
     "delete_failed": {
       "cn": "删除失败：{{error}}",
@@ -163,10 +173,6 @@
     "manage": {
       "cn": "管理",
       "en": "Manage"
-    },
-    "copy_secret_code": {
-      "cn": "复制神秘代码",
-      "en": "Copy Secret Code"
     },
     "render_error": {
       "cn": "渲染错误",
@@ -292,10 +298,6 @@
     "download_json": {
       "cn": "下载原 JSON",
       "en": "Download Original JSON"
-    },
-    "copy_secret_code": {
-      "cn": "复制神秘代码",
-      "en": "Copy Secret Code"
     },
     "render_error": {
       "cn": "渲染错误",

@@ -7,7 +7,6 @@ import { Popover } from 'components/ui/Popover'
 import {
   ChevronDown,
   CircleAlert,
-  Clipboard,
   Clock,
   FileText,
   LogOut,
@@ -24,7 +23,6 @@ import { deleteOperationSet, useOperationSet, useRefreshOperationSets } from 'ap
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
 import { ComponentType, FC, Suspense, useEffect, useState, useId } from 'react'
-import { copyShortCode } from 'services/operation'
 
 import { FactItem } from 'components/FactItem'
 import { OperationListView } from 'components/OperationList'
@@ -46,6 +44,7 @@ import { wrapErrorMessage } from 'utils/wrapErrorMessage'
 import { i18nDefer, useTranslation } from '../../i18n/i18n'
 import { formatError } from '../../utils/error'
 import { UserName } from '../UserName'
+import { CopyShortCodeButton } from './CopyShortCodeButton'
 import s from './Viewer.module.css'
 
 const ManageMenu: FC<{
@@ -179,12 +178,7 @@ export const OperationSetViewer: ComponentType<{
                 </Popover>
               )}
 
-              <Button
-                icon={Clipboard}
-                text={t.components.viewer.OperationSetViewer.copy_secret_code}
-                intent="primary"
-                onClick={() => copyShortCode({ id: operationSet.id, type: 'operation-set' })}
-              />
+              <CopyShortCodeButton key={operationSet.id} id={operationSet.id} type="operation-set" />
             </div>
           </>
         }
