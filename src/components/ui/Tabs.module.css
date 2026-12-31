@@ -11,7 +11,7 @@
       flex: none;
       align-items: center;
       color: var(--ui-text);
-      font-size: 14px;
+      font-size: var(--ui-font-body);
       line-height: 30px;
       white-space: nowrap;
       transition:

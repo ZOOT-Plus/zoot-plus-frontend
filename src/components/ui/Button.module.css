@@ -8,12 +8,12 @@
     min-height: 30px;
     padding: 8px 16px;
     border: 1px solid var(--ui-control-border);
-    border-radius: 6px;
+    border-radius: var(--ui-radius-control);
     background: var(--ui-control-bg);
     color: var(--ui-text);
     font: inherit;
     font-weight: 600;
-    font-size: 14px;
+    font-size: var(--ui-font-body);
     line-height: 20px;
     text-align: left;
     text-decoration: none;
@@ -37,12 +37,12 @@
     }
 
     &:not([data-intent='none']) {
-      color: white;
+      color: var(--ui-on-primary);
       border-color: transparent;
       background: var(--intent-bg);
 
       &:hover {
-        background: color-mix(in srgb, var(--intent-bg) 90%, black);
+        background: var(--intent-hover, color-mix(in srgb, var(--intent-bg) 90%, black));
       }
       &:active,
       &[data-active] {

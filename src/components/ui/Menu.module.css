@@ -2,10 +2,10 @@
   .menu {
     min-width: 180px;
     padding: 4px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-control);
     background: var(--ui-surface);
     color: var(--ui-text);
-    font-size: 14px;
+    font-size: var(--ui-font-body);
 
     & > .separator {
       margin: 4px;
@@ -22,7 +22,7 @@
     width: 100%;
     padding: 5px 7px;
     gap: 7px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-control);
     color: var(--intent-text, var(--ui-text));
     line-height: 20px;
     text-decoration: none;
@@ -41,6 +41,13 @@
     &[data-popup-open] {
       text-decoration: none;
       background: var(--ui-tint);
+    }
+    @media (forced-colors: active) {
+      &[data-highlighted],
+      &:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
     }
     &:active {
       background: var(--ui-pressed);

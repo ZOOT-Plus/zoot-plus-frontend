@@ -1,18 +1,8 @@
 .copyButton {
-  &[data-intent='primary'] {
-    --intent-bg: #7950de;
-    --copy-hover: #7047d2;
-    --intent-pressed: #6139ba;
-  }
-
   &[data-intent='success'] {
     --intent-bg: #008070;
-    --copy-hover: #007968;
+    --intent-hover: #007968;
     --intent-pressed: #00695b;
-  }
-
-  &:hover:not(:active, [data-active]) {
-    background-color: var(--copy-hover);
   }
 
   & [data-label] {
@@ -40,14 +30,14 @@
 :global(html[data-theme='dark']) .copyButton {
   &[data-intent='primary'] {
     --intent-bg: #8057ed;
-    --copy-hover: #764cdc;
+    --intent-hover: #764cdc;
     --intent-pressed: #653bc5;
     border-color: #a185f8;
   }
 
   &[data-intent='success'] {
     --intent-bg: #008474;
-    --copy-hover: #007b6b;
+    --intent-hover: #007b6b;
     --intent-pressed: #006b5b;
     border-color: #43b39f;
   }
@@ -56,14 +46,14 @@
 :global(html[data-theme='high-contrast']) .copyButton {
   &[data-intent='primary'] {
     --intent-bg: #5e3aba;
-    --copy-hover: #5531ab;
+    --intent-hover: #5531ab;
     --intent-pressed: #462997;
     border-color: #c8b7ff;
   }
 
   &[data-intent='success'] {
     --intent-bg: #006455;
-    --copy-hover: #00594b;
+    --intent-hover: #00594b;
     --intent-pressed: #004e40;
     border-color: #84ead7;
   }

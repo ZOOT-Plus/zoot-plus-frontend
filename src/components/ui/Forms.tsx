@@ -121,6 +121,7 @@ export interface FormGroupProps extends ComponentPropsWithoutRef<'div'> {
   helperText?: ReactNode
   label?: ReactNode
   labelFor?: string
+  labelAction?: ReactNode
   labelInfo?: ReactNode
   intent?: Intent
 }
@@ -134,6 +135,7 @@ export function FormGroup({
   contentClassName,
   label,
   labelFor,
+  labelAction,
   labelInfo,
   helperText,
   intent,
@@ -142,10 +144,17 @@ export function FormGroup({
 }: FormGroupProps) {
   return (
     <div data-form-group="" data-intent={intent ?? 'none'} className={clsx(s.formGroup, className)} {...props}>
-      {label && (
-        <Label htmlFor={labelFor}>
-          {label} <span className={s.labelInfo}>{labelInfo}</span>
-        </Label>
+      {labelAction ? (
+        <span data-label="" className={s.label}>
+          <label htmlFor={labelFor}>{label}</label>
+          {labelAction} <span className={s.labelInfo}>{labelInfo}</span>
+        </span>
+      ) : (
+        label && (
+          <Label htmlFor={labelFor}>
+            {label} <span className={s.labelInfo}>{labelInfo}</span>
+          </Label>
+        )
       )}
       <div className={contentClassName}>
         {children}
@@ -195,6 +204,7 @@ TextArea.displayName = 'TextArea'
 interface ChoiceProps extends Omit<ComponentPropsWithoutRef<'input'>, 'type'> {
   label?: ReactNode
   labelElement?: ReactNode
+  labelAction?: ReactNode
   inline?: boolean
 }
 
@@ -209,6 +219,7 @@ function Choice({
   className,
   label,
   labelElement,
+  labelAction,
   inline,
   innerLabel,
   innerLabelChecked,
@@ -216,8 +227,13 @@ function Choice({
   style,
   ...props
 }: SwitchProps & { kind: 'switch' | 'radio' | 'checkbox'; inputRef?: Ref<HTMLInputElement> }) {
-  return (
-    <label className={clsx(s.choice, className)} data-kind={kind} data-inline={inline || undefined} style={style}>
+  const choice = (
+    <label
+      className={clsx(s.choice, labelAction ? s.withAction : className)}
+      data-kind={kind}
+      data-inline={inline || undefined}
+      style={style}
+    >
       <input ref={inputRef} type={kind === 'radio' ? 'radio' : 'checkbox'} {...props} />
       <span data-indicator="" aria-hidden className={s.indicator}>
         {kind === 'checkbox' && <Check size={16} strokeWidth={3} />}
@@ -232,6 +248,15 @@ function Choice({
       {labelElement}
       {children}
     </label>
+  )
+  // A help button inside a label would also activate the field.
+  return labelAction ? (
+    <span className={clsx(s.choiceRow, className)}>
+      {choice}
+      {labelAction}
+    </span>
+  ) : (
+    choice
   )
 }
 

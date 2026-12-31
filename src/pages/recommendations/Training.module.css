@@ -1,7 +1,6 @@
 .page,
 .panel,
 .popup {
-  color-scheme: var(--ui-scheme, light);
   color: var(--ui-text);
   font-size: 0.875rem;
   line-height: 1.5;
@@ -259,6 +258,10 @@
   border-radius: 0.4rem;
   &[data-highlighted] {
     background: var(--ui-tint);
+    @media (forced-colors: active) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
   &:focus-visible {
     outline-offset: -2px;

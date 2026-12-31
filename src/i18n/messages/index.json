@@ -1,5 +1,9 @@
 {
   "common": {
+    "help": {
+      "cn": "帮助说明",
+      "en": "Help"
+    },
     "loading": {
       "cn": "加载中...",
       "en": "Loading..."

@@ -1,10 +1,12 @@
 import { Drawer } from 'components/ui/Dialog'
+import { useTranslation } from 'i18n/i18n'
 import { SyntheticEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { OperationSetViewer, OperationViewer } from 'components/viewer/LazyViewers'
 
 export function OperationDrawer() {
+  const { OperationViewer: job, OperationSetViewer: set } = useTranslation().components.viewer
   const [searchParams, setSearchParams] = useSearchParams()
   const operationId = +(searchParams.get('op') || NaN) || undefined
   const operationSetId = +(searchParams.get('opset') || NaN) || undefined
@@ -47,10 +49,11 @@ export function OperationDrawer() {
 
   if (operationSetId) {
     return (
-      <Drawer size={'90%'} isOpen={!!operationSetId} onClose={handleOuterBackdropClick}>
+      <Drawer aria-label={set.task_set} size={'90%'} isOpen={!!operationSetId} onClose={handleOuterBackdropClick}>
         {operationSetId && <OperationSetViewer operationSetId={operationSetId} onCloseDrawer={closeOperationSet} />}
 
         <Drawer
+          aria-label={job.task}
           usePortal={false} // 嵌套 Drawer 时需要关闭 Portal
           size={'90%'}
           isOpen={!!operationId}
@@ -63,7 +66,7 @@ export function OperationDrawer() {
   }
 
   return (
-    <Drawer size={'90%'} isOpen={!!operationId} onClose={closeOperation}>
+    <Drawer aria-label={job.task} size={'90%'} isOpen={!!operationId} onClose={closeOperation}>
       {operationId && <OperationViewer operationId={operationId} onCloseDrawer={closeOperation} />}
     </Drawer>
   )

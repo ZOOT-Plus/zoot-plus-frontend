@@ -21,7 +21,7 @@
     line-height: 19px;
   }
   h6.heading {
-    font-size: 14px;
+    font-size: var(--ui-font-body);
     line-height: 16px;
   }
 
@@ -33,14 +33,12 @@
 
   .card {
     padding: 16px 20px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius-panel);
     background: var(--ui-surface);
     box-shadow: var(--ui-elevation);
 
     &[data-elevation='2'] {
-      box-shadow:
-        var(--ui-elevation),
-        0 2px 5px #11141821;
+      box-shadow: var(--ui-elevation), var(--ui-raised-shadow);
     }
     &[data-elevation='3'] {
       box-shadow: var(--ui-floating);
@@ -68,8 +66,8 @@
     justify-content: center;
     padding: 2px 6px;
     gap: 4px;
-    border-radius: 4px;
-    font-size: 12px;
+    border-radius: var(--ui-radius-small);
+    font-size: var(--ui-font-small);
     line-height: 16px;
     background: var(--intent-bg, var(--ui-tag-bg));
     color: var(--ui-tag-text);
@@ -95,7 +93,7 @@
   .callout {
     position: relative;
     padding: 16px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-control);
     color: var(--intent-text, var(--ui-text));
     background: color-mix(in srgb, var(--intent-text, var(--ui-muted)) 10%, transparent);
     &[data-compact] {

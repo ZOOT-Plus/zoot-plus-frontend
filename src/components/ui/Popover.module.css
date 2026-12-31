@@ -2,6 +2,15 @@
   .target {
     display: inline-block;
   }
+  .infoTip {
+    display: inline-block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: help;
+  }
   .trigger {
     display: inline-flex;
     align-items: center;
@@ -11,7 +20,7 @@
     width: 100%;
   }
   .layer {
-    z-index: 20;
+    z-index: var(--ui-layer-overlay);
   }
   .close {
     position: absolute;
@@ -21,7 +30,7 @@
     clip-path: inset(50%);
   }
   .hintLayer {
-    z-index: 1200;
+    z-index: var(--ui-layer-help);
     pointer-events: none;
   }
   .panel,
@@ -30,9 +39,9 @@
     padding: 8px;
     color: var(--ui-text);
     background: var(--ui-surface);
-    border-radius: 8px;
+    border-radius: var(--ui-radius-panel);
     box-shadow: var(--ui-floating);
-    font-size: 14px;
+    font-size: var(--ui-font-body);
     line-height: 1.3;
     outline: 0;
     @media (prefers-reduced-motion: no-preference) {

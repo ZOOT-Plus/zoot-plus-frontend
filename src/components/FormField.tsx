@@ -1,9 +1,7 @@
 import s from './FormField.module.css'
 import { FormGroup, InputGroup, TextArea } from 'components/ui/Forms'
-import { Icon } from 'components/ui/Icon'
 import { Tag } from 'components/ui/Display'
-import { Tooltip, TooltipProps } from 'components/ui/Popover'
-import { CircleHelp } from 'lucide-react'
+import { InfoTip } from 'components/ui/Popover'
 import { type ReactNode, useId } from 'react'
 import { type UseControllerProps, type FieldValues, type Path, useController } from 'react-hook-form'
 import { WithChildren } from 'types'
@@ -17,7 +15,7 @@ interface FormFieldProps<T extends FieldValues> {
   label: ReactNode
   field: Path<T>
   asterisk?: boolean
-  description?: TooltipProps['content']
+  description?: ReactNode
 }
 
 export const FormField = <T extends FieldValues>({
@@ -30,26 +28,39 @@ export const FormField = <T extends FieldValues>({
   description,
   children,
 }: WithChildren<FormFieldProps<T>>) => {
+  const annotation = (
+    <>
+      {asterisk && <span className={s.annotation}>*</span>}
+      {!!error && (
+        <Tag minimal intent="danger" className={s.error}>
+          {formatError(error)}
+        </Tag>
+      )}
+    </>
+  )
   return (
     <FormGroup
       className={className}
       label={
-        <span className={s.label}>
-          <span>{label}</span>
-          {description && (
-            <Tooltip
+        description ? (
+          label
+        ) : (
+          <>
+            {label}
+            {annotation}
+          </>
+        )
+      }
+      labelAction={
+        description && (
+          <>
+            <InfoTip
+              iconClassName={s.annotation}
               content={typeof description === 'string' ? <div className={s.help}>{description}</div> : description}
-            >
-              <Icon className={s.annotation} icon={CircleHelp} />
-            </Tooltip>
-          )}
-          {asterisk && <span className={s.annotation}>*</span>}
-          {!!error && (
-            <Tag minimal intent="danger" className={s.error}>
-              {formatError(error)}
-            </Tag>
-          )}
-        </span>
+            />
+            {annotation}
+          </>
+        )
       }
       labelFor={field}
       helperText={helperText}
@@ -64,7 +75,7 @@ interface TextFieldProps<T extends FieldValues, P extends Path<T>> extends Pick<
   'control' | 'name' | 'rules'
 > {
   label: ReactNode
-  description?: TooltipProps['content']
+  description?: ReactNode
   placeholder?: string
   large?: boolean
   rows?: number

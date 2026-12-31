@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --ui-page: #fafafa;
   --ui-surface: #fff;
   --ui-subtle: #f4f4f5;
@@ -17,9 +18,24 @@
   --ui-gap: 0.75rem;
   --ui-radius: 0.875rem;
   --ui-control: 2.5rem;
+  --ui-font-small: 12px;
+  --ui-font-body: 14px;
+  --ui-radius-small: 4px;
+  --ui-radius-control: 6px;
+  --ui-radius-panel: 8px;
+  --ui-layer-overlay: 20;
+  --ui-layer-help: 1200;
+  --ui-backdrop: #111418b3;
+  --ui-dialog: #f6f7f9;
+  --ui-dialog-footer: var(--ui-surface);
+  --ui-checked: #2d72d2;
+  --ui-field-shadow: 0 1px 2px #0000000d;
+  --ui-checked-inset: inset 0 0 0 1px #11141833;
+  --ui-switch-shadow: 0 0 0 1px #11141826;
+  --ui-raised-shadow: 0 2px 5px #11141821;
   --ui-control-bg: #f7f7f8;
   --ui-nav: #f4f4f5;
-  --ui-control-border: #94a3b8;
+  --ui-control-border: #64748b;
   --ui-hover: #ebedf0;
   --ui-pressed: #dfe0e2;
   --ui-link: #215db0;
@@ -35,6 +51,7 @@
   --ui-surface: #252a31;
   --ui-subtle: #343a42;
   --ui-nav: #383e47;
+  --ui-dialog: #1c2127;
   --ui-muted: #c5cbd3;
   --ui-tag-bg: #0f172a;
   --ui-tag-text: #e2e8f0;
@@ -57,10 +74,11 @@
 :root:is([data-theme='dark'], [data-theme='high-contrast']) {
   --ui-text: #f6f7f9;
   --ui-accent: #8abbff;
-  --ui-scheme: dark;
+  color-scheme: dark;
   --ui-role-filter: none;
   --ui-control-bg: #383e47;
-  --ui-control-border: #64748b;
+  --ui-dialog-footer: #383e47;
+  --ui-control-border: #94a3b8;
   --ui-hover: #454c58;
   --ui-pressed: #1c2127;
   --ui-link: #8abbff;
@@ -78,14 +96,19 @@
   --ui-pressed: #18181c;
 }
 
+[data-intent] {
+  --intent-hover: initial;
+}
+
 [data-intent='none'] {
   --intent-text: initial;
 }
 
 [data-intent='primary'] {
   --intent-text: var(--ui-link);
-  --intent-bg: #8b5cf6;
-  --intent-pressed: var(--ui-primary);
+  --intent-bg: #7950de;
+  --intent-hover: #7047d2;
+  --intent-pressed: #6139ba;
 }
 
 [data-intent='danger'] {

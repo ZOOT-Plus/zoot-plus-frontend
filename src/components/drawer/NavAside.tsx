@@ -27,6 +27,7 @@ export const NavAside = () => {
   return (
     <>
       <Drawer
+        aria-label={t.components.drawer.NavAside.menu}
         isOpen={!!nav.expanded}
         onClose={() => toggleNav()}
         position="left"

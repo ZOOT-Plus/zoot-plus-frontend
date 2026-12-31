@@ -29,7 +29,7 @@
 
   .helper {
     margin-top: 4px;
-    font-size: 12px;
+    font-size: var(--ui-font-small);
     color: var(--intent-text, var(--ui-muted));
   }
 
@@ -37,7 +37,7 @@
   .file,
   textarea.input {
     --field-height: 30px;
-    --field-font: 14px;
+    --field-font: var(--ui-font-body);
     --action-inset: 3px;
 
     &[data-size='large'] {
@@ -48,7 +48,7 @@
 
     &[data-size='small'] {
       --field-height: 24px;
-      --field-font: 12px;
+      --field-font: var(--ui-font-small);
       --action-inset: 2px;
     }
   }
@@ -68,9 +68,9 @@
     height: var(--field-height);
     margin: 0;
     border: 1px solid var(--intent-text, var(--ui-control-border));
-    border-radius: 6px;
+    border-radius: var(--ui-radius-control);
     background: var(--ui-surface);
-    box-shadow: 0 1px 2px #0000000d;
+    box-shadow: var(--ui-field-shadow);
     font: inherit;
     font-size: var(--field-font);
     line-height: var(--field-height);
@@ -80,6 +80,9 @@
     &:focus,
     &:focus-within {
       outline: none;
+      @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+      }
       border-color: var(--ui-accent);
       box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 28%, transparent);
     }
@@ -283,13 +286,22 @@
     }
 
     & > input:checked + .indicator {
-      background: #2d72d2;
+      background: var(--ui-checked);
       color: var(--ui-on-primary);
-      box-shadow: inset 0 0 0 1px #11141833;
+      box-shadow: var(--ui-checked-inset);
     }
 
     &:hover > input:enabled + .indicator {
       box-shadow: inset 0 0 0 1px var(--ui-accent);
+    }
+  }
+
+  .choiceRow {
+    display: block;
+    margin-bottom: 8px;
+    > .withAction {
+      display: inline-block;
+      margin-bottom: 0;
     }
   }
 
@@ -302,7 +314,7 @@
     height: 16px;
     font-size: 16px;
     margin: -3px 8px 0 calc(-1 * var(--indent));
-    border-radius: 4px;
+    border-radius: var(--ui-radius-small);
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--ui-control-border);
 
@@ -349,7 +361,7 @@
         height: 12px;
         border-radius: 50%;
         background: var(--ui-on-primary);
-        box-shadow: 0 0 0 1px #11141826;
+        box-shadow: var(--ui-switch-shadow);
       }
 
       & > span {
@@ -379,6 +391,36 @@
     & > input:checked + .indicator > span:last-child,
     & > input:not(:checked) + .indicator > span:first-child {
       visibility: hidden;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .choice > input + .indicator {
+      forced-color-adjust: none;
+      border: 1px solid ButtonText;
+      background: Canvas;
+      color: ButtonText;
+
+      & > svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    .choice > input:checked + .indicator {
+      border-color: Highlight;
+      color: HighlightText;
+      background: Highlight;
+    }
+    .choice > input:disabled + .indicator {
+      border-color: GrayText;
+    }
+    .choice > input:focus-visible + .indicator {
+      outline-color: Highlight;
+    }
+    .choice[data-kind='switch'] .indicator::before {
+      background: currentColor;
+      top: 1px;
     }
   }
 }

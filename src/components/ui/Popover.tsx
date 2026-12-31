@@ -2,7 +2,8 @@ import { Popover as Floating } from '@base-ui/react/popover'
 import { PreviewCard } from '@base-ui/react/preview-card'
 import { Tooltip as Hint } from '@base-ui/react/tooltip'
 import clsx from 'clsx'
-import { cloneElement, isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { CircleHelp } from 'lucide-react'
+import { cloneElement, isValidElement, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 
 import { useTranslation } from '../../i18n/i18n'
 import { Button } from './Button'
@@ -55,6 +56,37 @@ export function Tooltip({ children, content, placement = 'top', className, fill,
         </Hint.Positioner>
       </Hint.Portal>
     </Hint.Root>
+  )
+}
+
+// Help must be reachable without hover, including on touch devices.
+export function InfoTip({
+  content,
+  className,
+  iconClassName,
+}: Pick<TooltipProps, 'content' | 'className'> & { iconClassName?: string }) {
+  const { common } = useTranslation()
+  const descriptionId = useId()
+  return (
+    <Floating.Root>
+      <Floating.Trigger
+        type="button"
+        openOnHover
+        delay={100}
+        className={clsx(s.infoTip, className)}
+        aria-label={common.help}
+        aria-describedby={descriptionId}
+      >
+        <Icon icon={CircleHelp} className={iconClassName} />
+      </Floating.Trigger>
+      <Floating.Portal>
+        <Floating.Positioner side="top" collisionPadding={6} sideOffset={8} className={s.hintLayer}>
+          <Floating.Popup className={s.hint} aria-label={common.help} initialFocus={false}>
+            <div id={descriptionId}>{content}</div>
+          </Floating.Popup>
+        </Floating.Positioner>
+      </Floating.Portal>
+    </Floating.Root>
   )
 }
 
