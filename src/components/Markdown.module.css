@@ -1,18 +1,68 @@
-.content:global(.markdown-body) {
+.content {
   font-size: 0.875rem;
   line-height: 1.25rem;
-  &,
-  & img {
-    background-color: transparent;
+  overflow-wrap: anywhere;
+  color: var(--ui-text);
+
+  & > * + * {
+    margin-block-start: 1em;
   }
 
-  /* Match the GitHub stylesheet's task-list-item rules without GFM classes. */
-  & li:has(> input[type='checkbox'], > p:first-child > input[type='checkbox']) {
-    list-style-type: none;
+  & :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  & h1 {
+    font-size: 2em;
+  }
+  & h2 {
+    font-size: 1.5em;
+  }
+  & h3 {
+    font-size: 1.25em;
+  }
+  & :is(h1, h2) {
+    border-bottom: 1px solid var(--ui-line);
+    padding-bottom: 0.3em;
+  }
 
-    & + li:has(> input[type='checkbox'], > p:first-child > input[type='checkbox']) {
-      margin-top: 3px;
-    }
+  & :is(ul, ol) {
+    padding-inline-start: 2em;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & li + li {
+    margin-top: 0.25em;
+  }
+  & li:has(> input[type='checkbox'], > p:first-child > input[type='checkbox']) {
+    list-style: none;
+  }
+
+  & blockquote {
+    padding-inline-start: 1em;
+    border-inline-start: 4px solid var(--ui-line);
+    color: var(--ui-muted);
+  }
+  & :is(pre, table) {
+    display: block;
+    overflow-x: auto;
+  }
+  & :is(pre, :not(pre) > code, th) {
+    background: var(--ui-subtle);
+  }
+  & pre {
+    padding: 1em;
+  }
+  & :not(pre) > code {
+    padding: 0.125em 0.3em;
+  }
+  & :is(th, td) {
+    border: 1px solid var(--ui-line);
+    padding: 0.4em 0.8em;
   }
 
   /* Keep the generated heading accessible without adding a row above the notes. */
@@ -24,21 +74,5 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  /* The external Markdown stylesheet only provides a light palette. */
-  :global(html[data-theme]:not([data-theme='light'])) & {
-    color: var(--ui-text);
-
-    & a {
-      color: var(--ui-link);
-    }
-
-    & blockquote,
-    & pre,
-    & table tr {
-      color: inherit;
-      background-color: var(--ui-subtle);
-    }
   }
 }

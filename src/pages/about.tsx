@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { H2 } from 'components/ui/Display'
 import { Markdown } from 'components/Markdown'
 
@@ -12,11 +11,11 @@ export const AboutPage = () => {
     <div className={s.page}>
       <div className={s.hero}>
         <div className={s.brand}>
-          <div className={clsx('bg-rainbow', s.slogan)}>
+          <div className={s.slogan}>
             <div className={s.lead}>{t.slogan_line1}</div>
             <div className={s.emphasis}>{t.slogan_line2}</div>
           </div>
-          <div className={clsx('bg-rainbow', s.underline)} />
+          <div className={s.underline} />
         </div>
       </div>
 

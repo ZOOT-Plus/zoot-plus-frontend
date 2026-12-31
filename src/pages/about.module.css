@@ -20,7 +20,21 @@
   }
 }
 
-.brand .slogan {
+.slogan,
+.underline {
+  background: repeating-linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red 50%) 0 50% / 200% 100%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rainbow 4s linear infinite;
+  }
+}
+
+@keyframes rainbow {
+  to {
+    background-position: -200% 50%;
+  }
+}
+
+.slogan {
   position: relative;
   background-clip: text;
   color: transparent;
@@ -38,7 +52,7 @@
   font-size: 1.2em;
 }
 
-.brand .underline {
+.underline {
   height: 0.1em;
   padding-right: 1em;
   background-clip: content-box;

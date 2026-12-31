@@ -50,5 +50,5 @@ export function Markdown({ className, children, baseUrl, headingSuffix }: Markdo
     const suffix = block.type === 'heading' && headingSuffix?.(heading++)
     blocks.push(suffix ? cloneElement(element, {}, element.props.children, suffix) : element)
   }
-  return <div className={clsx(className, 'markdown-body', s.content)}>{blocks}</div>
+  return <div className={clsx(className, s.content)}>{blocks}</div>
 }
