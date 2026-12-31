@@ -23,6 +23,8 @@ export interface MenuItemProps extends HTMLAttributes<HTMLElement> {
   roleStructure?: 'listoption'
   shouldDismissPopover?: boolean
   href?: string
+  target?: string
+  rel?: string
 }
 
 export const MenuItem = forwardRef<HTMLDivElement & HTMLAnchorElement, MenuItemProps>(

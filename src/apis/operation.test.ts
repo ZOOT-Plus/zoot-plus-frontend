@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import { authAtom } from 'store/auth'
 import { NetworkError } from 'utils/error'
-import { useOperations } from './operation'
+import { useOperations, useRefreshOperations } from './operation'
 
 afterEach(() => {
   cleanup()
@@ -77,4 +77,67 @@ it.each(['fetch', 'body'])('handles a token refresh timeout during %s without si
   expect(getDefaultStore().get(authAtom)).toMatchObject({ refreshToken: 'refresh' })
   expect(result.current.isLoading).toBe(false)
   expect(result.current.error).toBeUndefined()
+})
+
+it('drops inactive private lists after a write without refetching the public list', async () => {
+  const query = vi.fn(async () => emptyPage())
+  vi.stubGlobal('fetch', query)
+  const { result, rerender } = renderHook(
+    (disabled: boolean) => {
+      useOperations({ uploaderId: 'me', disabled })
+      useOperations({})
+      return useRefreshOperations()
+    },
+    { initialProps: false, wrapper },
+  )
+  await waitFor(() => expect(query).toHaveBeenCalledTimes(2))
+  rerender(true)
+  await act(async () => result.current('mine'))
+  expect(query).toHaveBeenCalledTimes(2)
+  rerender(false)
+  await waitFor(() => expect(query).toHaveBeenCalledTimes(3))
+  expect(query).toHaveBeenLastCalledWith(
+    expect.stringContaining('uploaderId=me'),
+    expect.objectContaining({ cache: 'no-cache' }),
+  )
+})
+
+it('requests only the next page on append and still refreshes existing pages explicitly', async () => {
+  const pages: string[] = []
+  vi.stubGlobal('fetch', (url: string) => {
+    const page = new URL(url, 'http://localhost').searchParams.get('page')!
+    pages.push(page)
+    return Promise.resolve(
+      Response.json({
+        status_code: 200,
+        data: { data: [], total: 2, has_next: page === '1' },
+      }),
+    )
+  })
+  const { result } = renderHook(() => useOperations({ limit: 1 }), { wrapper })
+  await waitFor(() => expect(result.current.total).toBe(2))
+  await act(async () => {
+    await result.current.setSize(2)
+  })
+  expect(pages).toEqual(['1', '2'])
+  await act(async () => {
+    await result.current.mutate()
+  })
+  expect(pages).toEqual(['1', '2', '1', '2'])
+})
+
+it('refreshes a revisited list after the deduplication window', async () => {
+  const query = vi.fn(async () => emptyPage())
+  vi.stubGlobal('fetch', query)
+  const cache = new Map()
+  const visit = () =>
+    renderHook(() => useOperations({ uploaderId: 'me' }), {
+      wrapper: ({ children }) =>
+        createElement(SWRConfig, { value: { provider: () => cache, dedupingInterval: 0 } }, children),
+    })
+  const first = visit()
+  await waitFor(() => expect(first.result.current.isValidating).toBe(false))
+  first.unmount()
+  visit()
+  await waitFor(() => expect(query).toHaveBeenCalledTimes(2))
 })

@@ -363,14 +363,6 @@
     }
   },
   "LevelSelect": {
-    "related_levels": {
-      "cn": "相关关卡",
-      "en": "Related Stages"
-    },
-    "custom_level": {
-      "cn": "{{name}} (自定义)",
-      "en": "{{name}} (Custom)"
-    },
     "use_custom_level": {
       "cn": "使用自定义关卡 \"{{name}}\"",
       "en": "Use Custom Stage \"{{name}}\""

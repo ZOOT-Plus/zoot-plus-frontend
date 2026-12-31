@@ -1,6 +1,6 @@
+import { InputGroup } from 'components/ui/Forms'
 import { Button } from 'components/ui/Button'
 import { Dialog } from 'components/ui/Dialog'
-import { InputGroup } from 'components/ui/Forms'
 import { MenuItem } from 'components/ui/Menu'
 import { FileInput as FileInputIcon, Undo2 } from 'lucide-react'
 import { getOperation } from 'apis/operation'
@@ -11,7 +11,7 @@ import { useTranslation } from '../../../i18n/i18n'
 import { parseShortCode, useNewShortCodeProtocol } from '../../../models/shortCode'
 import { formatError } from '../../../utils/error'
 import { snakeCaseKeysUnicode } from '../../../utils/object'
-import { FormField2 } from '../../FormField'
+import { FormField } from '../../FormField'
 import s from './SourceEditor.module.css'
 
 interface ShortCodeForm {
@@ -91,19 +91,20 @@ export const ShortCodeImporter: FC<{
         }}
       >
         <form className={s.importForm} onSubmit={onSubmit}>
-          <FormField2
+          <FormField
             field="code"
             label={t.components.editor.source.ShortCodeImporter.shortcode_label}
             description={t.components.editor.source.ShortCodeImporter.shortcode_description}
             error={errors.code}
           >
             <InputGroup
+              id="code"
               large
               placeholder={useNewShortCodeProtocol() ? 'prts://...' : 'maa://...'}
               value={value}
               onChange={onChange}
             />
-          </FormField2>
+          </FormField>
 
           <Button disabled={!code} intent="primary" loading={pending} type="submit" icon={FileInputIcon} large>
             {t.components.editor.source.ShortCodeImporter.import_button}

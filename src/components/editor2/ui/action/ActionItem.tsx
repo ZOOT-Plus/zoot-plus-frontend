@@ -42,7 +42,8 @@ import { NumericInput2, NumericInput2Props } from '../../../editor/NumericInput2
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
 import { EditorAction, EditorActionByType, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
-import { createAction, updateCoordinate } from '../../core/models/action'
+import { coordinateLabels, type CoordinateName, updateCoordinate } from '../../../../models/coordinates'
+import { createAction } from '../../core/models/action'
 import { useEntityErrors, useEntityWarnings } from '../../core/validation'
 import { OperatorSelect } from '../operator/OperatorSelect'
 import { SkillTimesInput } from '../operator/SkillTimesInput'
@@ -107,10 +108,6 @@ export const ActionItem: FC<ActionItemProps> = memo(
     const locationInputProps: NumericInput2Props = {
       title: action.type === CopilotDocV1.Type.Deploy ? t.components.editor2.ActionItem.direction_keys : undefined,
       selectAllOnFocus: true,
-      intOnly: true,
-      wheelStepSize: 1,
-      buttonPosition: 'none',
-      inputClassName: s.coordinate,
       onFocus: () => setActive(true),
       onKeyDown: (e) => {
         if (action.type !== CopilotDocV1.Type.Deploy || e.nativeEvent.isComposing || e.ctrlKey || e.altKey || e.metaKey)
@@ -204,112 +201,32 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       <Divider className={s.rule} />
                     )}
                   </div>
-                  <div className={s.field}>
-                    <div className={s.point}>
-                      <span className={s.bracket}>{'('}</span>
-                      <NumericInput2
-                        {...locationInputProps}
-                        data-coordinate="x"
-                        aria-label={t.components.editor.action.EditorActionOperatorLocation.x_coordinate}
-                        style={{
-                          width: String(action.location?.[0] ?? 0).length + 'ch',
-                        }}
-                        value={action.location?.[0] ?? ''}
-                        onValueChange={(v) => {
-                          edit(() => {
-                            setAction((draft) => {
-                              draft.location = updateCoordinate(draft.location, 0, v, 2)
-                            })
-                            return {
-                              action: 'set-action-location-x',
-                              desc: i18n.actions.editor2.set_action_location,
-                              squashBy: action.id,
-                            }
-                          })
-                        }}
-                      />
-                      <span className={s.comma}>,</span>
-                      <NumericInput2
-                        {...locationInputProps}
-                        aria-label={t.components.editor.action.EditorActionOperatorLocation.y_coordinate}
-                        style={{
-                          width: String(action.location?.[1] ?? 0).length + 'ch',
-                        }}
-                        value={action.location?.[1] ?? ''}
-                        onValueChange={(v) => {
-                          edit(() => {
-                            setAction((draft) => {
-                              draft.location = updateCoordinate(draft.location, 1, v, 2)
-                            })
-                            return {
-                              action: 'set-action-location-y',
-                              desc: i18n.actions.editor2.set_action_location,
-                              squashBy: action.id,
-                            }
-                          })
-                        }}
-                      />
-                      <span className={s.bracket}>{')'}</span>
-                    </div>
-                    <div className={s.caption}>{t.components.editor2.label.operation.actions.location}</div>
-                  </div>
+                  <CoordinateField
+                    id={action.id}
+                    name="location"
+                    value={action.location}
+                    inputProps={locationInputProps}
+                    onChange={(index, next) =>
+                      setAction((draft) => {
+                        draft.location = updateCoordinate(draft.location, index, next, 2)
+                      })
+                    }
+                  />
                 </>
               ),
             )}
             {renderForTypes([CopilotDocV1.Type.Click], ({ action, setAction }) => (
               <>
-                <div className={s.field}>
-                  <div className={s.point}>
-                    <span className={s.bracket}>{'('}</span>
-                    <NumericInput2
-                      intOnly
-                      buttonPosition="none"
-                      inputClassName={s.coordinate}
-                      style={{
-                        width: String(action.location?.[0] ?? 0).length + 'ch',
-                      }}
-                      value={action.location?.[0] ?? ''}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.location = updateCoordinate(draft.location, 0, v, 2)
-                          })
-                          return {
-                            action: 'set-action-location-x',
-                            desc: i18n.actions.editor2.set_action_location,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className={s.comma}>,</span>
-                    <NumericInput2
-                      intOnly
-                      buttonPosition="none"
-                      inputClassName={s.coordinate}
-                      style={{
-                        width: String(action.location?.[1] ?? 0).length + 'ch',
-                      }}
-                      value={action.location?.[1] ?? ''}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.location = updateCoordinate(draft.location, 1, v, 2)
-                          })
-                          return {
-                            action: 'set-action-location-y',
-                            desc: i18n.actions.editor2.set_action_location,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className={s.bracket}>{')'}</span>
-                  </div>
-                  <div className={s.caption}>{t.components.editor2.label.operation.actions.location}</div>
-                </div>
+                <CoordinateField
+                  id={action.id}
+                  name="location"
+                  value={action.location}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.location = updateCoordinate(draft.location, index, next, 2)
+                    })
+                  }
+                />
                 <div className={s.separator}>
                   <Divider className={s.beforeOr} />
                   <Tooltip placement="top" content={t.components.editor2.ActionItem.rect_or_location}>
@@ -317,28 +234,16 @@ export const ActionItem: FC<ActionItemProps> = memo(
                   </Tooltip>
                   <Divider className={s.afterOr} />
                 </div>
-                <div className={s.field}>
-                  <div className={s.rectangle}>
-                    <span className={s.bracket}>{'['}</span>
-                    <RectInput
-                      value={action.rect}
-                      onChange={(value) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.rect = value
-                          })
-                          return {
-                            action: 'set-action-rect',
-                            desc: i18n.actions.editor2.set_action_rect,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className={s.bracket}>{']'}</span>
-                  </div>
-                  <div className={s.caption}>{t.components.editor2.label.operation.actions.rect}</div>
-                </div>
+                <CoordinateField
+                  id={action.id}
+                  name="rect"
+                  value={action.rect}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.rect = updateCoordinate(draft.rect, index, next, 4)
+                    })
+                  }
+                />
               </>
             ))}
             {renderForTypes([CopilotDocV1.Type.MoveCamera], ({ action, setAction }) => (
@@ -346,56 +251,16 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 <div className={s.separator}>
                   <Divider className={s.rule} />
                 </div>
-                <div className={s.field}>
-                  <div className={s.point}>
-                    <span className={s.bracket}>{'('}</span>
-                    <NumericInput2
-                      buttonPosition="none"
-                      inputClassName={s.coordinate}
-                      value={action.distance?.[0] ?? ''}
-                      style={{
-                        width: String(action.distance?.[0] ?? 0).length + 'ch',
-                      }}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.distance = updateCoordinate(draft.distance, 0, v, 2)
-                          })
-                          return {
-                            action: 'set-action-distance-x',
-                            desc: i18n.actions.editor2.set_action_distance,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className={s.comma}>,</span>
-                    <NumericInput2
-                      buttonPosition="none"
-                      inputClassName={s.coordinate}
-                      value={action.distance?.[1] ?? ''}
-                      style={{
-                        width: String(action.distance?.[1] ?? 0).length + 'ch',
-                      }}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.distance = updateCoordinate(draft.distance, 1, v, 2)
-                          })
-                          return {
-                            action: 'set-action-distance-y',
-                            desc: i18n.actions.editor2.set_action_distance,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className={s.bracket}>{')'}</span>
-                  </div>
-                  <div className={s.caption}>{t.components.editor2.label.operation.actions.distance}</div>
-                </div>
+                <CoordinateField
+                  id={action.id}
+                  name="distance"
+                  value={action.distance}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.distance = updateCoordinate(draft.distance, index, next, 2)
+                    })
+                  }
+                />
                 <div className={s.separator}>
                   <Divider className={s.rule} />
                 </div>
@@ -430,47 +295,27 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 <div className={s.separator}>
                   <Divider className={s.rule} />
                 </div>
-                <div className={s.field}>
-                  <div className={s.swipePoint}>
-                    <RectInput
-                      value={action.begin}
-                      onChange={(value) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.begin = value
-                          })
-                          return {
-                            action: 'set-action-begin',
-                            desc: i18n.actions.editor2.set_action_begin,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                  </div>
-                  <div className={s.caption}>{t.components.editor2.label.operation.actions.begin}</div>
-                </div>
+                <CoordinateField
+                  id={action.id}
+                  name="begin"
+                  value={action.begin}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.begin = updateCoordinate(draft.begin, index, next, 4)
+                    })
+                  }
+                />
                 <Icon className={s.swipeArrow} icon={ArrowRight} size={20} />
-                <div className={s.field}>
-                  <div className={s.swipePoint}>
-                    <RectInput
-                      value={action.end}
-                      onChange={(value) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.end = value
-                          })
-                          return {
-                            action: 'set-action-end',
-                            desc: i18n.actions.editor2.set_action_end,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                  </div>
-                  <div className={s.caption}>{t.components.editor2.label.operation.actions.end}</div>
-                </div>
+                <CoordinateField
+                  id={action.id}
+                  name="end"
+                  value={action.end}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.end = updateCoordinate(draft.end, index, next, 4)
+                    })
+                  }
+                />
               </>
             ))}
             {renderForTypes([CopilotDocV1.Type.Deploy], ({ action }) => (
@@ -992,31 +837,59 @@ const ActionTarget: FC<{
   )
 }
 
-type Rect = NonNullable<EditorActionByType<CopilotDocV1.Type.Click>['rect']>
+interface CoordinateFieldProps {
+  id: string
+  name: CoordinateName
+  value?: (number | null | undefined)[]
+  inputProps?: NumericInput2Props
+  onChange: (index: number, next: number) => void
+}
 
-// 720p 基准像素矩形 [x, y, w, h] 的逐位输入，字号继承父容器。
-// 清空输入时 NumericInput2 回调 NaN，转成 undefined；全部清空时把整个字段置空以便 ｢未填｣ 与 ｢已填｣ 可区分
-const RectInput: FC<{
-  value: Rect | undefined
-  onChange: (value: Rect | undefined) => void
-}> = ({ value, onChange }) => (
-  <>
-    {[0, 1, 2, 3].map((index, i) => (
-      <Fragment key={index}>
-        {i > 0 && <span className={s.rectangleComma}>,</span>}
-        <NumericInput2
-          intOnly
-          buttonPosition="none"
-          inputClassName={s.edge}
-          style={{ width: String(value?.[index] ?? 0).length + 'ch' }}
-          value={value?.[index] ?? ''}
-          wheelStepSize={1}
-          onValueChange={(v) => onChange(updateCoordinate(value, index, v, 4))}
-        />
-      </Fragment>
-    ))}
-  </>
-)
+function CoordinateField({ id, name, value, inputProps, onChange }: CoordinateFieldProps) {
+  const t = useTranslation()
+  const edit = useEdit()
+  const labels = coordinateLabels(t, name)
+  const caption = t.components.editor2.label.operation.actions[name]
+  const point = labels.length === 2
+  const rect = name === 'rect'
+  return (
+    <div className={s.field}>
+      <div className={point ? s.point : rect ? s.rectangle : s.swipePoint}>
+        {(point || rect) && <span className={s.bracket}>{point ? '(' : '['}</span>}
+        {labels.map((label, i) => (
+          <Fragment key={i}>
+            {i > 0 && <span className={point ? s.comma : s.rectangleComma}>,</span>}
+            <NumericInput2
+              intOnly={name !== 'distance'}
+              buttonPosition="none"
+              wheelStepSize={1}
+              inputClassName={point ? s.coordinate : s.edge}
+              {...inputProps}
+              aria-label={point ? label : caption + ' ' + label}
+              data-coordinate={inputProps && i === 0 ? 'x' : undefined}
+              style={{ width: String(value?.[i] ?? 0).length + 'ch' }}
+              value={value?.[i] ?? ''}
+              onValueChange={(next) =>
+                edit(() => {
+                  onChange(i, next)
+                  // Point axes have independent undo groups; a whole pixel rectangle is one edit.
+                  return {
+                    action: 'set-action-' + name + (point ? (i === 0 ? '-x' : '-y') : ''),
+                    desc: t.actions.editor2[`set_action_${name}`],
+                    squashBy: id,
+                  }
+                })
+              }
+            />
+          </Fragment>
+        ))}
+        {(point || rect) && <span className={s.bracket}>{point ? ')' : ']'}</span>}
+      </div>
+      <div className={s.caption}>{caption}</div>
+    </div>
+  )
+}
+
 const ActionIssues: FC<{ id: string }> = ({ id }) => {
   const errors = useEntityErrors(id)
   const warnings = useEntityWarnings(id)

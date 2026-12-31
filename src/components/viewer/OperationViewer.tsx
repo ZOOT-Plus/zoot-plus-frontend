@@ -58,7 +58,6 @@ import { ActionCard } from '../ActionCard'
 import { ActionTimelineItem } from '../ActionTimelineItem'
 import timeline from '../ActionTimelineItem.module.css'
 import { Confirm } from '../Confirm'
-import { ReLinkRenderer } from '../ReLink'
 import { UserName } from '../UserName'
 import { CommentArea } from './comment/CommentArea'
 import { CopyShortCodeButton } from './CopyShortCodeButton'
@@ -109,19 +108,19 @@ const ManageMenu: FC<{
   return (
     <>
       <Menu>
-        <ReLinkRenderer
-          to={`/create/${operation.id}`}
+        <MenuItem
+          icon={Pencil}
+          text={t.components.viewer.OperationViewer.modify_task}
+          href={`/create/${operation.id}`}
           target="_blank"
-          render={(props) => (
-            <MenuItem icon={Pencil} text={t.components.viewer.OperationViewer.modify_task} {...props} />
-          )}
+          rel="noopener noreferrer"
         />
-        <ReLinkRenderer
-          to={`/editor/${operation.id}`}
+        <MenuItem
+          icon={Pencil}
+          text={t.components.viewer.OperationViewer.modify_task_v2}
+          href={`/editor/${operation.id}`}
           target="_blank"
-          render={(props) => (
-            <MenuItem icon={Pencil} text={t.components.viewer.OperationViewer.modify_task_v2} {...props} />
-          )}
+          rel="noopener noreferrer"
         />
         {operation.commentStatus === BanCommentsStatusEnum.Enabled && (
           <Confirm
@@ -360,7 +359,7 @@ function OperationViewerInner({
 
       <div className={s.summary}>
         <div className={s.column}>
-          <Paragraphs content={operation.parsedContent.doc.details} linkify />
+          <Paragraphs content={operation.parsedContent.doc.details} />
         </div>
 
         <div className={s.column}>

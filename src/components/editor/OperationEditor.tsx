@@ -1,240 +1,52 @@
-import { AnchorButton, Button, ButtonGroup } from 'components/ui/Button'
+import { Button } from 'components/ui/Button'
 import { Callout, H4 } from 'components/ui/Display'
 import { Icon } from 'components/ui/Icon'
-import { InputGroup, TextArea } from 'components/ui/Forms'
-import { MenuItem } from 'components/ui/Menu'
-import { Tooltip } from 'components/ui/Popover'
-import { CircleAlert, ExternalLink, FileText, Highlighter } from 'lucide-react'
+import { CircleAlert, FileText } from 'lucide-react'
 import { useLevels } from 'apis/level'
-import clsx from 'clsx'
-import Fuse from 'fuse.js/basic'
-import { FC, ReactNode, useEffect, useMemo, useState } from 'react'
+import { FC, ReactNode, useEffect, useState } from 'react'
 import { Control, FieldErrors, UseFormReturn, useController, useWatch } from 'react-hook-form'
 
-import { FormField, FormField2 } from 'components/FormField'
+import { TextField } from 'components/FormField'
 import { HelperText } from 'components/HelperText'
 import type { CopilotDocV1 } from 'models/copilot.schema'
-import { CopilotType, Level, OpDifficulty, OpDifficultyBitFlag } from 'models/operation'
+import { CopilotType } from 'models/operation'
 
 import { useTranslation } from '../../i18n/i18n'
-import {
-  createCustomLevel,
-  findLevelByStageName,
-  getPrtsMapUrl,
-  getStageIdWithDifficulty,
-  hasHardMode,
-  isCustomLevel,
-  isHardMode,
-  toNormalMode,
-} from '../../models/level'
+import { findLevelByStageName } from '../../models/level'
 import { useCurrentSize } from '../../utils/useCurrenSize'
-import { formatError } from '../../utils/error'
-import { Suggest } from '../Suggest'
+import { StageField, DifficultyField } from './StageFields'
 import { CopilotTypePicker, VideoUrlField } from './CopilotTypePicker'
 import { EditorActions } from './action/EditorActions'
 import { FloatingMap } from './floatingMap/FloatingMap'
-import { FloatingMapContext, useFloatingMap } from './floatingMap/FloatingMapContext'
+import { FloatingMapContext } from './floatingMap/FloatingMapContext'
 import { EditorPerformer, EditorPerformerProps } from './operator/EditorPerformer'
 import s from './OperationEditor.module.css'
 import card from './EditorCard.module.css'
 
-export const StageNameInput: FC<{
-  control: Control<CopilotDocV1.Operation, object>
-}> = ({ control }) => {
+function StageNameInput({ control }: { control: Control<CopilotDocV1.Operation> }) {
   const t = useTranslation()
-  const {
-    field: { value, onChange, onBlur },
-    fieldState,
-  } = useController({
+  const { field, fieldState } = useController({
     name: 'stageName',
     control,
     rules: { required: t.components.editor.OperationEditor.stage_required },
   })
-
-  // we are going to manually handle loading state so we could show the skeleton state easily,
-  // without swapping the actual element.
-  const { data, error: levelError, isLoading } = useLevels()
-
-  const levels = useMemo(
-    () =>
-      data
-        // to simplify the list, we only show levels in normal mode
-        .filter((level) => !isHardMode(level.stageId))
-        .sort((a, b) => a.levelId.localeCompare(b.levelId)) || [],
-    [data],
-  )
-
-  const fuse = useMemo(
-    () =>
-      new Fuse(levels, {
-        keys: ['name', 'catOne', 'catTwo', 'catThree'],
-        threshold: 0.3,
-      }),
-    [levels],
-  )
-
-  const selectedLevel = useMemo(
-    () =>
-      value
-        ? findLevelByStageName(levels, value) || createCustomLevel(value)
-        : // return null to ensure the component is controlled
-          null,
-    [levels, value],
-  )
-
   const difficulty = useWatch({ control, name: 'difficulty' })
-  const prtsMapUrl = selectedLevel
-    ? getPrtsMapUrl(getStageIdWithDifficulty(selectedLevel.stageId, difficulty ?? OpDifficulty.UNKNOWN))
-    : undefined
-
-  // stageName should always be in normal mode
-  const selectLevel = (level: Level) => onChange(toNormalMode(level.stageId))
-
-  const { setLevel } = useFloatingMap()
-
-  useEffect(() => {
-    setLevel(selectedLevel || undefined)
-  }, [selectedLevel, setLevel])
-
   return (
-    <FormField2
-      label={t.components.editor.OperationEditor.stage}
-      field="stageName"
-      error={levelError ? formatError(levelError) : fieldState.error}
-      asterisk
-      FormGroupProps={{
-        helperText: (
-          <>
-            <p>{t.components.editor.OperationEditor.type_to_search}</p>
-            <p>{t.components.editor.OperationEditor.for_main_event_stages}</p>
-            <p>{t.components.editor.OperationEditor.for_paradox_stages}</p>
-          </>
-        ),
-      }}
-    >
-      <div className={s.stageInput}>
-        <Suggest<Level>
-          items={levels}
-          itemListPredicate={(query) => (query ? fuse.search(query).map((el) => el.item) : levels)}
-          fieldState={fieldState}
-          onReset={() => onChange('')}
-          className={clsx(s.stageSearch, isLoading && 'skeleton')}
-          disabled={isLoading}
-          itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
-            <MenuItem
-              key={item.stageId}
-              text={`${item.catThree} ${item.name}`}
-              onClick={handleClick}
-              onFocus={handleFocus}
-              active={modifiers.active}
-              disabled={modifiers.disabled}
-            />
-          )}
-          selectedItem={selectedLevel}
-          onItemSelect={selectLevel}
-          inputValueRenderer={(item) =>
-            isCustomLevel(item)
-              ? `${item.name} (${t.components.editor.OperationEditor.custom})`
-              : `${item.catThree} ${item.name}`
-          }
-          noResults={<MenuItem disabled text={t.components.editor.OperationEditor.no_matching_stages} />}
-          createNewItemFromQuery={(query) => createCustomLevel(query)}
-          createNewItemRenderer={(query, active, handleClick) => (
-            <MenuItem
-              key="create-new-item"
-              text={t.components.editor.OperationEditor.use_custom_stage({
-                query,
-              })}
-              icon={Highlighter}
-              onClick={handleClick}
-              active={active}
-            />
-          )}
-          inputProps={{
-            placeholder: t.components.editor.OperationEditor.stage,
-            large: true,
-            onBlur,
-          }}
-        />
-        <Tooltip placement="top" content={t.components.editor.OperationEditor.view_in_prts_map}>
-          <AnchorButton
-            large
-            icon={ExternalLink}
-            aria-label={t.components.editor.OperationEditor.view_in_prts_map}
-            target="_blank"
-            href={prtsMapUrl}
-            disabled={!prtsMapUrl}
-          />
-        </Tooltip>
-      </div>
-    </FormField2>
+    <StageField
+      value={field.value}
+      difficulty={difficulty}
+      fieldState={fieldState}
+      onBlur={field.onBlur}
+      onChange={field.onChange}
+    />
   )
 }
 
-const DifficultyPicker: FC<{
-  control: Control<CopilotDocV1.Operation>
-}> = ({ control }) => {
-  const t = useTranslation()
-  const {
-    field: { value = OpDifficulty.UNKNOWN, onChange },
-    fieldState: { error },
-  } = useController({
-    name: 'difficulty',
-    control,
-  })
-
+function DifficultyPicker({ control }: { control: Control<CopilotDocV1.Operation> }) {
+  const { field, fieldState } = useController({ name: 'difficulty', control })
   const stageName = useWatch({ control, name: 'stageName' })
-  const { data: levels } = useLevels()
-  const invalid = useMemo(() => {
-    // if the stageName is a custom level, we always allow setting difficulty
-    if (!findLevelByStageName(levels, stageName)) {
-      return false
-    }
-
-    if (hasHardMode(levels, stageName)) {
-      return false
-    }
-
-    return true
-  }, [levels, stageName])
-
-  useEffect(() => {
-    if (invalid && value !== OpDifficulty.UNKNOWN) {
-      onChange(OpDifficulty.UNKNOWN)
-    }
-  }, [invalid, value, onChange])
-
-  const toggle = (bit: OpDifficultyBitFlag) => {
-    onChange(value ^ bit)
-  }
-
   return (
-    <FormField2
-      label={t.components.editor.OperationEditor.stage_difficulty}
-      description={t.components.editor.OperationEditor.difficulty_description}
-      FormGroupProps={{
-        helperText: invalid ? t.components.editor.OperationEditor.no_challenge_mode : '',
-      }}
-      field="difficulty"
-      error={error}
-    >
-      <ButtonGroup>
-        <Button
-          disabled={invalid}
-          active={!!(value & OpDifficultyBitFlag.REGULAR)}
-          onClick={() => toggle(OpDifficultyBitFlag.REGULAR)}
-        >
-          {t.components.editor.OperationEditor.normal}
-        </Button>
-        <Button
-          disabled={invalid}
-          active={!!(value & OpDifficultyBitFlag.HARD)}
-          onClick={() => toggle(OpDifficultyBitFlag.HARD)}
-        >
-          {t.components.editor.OperationEditor.challenge}
-        </Button>
-      </ButtonGroup>
-    </FormField2>
+    <DifficultyField stageName={stageName} value={field.value} error={fieldState.error} onChange={field.onChange} />
   )
 }
 
@@ -322,24 +134,14 @@ export const OperationEditor: FC<OperationEditorProps> = ({
               <StageNameInput control={control} />
             </div>
             <div className={s.description}>
-              <FormField
+              <TextField
                 label={t.components.editor.OperationEditor.job_title}
-                field="doc.title"
+                name="doc.title"
                 control={control}
-                error={errors.doc?.title}
-                ControllerProps={{
-                  rules: {
-                    required: t.components.editor.OperationEditor.title_required,
-                  },
-                  render: ({ field }) => (
-                    <InputGroup
-                      large
-                      id="doc.title"
-                      placeholder={t.components.editor.OperationEditor.title_placeholder}
-                      {...field}
-                      value={field.value || ''}
-                    />
-                  ),
+                placeholder={t.components.editor.OperationEditor.title_placeholder}
+                large
+                rules={{
+                  required: t.components.editor.OperationEditor.title_required,
                 }}
               />
             </div>
@@ -350,25 +152,14 @@ export const OperationEditor: FC<OperationEditorProps> = ({
               <DifficultyPicker control={control} />
             </div>
             <div className={s.description}>
-              <FormField
+              <TextField
                 label={t.components.editor.OperationEditor.job_description}
-                field="doc.details"
+                name="doc.details"
                 control={control}
-                error={errors.doc?.details}
-                ControllerProps={{
-                  render: ({ field }) => (
-                    <TextArea
-                      fill
-                      rows={4}
-                      autoResize
-                      large
-                      id="doc.details"
-                      placeholder={t.components.editor.OperationEditor.description_placeholder}
-                      {...field}
-                      value={field.value || ''}
-                    />
-                  ),
-                }}
+                placeholder={t.components.editor.OperationEditor.description_placeholder}
+                rows={4}
+                autoResize
+                large
               />
             </div>
           </div>
@@ -391,7 +182,7 @@ export const OperationEditor: FC<OperationEditorProps> = ({
           </div>
         </div>
 
-        {!isLG && <FloatingMap />}
+        {!isLG && <FloatingMap stageName={stageName} />}
       </section>
     </FloatingMapContext>
   )

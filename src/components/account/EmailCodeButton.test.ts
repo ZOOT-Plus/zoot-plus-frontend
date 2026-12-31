@@ -3,6 +3,7 @@ import { createElement as h } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { i18n } from 'i18n/i18n'
+import { LoginPanel } from './LoginPanel'
 import { RegisterPanel } from './RegisterPanel'
 import { ResetPasswordDialog } from './ResetPasswordDialog'
 
@@ -82,4 +83,20 @@ it('keeps the same email checks before and after a failed reset submission', asy
   await waitFor(() => expect(button.disabled).toBe(false))
   change(email(), '')
   expect(button.disabled).toBe(true)
+})
+
+it('keeps reset labels inside the nested dialog and discards secrets on close', async () => {
+  render(h(LoginPanel, { onComplete: vi.fn(), onNavigateRegisterPanel: vi.fn() }))
+  const forgot = screen.getByRole('button', { name: i18n.components.account.LoginPanel.forgot_password })
+  fireEvent.click(forgot)
+  const dialog = await screen.findByRole('dialog')
+  const password = dialog.querySelector<HTMLInputElement>('input[name=password]')!
+  expect(password.labels).toHaveLength(1)
+  expect(password.autocomplete).toBe('new-password')
+  change(password, 'temporary input')
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  fireEvent.click(forgot)
+  const reopened = await screen.findByRole('dialog')
+  expect(reopened.querySelector<HTMLInputElement>('input[name=password]')?.value).toBe('')
 })

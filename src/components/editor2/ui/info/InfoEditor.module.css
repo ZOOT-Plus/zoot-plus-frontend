@@ -1,3 +1,6 @@
+.classic {
+  padding: 1rem 2rem 0;
+}
 .info {
   padding: 1rem;
   @media (min-width: 768px) {
@@ -31,15 +34,6 @@
 }
 .field {
   flex-grow: 1;
-}
-.level {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-.suggest {
-  align-items: stretch;
 }
 .difficulty {
   display: flex;

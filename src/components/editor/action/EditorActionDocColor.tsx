@@ -6,7 +6,7 @@ import { ChevronsUpDown, Circle } from 'lucide-react'
 import { useController } from 'react-hook-form'
 import type { SetOptional } from 'type-fest'
 
-import { FormField2 } from 'components/FormField'
+import { FormField } from 'components/FormField'
 import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 import { actionDocColors } from 'models/operator'
@@ -32,7 +32,7 @@ export const EditorActionDocColor = ({ name = 'docColor', control, ...controller
   const selected = actionDocColors.find((item) => item.value === value)
 
   return (
-    <FormField2
+    <FormField
       label={t.components.editor.action.EditorActionDocColor.description_color}
       field={name}
       error={errors[name]}
@@ -66,6 +66,6 @@ export const EditorActionDocColor = ({ name = 'docColor', control, ...controller
           <span style={{ color: selected?.value }}>{selected?.title()}</span>
         </Button>
       </Select>
-    </FormField2>
+    </FormField>
   )
 }

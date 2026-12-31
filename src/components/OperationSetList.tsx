@@ -1,16 +1,17 @@
+import { useAppendFocus } from 'hooks/useAppendFocus'
 import s from './OperationList.module.css'
 import { Button } from 'components/ui/Button'
 import { NonIdealState, Spinner } from 'components/ui/Display'
 import { Ellipsis, RefreshCw, Slash } from 'lucide-react'
 import { UseOperationSetsParams, useOperationSetSearch } from 'apis/operation-set'
 import { useAtomValue } from 'jotai'
-import { ComponentType, ReactNode, useEffect, useRef } from 'react'
+import { ComponentType, useEffect, useRef } from 'react'
 
 import { neoLayoutAtom } from 'store/pref'
 
 import { useTranslation } from '../i18n/i18n'
 import { OperatorMatcherFilter } from '../models/operatorMatcher'
-import { NeoOperationSetCard, OperationSetCard } from './OperationSetCard'
+import { OperationSetCard } from './OperationSetCard'
 import { withSuspensable } from './Suspensable'
 import { MAX_MATCH_OPERATIONS, useOperationSetMatching } from './operation-set/useOperationSetMatching'
 
@@ -37,6 +38,7 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
       operatorMatcher,
     )
     const autoLoadCount = useRef(0)
+    const { list, remember } = useAppendFocus<HTMLUListElement>(visibleOperationSets.length, isValidating || isMatching)
     const { keyword, creatorId, onlyFollowing, descending } = params
 
     useEffect(() => {
@@ -74,23 +76,17 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
       visibleOperationSets.length,
     ])
 
-    const items: ReactNode = neoLayout ? (
-      <div className={s.grid}>
-        {visibleOperationSets.map((operationSet) => (
-          <NeoOperationSetCard operationSet={operationSet} key={operationSet.id} />
-        ))}
-      </div>
-    ) : (
-      visibleOperationSets.map((operationSet) => <OperationSetCard operationSet={operationSet} key={operationSet.id} />)
-    )
-
     return (
       <>
         {loaders}
         {operatorMatcher && operationSets.some((set) => set.copilotIds.length > MAX_MATCH_OPERATIONS) && (
           <p className={s.matchLimit}>{t.components.OperationSetList.match_limit({ limit: MAX_MATCH_OPERATIONS })}</p>
         )}
-        {items}
+        <ul ref={list} className={neoLayout ? s.grid : undefined}>
+          {visibleOperationSets.map((operationSet) => (
+            <OperationSetCard grid={neoLayout} operationSet={operationSet} key={operationSet.id} />
+          ))}
+        </ul>
         {isMatching && (
           <div className={s.loading}>
             <Spinner size={20} />
@@ -128,13 +124,16 @@ export const OperationSetList: ComponentType<OperationSetListProps> = withSuspen
             className={s.more}
             large
             fill
-            onClick={() => void setSize((size) => size + 1)?.catch(() => undefined)}
+            onClick={(event) => {
+              remember(event)
+              void setSize((size) => size + 1)?.catch(() => undefined)
+            }}
           />
         )}
       </>
     )
   },
   {
-    retryOnChange: ['keyword', 'operatorMatcher'],
+    retryOnChange: ['keyword', 'operatorMatcher', 'creatorId', 'onlyFollowing'],
   },
 )

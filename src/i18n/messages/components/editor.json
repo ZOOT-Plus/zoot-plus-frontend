@@ -361,10 +361,6 @@
         "cn": "等待地图连接...",
         "en": "Waiting for map connection..."
       },
-      "no_stage_selected": {
-        "cn": "未选择关卡",
-        "en": "No stage selected"
-      },
       "hide_map": {
         "cn": "隐藏地图",
         "en": "Hide map"
@@ -1125,14 +1121,6 @@
     "custom": {
       "cn": "自定义",
       "en": "Custom"
-    },
-    "no_matching_stages": {
-      "cn": "没有匹配的关卡",
-      "en": "No matching stages"
-    },
-    "use_custom_stage": {
-      "cn": "使用自定义关卡名 \"{{query}}\"",
-      "en": "Use custom stage name \"{{query}}\""
     },
     "view_in_prts_map": {
       "cn": "在 PRTS.Map 中查看关卡",

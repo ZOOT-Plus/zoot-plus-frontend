@@ -18,7 +18,6 @@ vi.mock('utils/zoot-plus-client', () => ({
 vi.mock('apis/operation-set', () => ({
   updateOperationSet: api.update,
   createOperationSet: api.create,
-  useRefreshOperationSet: () => vi.fn(),
   useRefreshOperationSets: () => vi.fn(),
 }))
 
@@ -116,6 +115,18 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('operation set membership editing', () => {
+  it('links the title and description to their labels and focuses the missing title', async () => {
+    openEditor([])
+    const t = i18n.components.operationSet.OperationSetEditor
+    const name = await screen.findByRole('textbox', { name: (text) => text.startsWith(t.title) })
+    expect(screen.getByLabelText(t.description)).toBeTruthy()
+    fireEvent.change(name, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: t.save }))
+    await screen.findByText(t.title_required)
+    await waitFor(() => expect(document.activeElement).toBe(name))
+    expect(api.update).not.toHaveBeenCalled()
+  })
+
   it('does not request job details for a closed dialog', async () => {
     openEditor([1], false)
 
@@ -142,9 +153,9 @@ describe('operation set membership editing', () => {
 
   // A full page advertises hasNext even when the following page is empty.
   it.each([
-    { count: 50, pages: [1, 2] },
+    { count: 50, pages: [1] },
     { count: 51, pages: [1, 2] },
-    { count: 100, pages: [1, 2, 3] },
+    { count: 100, pages: [1, 2] },
   ])('loads all pages and preserves the original order of $count jobs', async ({ count, pages }) => {
     const ids = Array.from({ length: count }, (_, index) => index + 1)
     openEditor(ids)
@@ -211,6 +222,16 @@ describe('operation set membership editing', () => {
     await screen.findByText('Second page failed')
     fireEvent.click(screen.getByRole('checkbox', { name: /^60:/ }))
     expect(await save()).toEqual(ids.filter((id) => id !== 60))
+  })
+
+  it('does not restore the initial members after a refresh removes every job', async () => {
+    const editor = openEditor([1, 2])
+    await screen.findByText('Job 1')
+    const label = i18n.components.operationSet.OperationSetEditor.reorder_job({ id: 1 })
+    expect(screen.getByRole('button', { name: label }).tagName).toBe('BUTTON')
+    editor.refreshMembership([])
+    await screen.findByText(i18n.components.operationSet.OperationSetEditor.no_jobs_yet, { exact: false })
+    expect(await save()).toEqual([])
   })
 
   it('allows intentionally removing every job', async () => {

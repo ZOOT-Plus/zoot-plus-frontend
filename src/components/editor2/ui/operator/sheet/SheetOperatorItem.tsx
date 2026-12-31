@@ -48,7 +48,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ operator, favorit
   return (
     <Card className={clsx(s.card, selected && s.selected)} elevation={0} interactive={false} onClick={onOperatorSelect}>
       <div className={clsx(s.details, grouped && s.grouped)}>
-        <SheetOperatorDetails operator={operator} showSkill={!!favoriteId} />
+        <SheetOperatorDetails operator={operator} selected={selected} showSkill={!!favoriteId} />
         {favoriteId && <UnpinButton onRemove={() => removeFavoriteOperator(favoriteId)} />}
         {grouped && (
           <div className={s.groupNotice}>
@@ -80,26 +80,37 @@ export const UnpinButton = ({ onRemove }: { onRemove: () => void }) => (
 export const SheetOperatorDetails = ({
   operator,
   showSkill,
+  selected,
 }: {
+  selected?: boolean
   operator: CopilotDocV1.Operator
   showSkill: boolean
-}) => (
-  <>
-    <div className={s.portrait}>
-      <OperatorAvatar
-        className={s.avatar}
-        identity={operator}
-        name={operator.name}
-        size="large"
-        sourceSize={96}
-        defer
-      />
-      <OperatorLevelBadge requirements={operator.requirements} />
-    </div>
-    <p className={s.name}>{useLocalizedOperatorName(operator.name)}</p>
-    {showSkill && <SheetOperatorSkillAbout operator={operator} />}
-  </>
-)
+}) => {
+  const name = useLocalizedOperatorName(operator.name)
+  return (
+    <>
+      <div className={s.portrait}>
+        <OperatorAvatar
+          className={s.avatar}
+          identity={operator}
+          name={operator.name}
+          size="large"
+          sourceSize={96}
+          defer
+        />
+        <OperatorLevelBadge requirements={operator.requirements} />
+      </div>
+      {selected === undefined ? (
+        <p className={s.name}>{name}</p>
+      ) : (
+        <button type="button" className={s.name} aria-pressed={selected}>
+          {name}
+        </button>
+      )}
+      {showSkill && <SheetOperatorSkillAbout operator={operator} />}
+    </>
+  )
+}
 
 const SheetOperatorSkillAbout: FC<{ operator: CopilotDocV1.Operator }> = ({ operator }) => {
   const t = useTranslation()

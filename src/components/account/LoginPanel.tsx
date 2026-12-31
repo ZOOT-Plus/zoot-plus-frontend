@@ -12,10 +12,10 @@ import { formatError } from 'utils/error'
 import { wrapErrorMessage } from 'utils/wrapErrorMessage'
 
 import { useTranslation } from '../../i18n/i18n'
-import { AuthFormEmailField, AuthFormPasswordField } from './AuthFormShared'
+import { AuthField } from './AuthFormShared'
 import { ResetPasswordDialog } from './ResetPasswordDialog'
 
-export interface LoginFormValues {
+interface LoginFormValues {
   email: string
   password: string
 }
@@ -30,7 +30,7 @@ export const LoginPanel: FC<{
   const {
     control,
     handleSubmit,
-    formState: { errors, isValid, isSubmitting },
+    formState: { isValid, isSubmitting },
   } = useForm<LoginFormValues>({ mode: 'onChange' })
   const setAuthState = useSetAtom(authAtom)
 
@@ -59,21 +59,17 @@ export const LoginPanel: FC<{
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)}>
-        <AuthFormEmailField control={control} error={errors.email} field="email" />
-
-        <AuthFormPasswordField<LoginFormValues>
+        <AuthField control={control} name="email" />
+        <AuthField
           control={control}
-          error={errors.password}
-          field="password"
-          inputGroupProps={() => ({
-            rightElement: (
-              <Button minimal small icon={KeyRound} onClick={() => setResetPasswordDialogOpen(true)}>
-                {t.components.account.LoginPanel.forgot_password}
-              </Button>
-            ),
-          })}
+          name="password"
+          autoComplete="current-password"
+          rightElement={
+            <Button minimal small icon={KeyRound} onClick={() => setResetPasswordDialogOpen(true)}>
+              {t.components.account.LoginPanel.forgot_password}
+            </Button>
+          }
         />
-
         <div className={s.login}>
           <span className={s.hint}>{t.components.account.LoginPanel.no_account}</span>
           <Button minimal onClick={onNavigateRegisterPanel}>

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { BanCommentsStatusEnum, CopilotSetStatus, QueriesCopilotRequest } from 'zoot-plus-client'
 import useSWR, { type Cache, SWRConfiguration, useSWRConfig } from 'swr'
 import useSWRInfinite from 'swr/infinite'
@@ -7,7 +7,8 @@ import { toCopilotOperation } from 'models/converter'
 import { CopilotType, OpRatingType, Operation } from 'models/operation'
 import { ShortCodeContent, parseShortCode } from 'models/shortCode'
 import { OperationApi } from 'utils/zoot-plus-client'
-import { useSWRRefresh } from 'utils/swr'
+import { useViewerId } from 'store/auth'
+import { useClearLists } from 'utils/swr'
 
 export type OrderBy = 'views' | 'hot' | 'id'
 
@@ -33,7 +34,6 @@ export interface UseOperationsParams {
 
   disabled?: boolean
   suspense?: boolean
-  revalidateFirstPage?: boolean
 }
 
 interface OperationsPage {
@@ -82,13 +82,15 @@ function useBatchSubscription(cache: Cache, key?: string) {
 
 async function queryOperations(req: QueriesCopilotRequest, isStale: () => boolean) {
   const api = new OperationApi({ sendToken: 'optional', requireData: true })
-  if (!req.copilotIds) return api.queriesCopilot(req)
+  // SWR dedupes reads for a minute. When it actually refetches after a write,
+  // revalidate the server's 3-second HTTP cache rather than caching its stale result.
+  if (!req.copilotIds) return api.queriesCopilot(req, { cache: 'no-cache' })
 
   if (availableSlots > 0) availableSlots--
   else await new Promise<void>((start, cancel) => waiting.add({ isStale, start, cancel }))
   try {
     if (isStale()) throw new DOMException('Batch unmounted', 'AbortError')
-    return await api.queriesCopilot(req, { signal: AbortSignal.timeout(30_000) })
+    return await api.queriesCopilot(req, { signal: AbortSignal.timeout(30_000), cache: 'no-cache' })
   } finally {
     const next = waiting.values().next().value
     if (next) {
@@ -112,9 +114,8 @@ export function useOperations({
   type,
   disabled,
   suspense,
-  revalidateFirstPage,
 }: UseOperationsParams) {
-  const automaticLoad = useRef(false)
+  const viewer = useViewerId()
   const { cache, isPaused } = useSWRConfig()
   const isStale = useBatchSubscription(cache, matchBatchKey)
   const {
@@ -149,6 +150,7 @@ export function useOperations({
             {
               copilotIds: [content.id],
             } satisfies QueriesCopilotRequest,
+            viewer,
           ]
         }
       }
@@ -170,12 +172,10 @@ export function useOperations({
           onlyFollowing,
           type,
         } satisfies QueriesCopilotRequest,
+        viewer,
       ]
     },
-    async ([, req]: [string, QueriesCopilotRequest]): Promise<OperationsPage> => {
-      if ((req.page ?? 1) === 1 && automaticLoad.current && pages?.[0]) {
-        return pages[0]
-      }
+    async ([, req]: [string, QueriesCopilotRequest, string | undefined]): Promise<OperationsPage> => {
       // 如果指定了 id 列表，但是列表为空，就直接返回空数据。不然要是直接传空列表，就相当于没有这个参数，
       // 会导致后端返回所有数据
       if (req.copilotIds?.length === 0) {
@@ -198,16 +198,12 @@ export function useOperations({
       suspense,
       // 不让 SWR 缓存取消错误或为已卸载的批次重试。
       isPaused: () => isPaused() || isStale(),
-      focusThrottleInterval: 1000 * 60 * 30,
-      revalidateFirstPage,
+      // App disables focus/reconnect revalidation. Refresh returning readers,
+      // but don't mix a new first page into the middle of an append.
+      revalidateFirstPage: false,
+      revalidateOnMount: !operationIds && orderBy !== 'hot' ? true : undefined,
     },
   )
-
-  const loadMore = useCallback(() => {
-    automaticLoad.current = true
-    void setSize((size) => size + 1)
-    automaticLoad.current = false
-  }, [setSize])
 
   const isReachingEnd = !!pages?.some((page) => !page.hasNext)
   const total = pages?.[0]?.total ?? 0
@@ -232,15 +228,22 @@ export function useOperations({
     isLoading,
     total,
     setSize,
-    loadMore,
     isValidating,
-    isReachingEnd,
+    // A full page can advertise hasNext even after every requested ID was returned.
+    isReachingEnd: isReachingEnd || operationIds?.length === operations.length,
   }
 }
 
 export function useRefreshOperations() {
-  const refresh = useSWRRefresh()
-  return () => refresh((key) => key.includes('operations'))
+  const clear = useClearLists()
+  return (scope: 'mine' | 'all' = 'all') => {
+    if (scope === 'mine') {
+      clear('operations', { match: (key) => key.includes('uploaderId:"me"') })
+      return
+    }
+    clear('operations')
+    clear('operations/match')
+  }
 }
 
 interface UseOperationParams extends SWRConfiguration {
@@ -248,12 +251,8 @@ interface UseOperationParams extends SWRConfiguration {
 }
 
 export function useOperation({ id, ...config }: UseOperationParams) {
-  return useSWR(id ? ['operation', id] : null, () => getOperation({ id: id! }), config)
-}
-
-export function useRefreshOperation() {
-  const refresh = useSWRRefresh()
-  return (id: number) => refresh((key) => key.includes('operation') && key.includes(String(id)))
+  const viewer = useViewerId()
+  return useSWR(id ? ['operation', id, viewer] : null, () => getOperation({ id: id! }), config)
 }
 
 export async function getOperation(req: { id: number }): Promise<Operation> {

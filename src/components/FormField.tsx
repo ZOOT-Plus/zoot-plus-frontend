@@ -1,86 +1,27 @@
 import s from './FormField.module.css'
-import { FormGroup, FormGroupProps } from 'components/ui/Forms'
+import { FormGroup, InputGroup, TextArea } from 'components/ui/Forms'
 import { Icon } from 'components/ui/Icon'
 import { Tag } from 'components/ui/Display'
 import { Tooltip, TooltipProps } from 'components/ui/Popover'
 import { CircleHelp } from 'lucide-react'
-import { ReactNode } from 'react'
-import { Control, Controller, ControllerProps, FieldError, FieldValues, Path } from 'react-hook-form'
+import { type ReactNode, useId } from 'react'
+import { type UseControllerProps, type FieldValues, type Path, useController } from 'react-hook-form'
 import { WithChildren } from 'types'
 
 import { formatError } from '../utils/error'
 
-export interface FormFieldRenderProps<T extends FieldValues, P extends Path<T>> {
-  name: Path<T>
-  control: Control<T>
-  props?: Omit<ControllerProps<T, P>, 'name' | 'render'>
-}
-
-export interface FormFieldProps<T extends FieldValues, P extends Path<T>> {
-  FormGroupProps?: Omit<FormGroupProps, 'label' | 'labelFor'>
-  control: Control<T>
-  error?: FieldError
-  label: ReactNode
-  field: P
-  ControllerProps?: Omit<ControllerProps<T, P>, 'name'>
-  description?: TooltipProps['content']
-  render?: (props: FormFieldRenderProps<T, P>) => ReactNode
-}
-
-export const FormField = <T extends FieldValues, P extends Path<T>>({
-  ControllerProps,
-  FormGroupProps,
-  control,
-  error,
-  label,
-  field,
-  description,
-  render,
-}: FormFieldProps<T, P>) => {
-  return (
-    <FormGroup
-      label={
-        <span>
-          {label}
-          {description && (
-            <Tooltip
-              content={typeof description === 'string' ? <div className={s.help}>{description}</div> : description}
-            >
-              <Icon className={s.annotation} icon={CircleHelp} />
-            </Tooltip>
-          )}
-          {error && (
-            <Tag minimal intent="danger" className={s.error}>
-              {formatError(error)}
-            </Tag>
-          )}
-        </span>
-      }
-      labelFor={field}
-      labelInfo={FormGroupProps?.labelInfo || (ControllerProps?.rules?.required && '*')}
-      {...FormGroupProps}
-    >
-      {render ? (
-        render({ name: field, control, props: ControllerProps })
-      ) : (
-        <Controller control={control} name={field} {...ControllerProps!} />
-      )}
-    </FormGroup>
-  )
-}
-
-export interface FormField2Props<T extends FieldValues> {
-  FormGroupProps?: Omit<FormGroupProps, 'label' | 'labelFor'>
+interface FormFieldProps<T extends FieldValues> {
+  helperText?: ReactNode
   className?: string
-  error?: any
+  error?: unknown
   label: ReactNode
   field: Path<T>
   asterisk?: boolean
   description?: TooltipProps['content']
 }
 
-export const FormField2 = <T extends FieldValues>({
-  FormGroupProps,
+export const FormField = <T extends FieldValues>({
+  helperText,
   className,
   error,
   label,
@@ -88,12 +29,12 @@ export const FormField2 = <T extends FieldValues>({
   asterisk,
   description,
   children,
-}: WithChildren<FormField2Props<T>>) => {
+}: WithChildren<FormFieldProps<T>>) => {
   return (
     <FormGroup
       className={className}
       label={
-        <div className={s.label}>
+        <span className={s.label}>
           <span>{label}</span>
           {description && (
             <Tooltip
@@ -103,17 +44,53 @@ export const FormField2 = <T extends FieldValues>({
             </Tooltip>
           )}
           {asterisk && <span className={s.annotation}>*</span>}
-          {error && (
+          {!!error && (
             <Tag minimal intent="danger" className={s.error}>
               {formatError(error)}
             </Tag>
           )}
-        </div>
+        </span>
       }
       labelFor={field}
-      {...FormGroupProps}
+      helperText={helperText}
     >
       {children}
     </FormGroup>
+  )
+}
+
+interface TextFieldProps<T extends FieldValues, P extends Path<T>> extends Pick<
+  UseControllerProps<T, P>,
+  'control' | 'name' | 'rules'
+> {
+  label: ReactNode
+  description?: TooltipProps['content']
+  placeholder?: string
+  large?: boolean
+  rows?: number
+  autoResize?: boolean
+}
+
+export function TextField<T extends FieldValues, P extends Path<T>>({
+  control,
+  name,
+  rules,
+  label,
+  description,
+  rows,
+  autoResize,
+  large,
+  placeholder,
+}: TextFieldProps<T, P>) {
+  const {
+    field,
+    fieldState: { error },
+  } = useController({ control, name, rules })
+  const id = useId()
+  const input = { ...field, id, large, placeholder, value: field.value ?? '', 'aria-invalid': !!error }
+  return (
+    <FormField field={id} label={label} description={description} error={error} asterisk={!!rules?.required}>
+      {rows ? <TextArea {...input} rows={rows} autoResize={autoResize} fill /> : <InputGroup {...input} />}
+    </FormField>
   )
 }

@@ -10,7 +10,7 @@ import { FormSubmitButton } from 'components/editor/FormSubmitButton'
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
-import { FormField2 } from '../../FormField'
+import { FormField } from '../../FormField'
 import { EditorOperatorName } from './EditorOperator'
 import { EditorOperatorGroupSelect } from './EditorOperatorGroupSelect'
 import { EditorOperatorSkill } from './EditorOperatorSkill'
@@ -111,53 +111,51 @@ export const EditorPerformerOperator = ({
         />
       </div>
 
-      <FormField2
+      <FormField
         label={t.components.editor.operator.EditorPerformerOperator.operator_name}
         description={t.components.editor.operator.EditorPerformerOperator.operator_description}
         field="name"
         error={errors.name}
         asterisk
-        FormGroupProps={{
-          helperText: t.components.editor.operator.EditorPerformerOperator.search_hint,
-        }}
+        helperText={t.components.editor.operator.EditorPerformerOperator.search_hint}
       >
         <EditorOperatorName control={control} name="name" />
-      </FormField2>
+      </FormField>
 
-      <FormField2
+      <FormField
         label={t.components.editor.operator.EditorPerformerOperator.group_membership}
         description={t.components.editor.operator.EditorPerformerOperator.group_membership_description}
         field="groupName"
         error={errors.groupName}
       >
         <EditorOperatorGroupSelect groups={groups} control={control} name="groupName" />
-      </FormField2>
+      </FormField>
 
       <div className={s.skillFields}>
-        <FormField2
+        <FormField
           label={t.components.editor.operator.EditorPerformerOperator.skill}
           field="skill"
           error={errors.skill}
         >
           <EditorOperatorSkill control={control} name="skill" />
-        </FormField2>
+        </FormField>
 
-        <FormField2
+        <FormField
           label={t.components.editor.operator.EditorPerformerOperator.skill_usage}
           field="skillUsage"
           error={errors.skillUsage}
         >
           <EditorOperatorSkillUsage control={control} name="skillUsage" />
-        </FormField2>
+        </FormField>
 
         {skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes && (
-          <FormField2
+          <FormField
             label={t.components.editor.operator.EditorPerformerOperator.skill_usage_count}
             field="skillTimes"
             error={errors.skillTimes}
           >
             <EditorOperatorSkillTimes control={control} name="skillTimes" />
-          </FormField2>
+          </FormField>
         )}
       </div>
 

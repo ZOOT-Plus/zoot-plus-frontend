@@ -6,7 +6,7 @@ import s from './FollowList.module.css'
 
 const SkeletonBlock: FC<{ className: string }> = ({ className }) => <div className={clsx('skeleton', className)} />
 
-export const UserCardSkeleton: FC = () => (
+const UserCardSkeleton: FC = () => (
   <Card className={s.placeholder}>
     <SkeletonBlock className={s.avatarPlaceholder} />
     <div className={s.detailsPlaceholder}>

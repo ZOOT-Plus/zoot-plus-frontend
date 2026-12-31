@@ -41,9 +41,10 @@ it('allows individual selection in list mode and preserves it across layout chan
     error: undefined,
     mutate: vi.fn(),
     setSize: vi.fn(),
-    loadMore: vi.fn(),
   }
   render(h(MemoryRouter, null, h(OperationListView, { data, multiselect: true })))
+  expect(screen.getByRole('link', { name: 'Example' }).getAttribute('href')).toBe('/?op=1')
+  expect(screen.getByRole('link', { name: 'Author' }).getAttribute('href')).toBe('/profile/1')
   const toggle = (pressed: boolean) => within(screen.getByRole('listitem')).getByRole('button', { pressed })
   act(() => store.set(neoLayoutAtom, false))
   fireEvent.click(toggle(false))

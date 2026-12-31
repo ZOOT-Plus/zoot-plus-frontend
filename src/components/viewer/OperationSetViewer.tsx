@@ -224,7 +224,7 @@ function OperationSetViewerBody({ operationSet }: { operationSet: OperationSet }
 
         {hasDescription && (
           <div className={s.setDescription}>
-            <Paragraphs content={operationSet.description} linkify />
+            <Paragraphs content={operationSet.description} />
           </div>
         )}
       </div>

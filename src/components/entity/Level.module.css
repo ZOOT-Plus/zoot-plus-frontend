@@ -28,10 +28,12 @@
   color: #334155;
 }
 
-.summary,
 .details {
   display: flex;
   align-items: center;
+  margin-inline: 0.25rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .summaryText {
@@ -40,24 +42,14 @@
 }
 
 .stage {
-  display: inline-block;
-  color: inherit;
-  margin-block: auto;
-  font-weight: 700;
+  margin-right: 0.5rem;
+  font-size: 18px;
+  line-height: 21px;
 }
 
-.details {
-  margin-inline: 0.25rem;
-}
-
-.stageColumn,
 .categories {
   display: flex;
   flex-direction: column;
-}
-
-.stageColumn {
-  margin-right: 0.5rem;
 }
 
 .category {

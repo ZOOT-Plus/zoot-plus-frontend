@@ -1,19 +1,17 @@
 import { Button } from 'components/ui/Button'
 import { Callout } from 'components/ui/Display'
 import { Checkbox } from 'components/ui/Forms'
-import { Icon } from 'components/ui/Icon'
 import { Menu, MenuItem } from 'components/ui/Menu'
 import { Popover } from 'components/ui/Popover'
 import { ArrowDown01, ArrowDownAZ, ArrowUpDown, CircleAlert, Clock, GripVertical, RotateCcw } from 'lucide-react'
-import { DndContext, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
-import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import clsx from 'clsx'
-import { Ref, useCallback, useEffect, useImperativeHandle, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { useOperations } from 'apis/operation'
 import { Sortable } from 'components/dnd'
 import { Level } from 'models/operation'
-import { OperationSet } from 'models/operation-set'
 import { formatError } from 'utils/error'
 
 import { useLevels } from '../../apis/level'
@@ -22,35 +20,26 @@ import { findLevelByStageName } from '../../models/level'
 import s from './OperationSet.module.css'
 
 interface OperationSelectorProps {
-  operationSet: OperationSet
-
-  // 这个组件做成受控组件的话，输入输出比较难处理，所以做成非受控组件，用 ref 获取值
-  selectorRef: Ref<OperationSelectorRef>
+  members: number[]
+  orderedIds: number[]
+  onReorder: (ids: number[]) => void
+  removed: Record<number, boolean>
+  onToggle: (id: number) => void
 }
 
-export interface OperationSelectorRef {
-  getValues(): {
-    copilotIds?: number[]
-  }
-}
-
-export default function OperationSelector({ operationSet, selectorRef }: OperationSelectorProps) {
-  const t = useTranslation()
+export default function OperationSelector({
+  members,
+  orderedIds,
+  onReorder,
+  removed,
+  onToggle,
+}: OperationSelectorProps) {
+  const t = useTranslation().components.operationSet.OperationSetEditor
   const { operations, error, isValidating, isReachingEnd, setSize } = useOperations({
-    operationIds: operationSet.copilotIds,
-    revalidateFirstPage: false,
+    operationIds: members,
   })
   const { data: levels, isLoading: levelLoading, error: levelError } = useLevels()
 
-  // Membership and ordering must not depend on which detail pages have loaded.
-  const [draftOrder, setDraftOrder] = useState(() => [...operationSet.copilotIds])
-  const orderedIds = useMemo(() => {
-    const currentIds = new Set(operationSet.copilotIds)
-    const retainedIds = draftOrder.filter((id) => currentIds.has(id))
-    const retained = new Set(retainedIds)
-    // Keep local ordering, discard removed members, and append newly added members.
-    return [...retainedIds, ...operationSet.copilotIds.filter((id) => !retained.has(id))]
-  }, [draftOrder, operationSet.copilotIds])
   const operationsById = useMemo(() => new Map(operations.map((operation) => [operation.id, operation])), [operations])
   const detailsLoading = !error && (!isReachingEnd || isValidating)
 
@@ -61,24 +50,10 @@ export default function OperationSelector({ operationSet, selectorRef }: Operati
     }
   }, [error, isValidating, isReachingEnd, setSize])
 
-  const [checkboxOverrides, setCheckboxOverrides] = useState({} as Record<number, boolean>)
-
-  const alreadyAdded = useCallback(
-    (operationId: number) => operationSet.copilotIds.includes(operationId),
-    [operationSet.copilotIds],
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-
-  useImperativeHandle(
-    selectorRef,
-    () => ({
-      getValues() {
-        return { copilotIds: orderedIds.filter((id) => checkboxOverrides[id] !== false) }
-      },
-    }),
-    [checkboxOverrides, orderedIds],
-  )
-
-  const sensors = useSensors(useSensor(PointerSensor))
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
@@ -88,17 +63,17 @@ export default function OperationSelector({ operationSet, selectorRef }: Operati
       const newIndex = orderedIds.indexOf(Number(over.id))
       if (oldIndex === -1 || newIndex === -1) return
 
-      setDraftOrder(arrayMove(orderedIds, oldIndex, newIndex))
+      onReorder(arrayMove(orderedIds, oldIndex, newIndex))
     }
   }
 
   const sort = (type: 'title' | 'level' | 'id' | 'reverse') => {
     const levelCache: Record<string, Level | undefined> = {}
     if (type === 'reverse') {
-      setDraftOrder([...orderedIds].reverse())
+      onReorder([...orderedIds].reverse())
       return
     }
-    setDraftOrder(
+    onReorder(
       [...orderedIds].sort((aId, bId) => {
         if (type === 'id') return aId - bId
         const a = operationsById.get(aId)
@@ -144,90 +119,71 @@ export default function OperationSelector({ operationSet, selectorRef }: Operati
                 disabled={levelLoading || detailsLoading || !!error}
                 icon={ArrowDownAZ}
                 text={
-                  t.components.operationSet.OperationSetEditor.sort_by_level +
-                  (levelLoading
-                    ? ' (' + t.components.operationSet.OperationSetEditor.loading + ')'
-                    : levelError
-                      ? ' (' + t.components.operationSet.OperationSetEditor.level_load_failed + ')'
-                      : '')
+                  t.sort_by_level +
+                  (levelLoading ? ' (' + t.loading + ')' : levelError ? ' (' + t.level_load_failed + ')' : '')
                 }
                 onClick={() => sort('level')}
               />
               <MenuItem
                 disabled={detailsLoading || !!error}
                 icon={ArrowDownAZ}
-                text={t.components.operationSet.OperationSetEditor.sort_by_title}
+                text={t.sort_by_title}
                 onClick={() => sort('title')}
               />
-              <MenuItem
-                icon={ArrowDown01}
-                text={t.components.operationSet.OperationSetEditor.sort_by_id}
-                onClick={() => sort('id')}
-              />
+              <MenuItem icon={ArrowDown01} text={t.sort_by_id} onClick={() => sort('id')} />
             </Menu>
           }
         >
-          <Button
-            small
-            minimal
-            icon={ArrowUpDown}
-            text={t.components.operationSet.OperationSetEditor.quick_sort + '...'}
-          />
+          <Button small minimal icon={ArrowUpDown} text={t.quick_sort + '...'} />
         </Popover>
-        <Button
-          small
-          minimal
-          icon={RotateCcw}
-          text={t.components.operationSet.OperationSetEditor.reverse_list}
-          onClick={() => sort('reverse')}
-        />
+        <Button small minimal icon={RotateCcw} text={t.reverse_list} onClick={() => sort('reverse')} />
       </div>
 
       {error && (
-        <Callout intent="danger" icon={CircleAlert} title={t.components.operationSet.OperationSetEditor.error}>
+        <Callout intent="danger" icon={CircleAlert} title={t.error}>
           {formatError(error)}
         </Callout>
       )}
 
       {detailsLoading && (
         <Callout intent="primary" icon={Clock} className={s.loading}>
-          {t.components.operationSet.OperationSetEditor.loading}
+          {t.loading}
         </Callout>
       )}
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext items={orderedIds} strategy={verticalListSortingStrategy}>
-          {orderedIds.map((id) => (
-            <Sortable key={id} id={id}>
-              {({ listeners, attributes }) => (
-                <div key={id} className={s.operation}>
-                  <Icon className={s.dragHandle} icon={GripVertical} {...listeners} {...attributes} />
-                  <Checkbox
-                    className={clsx(
-                      s.operationChoice,
-                      checkboxOverrides[id] !== undefined && checkboxOverrides[id] !== alreadyAdded(id) && s.changed,
-                    )}
-                    checked={checkboxOverrides[id] ?? alreadyAdded(id)}
-                    onChange={(e) => {
-                      const checked = (e.target as HTMLInputElement).checked
-                      setCheckboxOverrides((prev) => ({
-                        ...prev,
-                        [id]: checked,
-                      }))
-                    }}
-                  >
-                    <div className={s.operationId}>{id}:&nbsp;</div>
-                    <div className={s.operationTitle}>
-                      {operationsById.get(id)?.parsedContent.doc.title ??
-                        (detailsLoading
-                          ? t.components.operationSet.OperationSetEditor.loading
-                          : t.components.operationSet.OperationSetEditor.operation_unavailable)}
-                    </div>
-                  </Checkbox>
-                </div>
-              )}
-            </Sortable>
-          ))}
+          <ol>
+            {orderedIds.map((id) => (
+              <Sortable key={id} id={id} className={s.operation}>
+                {({ listeners, attributes, setActivatorNodeRef }) => (
+                  <>
+                    <button
+                      type="button"
+                      ref={setActivatorNodeRef}
+                      className={s.dragHandle}
+                      aria-label={t.reorder_job({ id })}
+                      {...listeners}
+                      {...attributes}
+                    >
+                      <GripVertical size={16} aria-hidden />
+                    </button>
+                    <Checkbox
+                      className={clsx(s.operationChoice, removed[id] && s.changed)}
+                      checked={!removed[id]}
+                      onChange={() => onToggle(id)}
+                    >
+                      <div className={s.operationId}>{id}:&nbsp;</div>
+                      <div className={s.operationTitle}>
+                        {operationsById.get(id)?.parsedContent.doc.title ??
+                          (detailsLoading ? t.loading : t.operation_unavailable)}
+                      </div>
+                    </Checkbox>
+                  </>
+                )}
+              </Sortable>
+            ))}
+          </ol>
         </SortableContext>
       </DndContext>
     </div>

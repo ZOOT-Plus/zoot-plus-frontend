@@ -1,118 +1,60 @@
-import { Intent } from 'components/ui/Icon'
-import { useAtomValue } from 'jotai'
-import { MaaUserInfo, MaaUserInfoRelationEnum } from 'zoot-plus-client'
-import { useCallback, useEffect, useState } from 'react'
+import { type MaaUserInfo, MaaUserInfoRelationEnum } from 'zoot-plus-client'
+import { useState } from 'react'
 import { useSWRConfig } from 'swr'
 
-import { isFollowing as checkIsFollowing, follow, unfollow, patchFollowListUserRelation } from '../apis/follow'
+import { isFollowing, resolveFollowButtonText, toggleRelation } from '../apis/follow'
 import { AppToaster } from '../components/Toaster'
 import { useTranslation } from '../i18n/i18n'
-import { authAtom } from '../store/auth'
+import { useViewerId } from '../store/auth'
 import { formatError } from '../utils/error'
-import { useSWRClear } from '../utils/swr'
+import { useClearLists } from '../utils/swr'
 
-function isOnlyFollowingListKey(key: string): boolean {
-  const isOps = key.includes('"operations"') && !key.includes('"operationSets"')
-  const isOpsSet = key.includes('"operationSets"')
-  return (isOps || isOpsSet) && key.includes('onlyFollowing:true')
-}
-
-interface UseFollowToggleOptions {
-  user: MaaUserInfo
-  onRelationChange?: (newRelation: MaaUserInfoRelationEnum) => void
-  onFollowed?: () => void
-  onUnfollowed?: () => void
-}
-
-export function useFollowToggle({ user, onRelationChange, onFollowed, onUnfollowed }: UseFollowToggleOptions) {
-  const t = useTranslation()
-  const auth = useAtomValue(authAtom)
-  const swr = useSWRConfig()
-  const clearCache = useSWRClear()
-  const [relation, setRelation] = useState(user.relation)
+export function useFollowToggle(user: MaaUserInfo) {
+  const t = useTranslation().components.UserProfile
+  const userId = useViewerId()
+  const { mutate } = useSWRConfig()
+  const clearCache = useClearLists()
   const [loading, setLoading] = useState(false)
+  // Keep the row and its focus until the list closes, so an unfollow can be undone.
+  const [change, setChange] = useState<{ user: MaaUserInfo; relation: MaaUserInfoRelationEnum }>()
+  const relation = change?.user === user ? change.relation : user.relation
+  const following = isFollowing(relation)
 
-  useEffect(() => {
-    setRelation(user.relation)
-  }, [user.relation])
-
-  const following = checkIsFollowing(relation)
-  const isMutual = relation === MaaUserInfoRelationEnum.Mutual
-  const isFollowBy = relation === MaaUserInfoRelationEnum.FollowedBy
-
-  const showToast = useCallback((intent: Intent, message: string) => {
-    AppToaster.show({
-      intent,
-      message,
-    })
-  }, [])
-
-  const toggleFollow = useCallback(async () => {
-    if (!user.id || loading) return
-
+  async function toggleFollow() {
+    if (!user.id || !userId || loading) return
     setLoading(true)
     try {
-      let newRelation: MaaUserInfoRelationEnum
-
-      if (following) {
-        await unfollow(Number(user.id))
-        newRelation = isMutual ? MaaUserInfoRelationEnum.FollowedBy : MaaUserInfoRelationEnum.None
-        onUnfollowed?.()
-        showToast('success', t.components.UserProfile.unfollowSuccess)
-      } else {
-        await follow(Number(user.id))
-        newRelation = isFollowBy ? MaaUserInfoRelationEnum.Mutual : MaaUserInfoRelationEnum.Following
-        onFollowed?.()
-        showToast('success', t.components.UserProfile.followSuccess)
-      }
-
-      setRelation(newRelation)
-      onRelationChange?.(newRelation)
-
-      const followingDelta = following ? -1 : 1
-      const bumpFollowingCount = (current?: MaaUserInfo) =>
-        current && {
-          ...current,
-          followingCount: Math.max(0, (current.followingCount ?? 0) + followingDelta),
-        }
-
-      const userId = String(user.id)
-      await swr.mutate(['user', userId])
-      await swr.mutate(['me'], bumpFollowingCount, { revalidate: true })
-      if (auth.userId) {
-        await swr.mutate(['user', auth.userId], bumpFollowingCount, {
-          revalidate: true,
-        })
-      }
-
-      patchFollowListUserRelation(swr, userId, newRelation)
-      clearCache(isOnlyFollowingListKey)
-    } catch (err) {
-      showToast('danger', formatError(err))
+      const next = await toggleRelation(Number(user.id), relation)
+      const delta = following ? -1 : 1
+      setChange({ user, relation: next })
+      AppToaster.show({ intent: 'success', message: following ? t.unfollowSuccess : t.followSuccess })
+      const patchCount = (id: string, field: 'fansCount' | 'followingCount') =>
+        mutate(
+          ['user', id, userId],
+          (current?: MaaUserInfo) =>
+            current && {
+              ...current,
+              [field]: Math.max(0, (current[field] ?? 0) + delta),
+              relation: field === 'fansCount' ? next : current.relation,
+            },
+          { revalidate: true },
+        )
+      const match = (key: string) => key.includes('onlyFollowing:true')
+      clearCache('operations', { match })
+      clearCache('operationSets', { match })
+      await Promise.all([patchCount(user.id, 'fansCount'), patchCount(userId, 'followingCount')])
+    } catch (error) {
+      AppToaster.show({ intent: 'danger', message: formatError(error) })
     } finally {
       setLoading(false)
     }
-  }, [
-    following,
-    isFollowBy,
-    isMutual,
-    loading,
-    swr,
-    clearCache,
-    auth.userId,
-    onFollowed,
-    onRelationChange,
-    onUnfollowed,
-    showToast,
-    t,
-    user.id,
-  ])
+  }
 
   return {
-    relation,
+    fansCount: Math.max(0, (user.fansCount ?? 0) + Number(following) - Number(isFollowing(user.relation))),
     following,
-    isMutual,
-    isFollowBy,
+    isMutual: relation === MaaUserInfoRelationEnum.Mutual,
+    label: resolveFollowButtonText(t, relation),
     loading,
     toggleFollow,
   }

@@ -3,6 +3,8 @@ import { useAtomValue } from 'jotai'
 import { MaaUserInfo } from 'zoot-plus-client'
 import { FC, useState } from 'react'
 
+import type { FollowListType } from '../../apis/follow'
+import { useClearLists } from '../../utils/swr'
 import { useTranslation } from '../../i18n/i18n'
 import { authAtom } from '../../store/auth'
 import { FollowListDialog } from './FollowListDialog'
@@ -17,20 +19,26 @@ export const UserStatsCard: FC<UserStatsCardProps> = ({ user, operationCount }) 
   const t = useTranslation()
   const auth = useAtomValue(authAtom)
   const isSelf = auth.userId === user.id
-  const [dialogType, setDialogType] = useState<'following' | 'fans' | null>(null)
+  const [dialogType, setDialogType] = useState<FollowListType | null>(null)
+  const clear = useClearLists()
+  const open = (type: FollowListType) => {
+    // A previous visit may have ended via a profile link instead of a dismissal.
+    clear('followList', { refresh: false })
+    setDialogType(type)
+  }
 
   const stats = [
     {
       id: 'following' as const,
       label: t.components.UserStats.following,
       value: user.followingCount ?? 0,
-      onClick: isSelf ? () => setDialogType('following') : undefined,
+      onClick: isSelf ? () => open('following') : undefined,
     },
     {
       id: 'fans' as const,
       label: t.components.UserStats.fans,
       value: user.fansCount ?? 0,
-      onClick: isSelf ? () => setDialogType('fans') : undefined,
+      onClick: isSelf ? () => open('fans') : undefined,
     },
     {
       id: 'operations' as const,
@@ -50,18 +58,7 @@ export const UserStatsCard: FC<UserStatsCardProps> = ({ user, operationCount }) 
         ))}
       </Card>
 
-      <FollowListDialog
-        isOpen={dialogType === 'following'}
-        onClose={() => setDialogType(null)}
-        type="following"
-        disabled={!isSelf}
-      />
-      <FollowListDialog
-        isOpen={dialogType === 'fans'}
-        onClose={() => setDialogType(null)}
-        type="fans"
-        disabled={!isSelf}
-      />
+      {isSelf && <FollowListDialog type={dialogType} onClose={() => setDialogType(null)} />}
     </>
   )
 }

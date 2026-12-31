@@ -2,24 +2,22 @@ import s from './account/Account.module.css'
 import { Alert, Dialog } from 'components/ui/Dialog'
 import { Button } from 'components/ui/Button'
 import { H4 } from 'components/ui/Display'
-import { Icon } from 'components/ui/Icon'
 import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
 import { Popover } from 'components/ui/Popover'
-import { Tab, TabList, TabPanel, Tabs } from 'components/ui/Tabs'
-import { ChevronDown, LogOut, Pencil, TriangleAlert, User as UserIcon, UserPlus, UserRound } from 'lucide-react'
+import { ChevronDown, LogOut, Pencil, TriangleAlert, User as UserIcon, UserRound } from 'lucide-react'
 import { useAtom } from 'jotai'
-import { ComponentType, FC, useState } from 'react'
+import { ComponentType, FC, lazy, useState } from 'react'
 
-import { LoginPanel } from 'components/account/LoginPanel'
 import { authAtom } from 'store/auth'
 import { useCurrentSize } from 'utils/useCurrenSize'
 
 import { useTranslation } from '../i18n/i18n'
-import { GlobalErrorBoundary, withGlobalErrorBoundary } from './GlobalErrorBoundary'
-import { ReLinkRenderer } from './ReLink'
+import { withGlobalErrorBoundary } from './GlobalErrorBoundary'
+import { useLinkClickHandler } from 'react-router-dom'
 import { AppToaster } from './Toaster'
-import { EditDialog } from './account/EditDialog'
-import { RegisterPanel } from './account/RegisterPanel'
+import { Suspensable } from './Suspensable'
+
+const AccountPanels = lazy(() => import('./account/AccountPanels'))
 
 const AccountMenu: FC = () => {
   const t = useTranslation()
@@ -27,6 +25,9 @@ const AccountMenu: FC = () => {
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const { isSM } = useCurrentSize()
+
+  const profile = `/profile/${authState.userId}`
+  const openProfile = useLinkClickHandler(profile)
 
   const handleLogout = () => {
     setAuthState({})
@@ -52,23 +53,18 @@ const AccountMenu: FC = () => {
         <p>{t.components.AccountManager.logout_confirm}</p>
       </Alert>
 
-      <EditDialog isOpen={editDialogOpen} onClose={() => setEditDialogOpen(false)} />
+      <AccountDialog edit open={editDialogOpen} onClose={() => setEditDialogOpen(false)} />
 
       <Menu>
         {!authState.activated && (
           <MenuItem disabled icon={TriangleAlert} text={t.components.AccountManager.account_not_activated} />
         )}
 
-        <ReLinkRenderer
-          to={`/profile/${authState.userId}`}
-          render={({ href, onClick }) => (
-            <MenuItem
-              icon={UserIcon}
-              text={(isSM ? authState.username + ' - ' : '') + t.components.AccountManager.profile}
-              href={href}
-              onClick={onClick}
-            />
-          )}
+        <MenuItem
+          icon={UserIcon}
+          text={(isSM ? authState.username + ' - ' : '') + t.components.AccountManager.profile}
+          href={profile}
+          onClick={openProfile}
         />
         <MenuItem
           shouldDismissPopover={false}
@@ -90,44 +86,25 @@ const AccountMenu: FC = () => {
   )
 }
 
-export const AccountAuthDialog: ComponentType<{
-  open?: boolean
-  onClose?: () => void
-}> = withGlobalErrorBoundary(({ open, onClose }) => {
-  const t = useTranslation()
-  const [activeTab, setActiveTab] = useState('login')
+function AccountDialog({ edit = false, open, onClose }: { edit?: boolean; open: boolean; onClose: () => void }) {
+  const t = useTranslation().components
+  const [activeTab, setActiveTab] = useState(edit ? 'info' : 'login')
 
   return (
-    <Dialog title={t.components.AccountManager.account} icon={UserRound} isOpen={open} onClose={onClose}>
-      <div className={s.auth}>
-        <GlobalErrorBoundary>
-          <Tabs id="account-auto-tabs" onValueChange={setActiveTab} value={activeTab}>
-            <TabList>
-              <Tab value="login">
-                <div>
-                  <Icon icon={UserIcon} />
-                  <span className={s.tabText}>{t.components.AccountManager.login}</span>
-                </div>
-              </Tab>
-              <Tab value="register">
-                <div>
-                  <Icon icon={UserPlus} />
-                  <span className={s.tabText}>{t.components.AccountManager.register}</span>
-                </div>
-              </Tab>
-            </TabList>
-            <TabPanel value="login">
-              <LoginPanel onNavigateRegisterPanel={() => setActiveTab('register')} onComplete={() => onClose?.()} />
-            </TabPanel>
-            <TabPanel value="register">
-              <RegisterPanel onComplete={() => setActiveTab('login')} />
-            </TabPanel>
-          </Tabs>
-        </GlobalErrorBoundary>
+    <Dialog
+      title={edit ? t.account.EditDialog.edit_account_info : t.AccountManager.account}
+      icon={UserRound}
+      isOpen={open}
+      onClose={onClose}
+    >
+      <div className={edit ? s.body : s.auth}>
+        <Suspensable>
+          <AccountPanels edit={edit} activeTab={activeTab} onTabChange={setActiveTab} onClose={onClose} />
+        </Suspensable>
       </div>
     </Dialog>
   )
-})
+}
 
 export const AccountManager: ComponentType = withGlobalErrorBoundary(() => {
   const t = useTranslation()
@@ -137,7 +114,7 @@ export const AccountManager: ComponentType = withGlobalErrorBoundary(() => {
 
   return (
     <>
-      <AccountAuthDialog open={open} onClose={() => setOpen(false)} />
+      <AccountDialog open={open} onClose={() => setOpen(false)} />
       {authState.token ? (
         <Popover content={<AccountMenu />} placement="bottom-end">
           <Button

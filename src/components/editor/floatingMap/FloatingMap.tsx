@@ -1,17 +1,16 @@
 import { Button } from 'components/ui/Button'
-import { Card, NonIdealState, Spinner } from 'components/ui/Display'
-import { ChevronDown, ChevronUp, MapPinned } from 'lucide-react'
+import { Card } from 'components/ui/Display'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import clsx from 'clsx'
-import { isNil } from 'lodash-es'
-import { type PointerEvent, useCallback, useEffect, useState } from 'react'
+import { type PointerEvent, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { useLevels } from '../../../apis/level'
+import { createCustomLevel, findLevelByStageName, toNormalMode } from '../../../models/level'
 import { useTranslation } from '../../../i18n/i18n'
-import { Level } from '../../../models/operation'
-import { sendMessage, useMessage } from '../../../utils/messenger'
 import { useLazyStorage } from '../../../utils/useLazyStorage'
 import { useFloatingMap } from './FloatingMapContext'
-import { CheckMapMessage, ErrorMessage, MAP_ORIGIN, MapReadyMessage, SetMapStateMessage, getMapUrl } from './connection'
+import { MapFrame } from './MapFrame'
 import {
   DEFAULT_HEIGHT,
   DEFAULT_WIDTH,
@@ -26,7 +25,6 @@ import s from './FloatingMap.module.css'
 
 interface FloatingMapConfig extends MapRect {
   show: boolean
-  level?: Level
 }
 
 interface Gesture {
@@ -40,14 +38,18 @@ interface Gesture {
 const UID = 'floating-map'
 const STORAGE_KEY = `zoot-plus-${UID}`
 
-const enum MapStatus {
-  Loading,
-  Ready,
-  Error,
-}
-
-export function FloatingMap() {
-  const t = useTranslation()
+export function FloatingMap({ stageName }: { stageName?: string }) {
+  const { data: levels } = useLevels()
+  const level = useMemo(() => {
+    if (!stageName) return undefined
+    const id = toNormalMode(stageName)
+    return (
+      levels.find((level) => level.stageId === id) ??
+      findLevelByStageName(levels, stageName) ??
+      createCustomLevel(stageName)
+    )
+  }, [levels, stageName])
+  const { activeTiles } = useFloatingMap()
 
   const [config, setConfig] = useLazyStorage<FloatingMapConfig>(
     STORAGE_KEY,
@@ -57,7 +59,6 @@ export function FloatingMap() {
       y: window.innerHeight - DEFAULT_HEIGHT,
       width: DEFAULT_WIDTH,
       height: DEFAULT_HEIGHT,
-      level: undefined,
     },
     // merge two values in case the saved value is missing some properties
     (savedValue, defaultValue) => {
@@ -84,50 +85,7 @@ export function FloatingMap() {
     }
   }, [setConfig])
 
-  const [iframeWindow, setIframeWindow] = useState<Window | null | undefined>()
-  const [mapStatus, setMapStatus] = useState(MapStatus.Loading)
-
-  const { level, activeTiles } = useFloatingMap()
-
-  useEffect(() => {
-    // when level changes, the iframe should reload
-    setMapStatus(MapStatus.Loading)
-    setConfig((cfg) => ({ ...cfg, level }))
-  }, [setConfig, level])
-
-  const setMapState = useCallback(() => {
-    if (iframeWindow) {
-      sendMessage<SetMapStateMessage>(iframeWindow, MAP_ORIGIN, {
-        type: 'setMapState',
-        data: { activeTiles },
-      })
-    }
-  }, [iframeWindow, activeTiles])
-
-  useEffect(setMapState, [setMapState])
-
-  useMessage<MapReadyMessage>(MAP_ORIGIN, 'mapReady', () => {
-    setMapStatus(MapStatus.Ready)
-
-    // sync state when the map is ready
-    setMapState()
-  })
-
-  useMessage<ErrorMessage>(MAP_ORIGIN, 'error', (message) => {
-    setMapStatus(MapStatus.Error)
-
-    // no need to display the error, the map site will show it reasonably
-    console.warn('Map error:', message.data.reason)
-  })
-
-  // check the connection when the component is re-mounted, useful during development
-  useEffect(() => {
-    if (iframeWindow) {
-      sendMessage<CheckMapMessage>(iframeWindow, MAP_ORIGIN, {
-        type: 'checkMap',
-      })
-    }
-  }, [iframeWindow])
+  if (!level) return null
 
   function startGesture(event: PointerEvent, edge?: ResizeEdge) {
     if (gesture || !event.isPrimary || event.button !== 0) return
@@ -172,30 +130,10 @@ export function FloatingMap() {
           onLostPointerCapture={endGesture}
         >
           <Card className={s.panel} elevation={3}>
-            <FloatingMapHeader config={config} onToggle={toggleMap} onPointerDown={startGesture} />
-            {level ? (
-              <div className={s.viewport}>
-                <iframe
-                  title={UID}
-                  className={s.map}
-                  src={getMapUrl(level)}
-                  onLoad={(e) => {
-                    setIframeWindow((e.target as HTMLIFrameElement).contentWindow)
-                  }}
-                />
-                {mapStatus === MapStatus.Loading && (
-                  <NonIdealState
-                    className={s.loading}
-                    icon={<Spinner />}
-                    description={
-                      iframeWindow ? undefined : t.components.editor.floatingMap.FloatingMap.waiting_connection
-                    }
-                  />
-                )}
-              </div>
-            ) : (
-              <NonIdealState icon={MapPinned} title={t.components.editor.floatingMap.FloatingMap.no_stage_selected} />
-            )}
+            <FloatingMapHeader name={level.name} onToggle={toggleMap} onPointerDown={startGesture} />
+            <div className={s.viewport}>
+              <MapFrame level={level} activeTiles={activeTiles} title={UID} />
+            </div>
           </Card>
           {resizeEdges.map((edge) => (
             <div key={edge} className={clsx(s.handle, s[edge])} onPointerDown={(event) => startGesture(event, edge)} />
@@ -203,7 +141,7 @@ export function FloatingMap() {
         </div>
       ) : (
         <Card className={s.minimized} elevation={2}>
-          <FloatingMapHeader config={config} onToggle={toggleMap} />
+          <FloatingMapHeader onToggle={toggleMap} />
         </Card>
       )}
     </div>,
@@ -214,25 +152,19 @@ export function FloatingMap() {
 
 function FloatingMapHeader({
   onPointerDown,
-  config,
+  name,
   onToggle,
 }: {
   onPointerDown?: (event: PointerEvent) => void
-  config: FloatingMapConfig
+  name?: string
   onToggle: () => void
 }) {
-  const t = useTranslation()
-  let levelName = config.level?.name
-
-  if (isNil(levelName)) {
-    levelName = t.components.editor.floatingMap.FloatingMap.no_stage_selected
-  } else if (!levelName.trim()) {
-    levelName = t.components.editor.floatingMap.FloatingMap.unnamed_stage
-  }
+  const t = useTranslation().components.editor.floatingMap.FloatingMap
+  const expanded = !!onPointerDown
 
   return (
     <div
-      className={clsx(s.header, config.show && s.draggable)}
+      className={clsx(s.header, expanded && s.draggable)}
       style={{ height: HEADER_HEIGHT }}
       onPointerDown={onPointerDown}
     >
@@ -240,16 +172,12 @@ function FloatingMapHeader({
         minimal
         style={{ height: HEADER_HEIGHT }}
         className={s.toggle}
-        title={
-          config.show
-            ? t.components.editor.floatingMap.FloatingMap.hide_map
-            : t.components.editor.floatingMap.FloatingMap.show_map
-        }
-        icon={config.show ? ChevronDown : ChevronUp}
+        title={expanded ? t.hide_map : t.show_map}
+        icon={expanded ? ChevronDown : ChevronUp}
         onClick={onToggle}
       >
-        {t.components.editor.floatingMap.FloatingMap.map}
-        {config.show && ` - ${levelName}`}
+        {t.map}
+        {expanded && ` - ${name?.trim() || t.unnamed_stage}`}
       </Button>
     </div>
   )

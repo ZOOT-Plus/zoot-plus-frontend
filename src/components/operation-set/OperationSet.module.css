@@ -148,9 +148,14 @@
 
 .dragHandle {
   cursor: grab;
-  padding: 0.25rem;
-  margin: -0.25rem -0.25rem -0.25rem -0.5rem;
-  border-radius: 1px;
+  touch-action: none;
+  padding: 0.5rem;
+  border-radius: 4px;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ui-hover);
+  }
 
   &:active {
     cursor: grabbing;
@@ -158,6 +163,8 @@
 }
 
 .operationChoice {
+  min-width: 0;
+  padding-left: 1.5rem;
   flex: 1 1 0%;
 }
 

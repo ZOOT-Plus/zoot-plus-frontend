@@ -17,7 +17,7 @@ import {
   defaultPagination,
   useOperatorFilterProvider,
 } from '../../../../editor/operator/sheet/sheetOperator/SheetOperatorFilterProvider'
-import { ShowMore } from '../../../../editor/operator/sheet/sheetOperator/ShowMore'
+import { OperatorGrid } from '../../../../editor/operator/sheet/sheetOperator/OperatorGrid'
 import { FavGroupList } from './FavGroupList'
 import { OperatorFilterSummary } from './OperatorFilterSummary'
 import { ProfClassification } from './ProfClassification'
@@ -70,25 +70,22 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
         <div className={s.scroll} ref={operatorScrollRef}>
           <OperatorFilterSummary />
           {operatorFilteredData.length ? (
-            <>
-              <div key="operatorContainer" className={s.grid}>
-                {items.map(({ operator, selected, grouped, id, favoriteId }, index) => (
-                  <div className={s.cell} key={favoriteId ?? index}>
-                    <SheetOperatorItem
-                      operator={operator}
-                      favoriteId={favoriteId}
-                      selected={selected}
-                      grouped={grouped}
-                      onSelect={() => {
-                        if (!fromFavorites && id) removeOperators([id])
-                        else submitOperators([operator], fromFavorites)
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-              <ShowMore {...{ toTop }} />
-            </>
+            <OperatorGrid toTop={toTop} className={s.grid}>
+              {items.map(({ operator, selected, grouped, id, favoriteId }, index) => (
+                <div className={s.cell} key={favoriteId ?? index}>
+                  <SheetOperatorItem
+                    operator={operator}
+                    favoriteId={favoriteId}
+                    selected={selected}
+                    grouped={grouped}
+                    onSelect={() => {
+                      if (!fromFavorites && id) removeOperators([id])
+                      else submitOperators([operator], fromFavorites)
+                    }}
+                  />
+                </div>
+              ))}
+            </OperatorGrid>
           ) : (
             !showGroups && <OperatorNoData />
           )}

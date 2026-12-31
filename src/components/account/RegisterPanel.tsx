@@ -10,15 +10,10 @@ import { formatError } from 'utils/error'
 import { wrapErrorMessage } from 'utils/wrapErrorMessage'
 
 import { useTranslation } from '../../i18n/i18n'
-import {
-  AuthFormEmailField,
-  AuthFormPasswordField,
-  AuthFormUsernameField,
-  AuthRegistrationTokenField,
-} from './AuthFormShared'
+import { AuthField } from './AuthFormShared'
 import { EmailCodeButton } from './EmailCodeButton'
 
-export interface RegisterFormValues {
+interface RegisterFormValues {
   email: string
   password: string
   username: string
@@ -29,11 +24,12 @@ export const RegisterPanel: FC<{
   onComplete: () => void
 }> = ({ onComplete }) => {
   const t = useTranslation()
+  const fields = t.components.account.AuthFormShared
 
   const {
     control,
     handleSubmit,
-    formState: { errors, isValid, isSubmitting },
+    formState: { isValid, isSubmitting },
   } = useForm<RegisterFormValues>({ mode: 'onChange' })
   const email = useWatch({ control, name: 'email' })
 
@@ -44,12 +40,7 @@ export const RegisterPanel: FC<{
           t.components.account.RegisterPanel.registration_failed({
             error: formatError(e),
           }),
-        register({
-          email: val.email,
-          registrationToken: val.registrationToken,
-          username: val.username,
-          password: val.password,
-        }),
+        register(val),
       )
       AppToaster.show({
         intent: 'success',
@@ -63,21 +54,13 @@ export const RegisterPanel: FC<{
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <AuthFormEmailField register control={control} error={errors.email} field="email" />
+      <AuthField name="email" control={control} helperText={fields.email_verification_note} />
       <div className={s.actions}>
         <EmailCodeButton purpose="register" email={email} disabled={isSubmitting} />
       </div>
-      <AuthRegistrationTokenField
-        register
-        control={control}
-        error={errors.registrationToken}
-        field="registrationToken"
-      />
-
-      <AuthFormUsernameField control={control} error={errors.username} field="username" />
-
-      <AuthFormPasswordField control={control} error={errors.password} field="password" />
-
+      <AuthField name="registrationToken" control={control} helperText={fields.enter_email_code} />
+      <AuthField name="username" control={control} />
+      <AuthField name="password" control={control} />
       <div className={s.actions}>
         <Button
           disabled={!isValid || isSubmitting}

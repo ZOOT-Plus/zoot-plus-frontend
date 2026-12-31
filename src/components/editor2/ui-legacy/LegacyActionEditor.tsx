@@ -36,17 +36,16 @@ import { MAP_ORIGIN, TileClickMessage } from '../../editor/floatingMap/connectio
 import { useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
 import { NumericInput2, NumericInput2Props } from '../../editor/NumericInput2'
 import { EditorAction, editorAtoms, useEdit } from '../core/editor-state'
-import { createAction, updateCoordinate, useActionDragEnd } from '../core/models/action'
+import { coordinateLabels, type CoordinateName, updateCoordinate } from '../../../models/coordinates'
+import { createAction, useActionDragEnd } from '../core/models/action'
 import { LegacyActionItem } from './LegacyActionItem'
 import { LegacyFormGroup } from './LegacyFormGroup'
 import { LegacyOperatorName } from './LegacyOperatorName'
 import { LegacySkillUsageSelect } from './LegacySkillUsageSelect'
+import { delayInputProps, useActionConditions } from '../../editor/action/ActionConditions'
 import s from './LegacyEditor.module.css'
 
 type ActionType = CopilotDocV1.Type
-type TupleField = 'location' | 'distance' | 'rect' | 'begin' | 'end'
-
-const delayInputProps = { intOnly: true, min: 0, stepSize: 100, minorStepSize: 10, majorStepSize: 1000 }
 
 const createLegacyAction = (type: ActionType): EditorAction => {
   const action = createAction({ type })
@@ -69,6 +68,7 @@ const getStringActionValue = (action: EditorAction, key: string, fallback = '') 
 export const LegacyActionEditor: FC = () => {
   const t = useTranslation()
   const { isLG } = useCurrentSize()
+  const conditions = useActionConditions()
   const locationLabels = t.components.editor.action.EditorActionOperatorLocation
   const actions = useAtomValue(editorAtoms.actions)
   const operators = useAtomValue(editorAtoms.operators)
@@ -346,7 +346,6 @@ export const LegacyActionEditor: FC = () => {
               <TupleFields
                 action={draft}
                 field="location"
-                length={2}
                 label={locationLabels.operator_location}
                 description={locationLabels.map_location_description}
                 helperText={isLG ? locationLabels.enter_coordinates : locationLabels.click_on_map}
@@ -357,7 +356,6 @@ export const LegacyActionEditor: FC = () => {
               <TupleFields
                 action={draft}
                 field="rect"
-                length={4}
                 label={t.components.editor.action.EditorActionAdd.pixel_rect}
                 onChange={setField}
               />
@@ -367,14 +365,12 @@ export const LegacyActionEditor: FC = () => {
                 <TupleFields
                   action={draft}
                   field="begin"
-                  length={4}
                   label={t.components.editor.action.EditorActionAdd.swipe_begin}
                   onChange={setField}
                 />
                 <TupleFields
                   action={draft}
                   field="end"
-                  length={4}
                   label={t.components.editor.action.EditorActionAdd.swipe_end}
                   onChange={setField}
                 />
@@ -449,7 +445,6 @@ export const LegacyActionEditor: FC = () => {
                 <TupleFields
                   action={draft}
                   field="distance"
-                  length={2}
                   label={t.components.editor.action.EditorActionDistance.movement_distance}
                   onChange={setField}
                 />
@@ -507,57 +502,21 @@ export const LegacyActionEditor: FC = () => {
             <div className={s.separator} />
             <h5 className={s.sectionTitle}>{t.components.editor.action.EditorActionAdd.execution_conditions}</h5>
             <div className={s.fields}>
+              {(['costs', 'costChanges', 'kills', 'cooling'] as const).map((name) => (
+                <NumberField
+                  key={name}
+                  {...conditions[name]}
+                  intOnly
+                  value={getActionValue(draft, name)}
+                  onChange={(value) => setField(name, value)}
+                />
+              ))}
               <NumberField
-                label={t.components.editor.action.EditorActionExecPredicate.cost_condition}
-                description={t.components.editor.action.EditorActionExecPredicate.cost_condition_description}
-                value={getActionValue(draft, 'costs')}
-                onChange={(value) => setField('costs', value)}
-                intOnly
-                min={0}
-                placeholder={t.components.editor.action.EditorActionExecPredicate.dp_cost}
-              />
-              <NumberField
-                label={t.components.editor.action.EditorActionExecPredicate.cost_change_condition}
-                description={t.components.editor.action.EditorActionExecPredicate.cost_change_description}
-                value={getActionValue(draft, 'costChanges')}
-                onChange={(value) => setField('costChanges', value)}
-                intOnly
-                placeholder={t.components.editor.action.EditorActionExecPredicate.dp_change_amount}
-              />
-              <NumberField
-                label={t.components.editor.action.EditorActionExecPredicate.kill_count_condition}
-                description={t.components.editor.action.EditorActionExecPredicate.kill_count_description}
-                value={getActionValue(draft, 'kills')}
-                onChange={(value) => setField('kills', value)}
-                intOnly
-                min={0}
-                placeholder={t.components.editor.action.EditorActionExecPredicate.kill_count}
-              />
-              <NumberField
-                label={t.components.editor.action.EditorActionExecPredicate.cooldown_operator_condition}
-                description={t.components.editor.action.EditorActionExecPredicate.cooldown_description}
-                value={getActionValue(draft, 'cooling')}
-                onChange={(value) => setField('cooling', value)}
-                intOnly
-                min={0}
-                placeholder={t.components.editor.action.EditorActionExecPredicate.cooldown_count}
-              />
-              <NumberField
-                label={t.components.editor.action.EditorActionDelay.pre_delay}
-                description={t.components.editor.action.EditorActionDelay.delay_description}
+                {...conditions.preDelay}
                 value={getActionValue(draft, 'intermediatePostDelay')}
                 onChange={(value) => setField('intermediatePostDelay', value)}
-                {...delayInputProps}
-                placeholder={t.components.editor.action.EditorActionDelay.pre_delay}
               />
-              <NumberField
-                label={t.components.editor.action.EditorActionDelay.post_delay}
-                description={t.components.editor.action.EditorActionDelay.delay_description}
-                value={rearDelay}
-                onChange={setRearDelay}
-                {...delayInputProps}
-                placeholder={t.components.editor.action.EditorActionDelay.post_delay}
-              />
+              <NumberField {...conditions.rearDelay} value={rearDelay} onChange={setRearDelay} />
             </div>
             <div className={s.separator} />
             <h5 className={s.sectionTitle}>{t.components.editor.action.EditorActionAdd.log}</h5>
@@ -687,48 +646,30 @@ const NumberField: FC<NumberFieldProps> = ({ label, description, value, onChange
 
 interface TupleFieldsProps {
   action: EditorAction
-  field: TupleField
-  length: 2 | 4
+  field: CoordinateName
   label: string
-  onChange: (field: TupleField, value: (number | null | undefined)[] | undefined) => void
+  onChange: (field: CoordinateName, value: (number | null | undefined)[] | undefined) => void
   description?: ReactNode
   helperText?: ReactNode
 }
 
-const TupleFields: FC<TupleFieldsProps> = ({ action, field, length, label, onChange, description, helperText }) => {
+const TupleFields: FC<TupleFieldsProps> = ({ action, field, label, onChange, description, helperText }) => {
   const t = useTranslation()
   const tuple = getActionValue(action, field) as (number | null | undefined)[] | undefined
-  const placeholders =
-    field === 'location'
-      ? [
-          t.components.editor.action.EditorActionOperatorLocation.x_coordinate,
-          t.components.editor.action.EditorActionOperatorLocation.y_coordinate,
-        ]
-      : field === 'distance'
-        ? [
-            t.components.editor.action.EditorActionDistance.x_distance,
-            t.components.editor.action.EditorActionDistance.y_distance,
-          ]
-        : field === 'rect' || field === 'begin' || field === 'end'
-          ? [
-              t.components.editor.action.EditorActionRect.x,
-              t.components.editor.action.EditorActionRect.y,
-              t.components.editor.action.EditorActionRect.w,
-              t.components.editor.action.EditorActionRect.h,
-            ]
-          : ['X', 'Y']
+  const placeholders = coordinateLabels(t, field)
   return (
     <LegacyFormGroup label={label} description={description} helperText={helperText}>
       <div className={s.fields}>
-        {Array.from({ length }, (_, index) => (
+        {placeholders.map((placeholder, index) => (
           <NumericInput2
             key={index}
             style={{ width: field === 'distance' ? 104 : 72 }}
             intOnly={field !== 'distance'}
             min={field === 'distance' ? undefined : 0}
-            placeholder={placeholders[index]}
+            placeholder={placeholder}
+            aria-label={label + ' ' + placeholder}
             value={tuple?.[index] ?? ''}
-            onValueChange={(value) => onChange(field, updateCoordinate(tuple, index, value, length))}
+            onValueChange={(value) => onChange(field, updateCoordinate(tuple, index, value, placeholders.length))}
           />
         ))}
       </div>

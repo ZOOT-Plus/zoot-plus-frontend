@@ -10,7 +10,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { OperatorDirection, operatorDirections } from '../../../models/operator'
-import { FormField2 } from '../../FormField'
+import { FormField } from '../../FormField'
 
 interface EditorActionOperatorDirectionProps extends SetOptional<
   EditorFieldProps<CopilotDocV1.Action, CopilotDocV1.Direction>,
@@ -39,7 +39,7 @@ export const EditorActionOperatorDirection = ({
   const selected = operatorDirections.find((item) => item.value === value)
 
   return (
-    <FormField2
+    <FormField
       label={t.components.editor.action.EditorActionOperatorDirection.operator_direction}
       field={name}
       error={errors[name]}
@@ -66,6 +66,6 @@ export const EditorActionOperatorDirection = ({
       >
         <Button icon={selected?.icon} text={selected?.title()} rightIcon={ChevronsUpDown} onBlur={onBlur} ref={ref} />
       </Select>
-    </FormField2>
+    </FormField>
   )
 }

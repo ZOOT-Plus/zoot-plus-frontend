@@ -8,21 +8,12 @@
 }
 
 .viewport {
-  max-height: 600px;
+  display: grid;
+  gap: 1rem;
+  max-height: min(600px, 60dvh);
   overflow: auto;
-  padding-right: 0.25rem;
-}
-
-.virtualList {
-  position: relative;
-}
-
-.row {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  padding-bottom: 16px;
+  padding: 0.25rem;
+  scroll-padding: 0.25rem;
 }
 
 .endMessage {

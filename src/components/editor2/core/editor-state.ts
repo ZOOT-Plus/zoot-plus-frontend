@@ -251,6 +251,7 @@ export const editorAtoms = {
   editor: editorAtom,
   operation: operationAtom,
   operationBase: baseAtom,
+  stageName: atom((get) => get(baseAtom).stageName),
   metadata: metadataAtom,
   operators: operatorsAtom,
   operatorAtoms: splitAtom(operatorsAtom, getId),

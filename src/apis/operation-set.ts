@@ -1,15 +1,14 @@
-import { useAtomValue } from 'jotai'
 import { noop } from 'lodash-es'
 import { useMemo } from 'react'
 import { CopilotSetQuery, CopilotSetStatus, CopilotSetUpdateReq, PagedDTOCopilotSetListRes } from 'zoot-plus-client'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import useSWRInfinite from 'swr/infinite'
 
+import { useClearLists } from 'utils/swr'
 import { OperationSetApi } from 'utils/zoot-plus-client'
-import { useSWRRefresh } from 'utils/swr'
 
 import { parseShortCode } from '../models/shortCode'
-import { authAtom } from '../store/auth'
+import { useViewerId } from '../store/auth'
 import { ApiError } from 'utils/error'
 
 export type OrderBy = 'views' | 'hot' | 'id'
@@ -35,7 +34,7 @@ export function useOperationSets({
   disabled,
   suspense,
 }: UseOperationSetsParams) {
-  const auth = useAtomValue(authAtom)
+  const viewer = useViewerId()
   const {
     data: pages,
     error,
@@ -56,10 +55,11 @@ export function useOperationSets({
           limit: OPERATION_SET_PAGE_SIZE,
           page: pageIndex + 1,
           keyword,
-          creatorId: creatorId === 'me' ? auth.userId : creatorId,
+          creatorId: creatorId === 'me' ? viewer : creatorId,
           onlyFollowing: onlyFollowing ?? false,
           desc: descending,
         } satisfies CopilotSetQuery,
+        viewer,
       ]
     },
     async ([, req]) => {
@@ -71,7 +71,10 @@ export function useOperationSets({
     },
     {
       suspense,
-      focusThrottleInterval: 1000 * 60 * 30,
+      // App disables focus/reconnect revalidation. Refresh returning readers,
+      // but don't mix a new first page into the middle of an append.
+      revalidateFirstPage: false,
+      revalidateOnMount: true,
     },
   )
 
@@ -90,9 +93,16 @@ export function useOperationSets({
 }
 
 export function useRefreshOperationSets() {
-  const refresh = useSWRRefresh()
-  return () =>
-    refresh((key) => key.includes('operationSets') || (key.includes('operationSet') && key.includes('fromList')))
+  const viewer = useViewerId()
+  const { mutate } = useSWRConfig()
+  const clear = useClearLists()
+  return (ids: number[] = []) => {
+    clear('operationSets')
+    for (const id of new Set(ids)) {
+      void mutate(['operationSet', id, viewer], undefined)
+      void mutate(['operationSet', id, viewer, 'search'], undefined)
+    }
+  }
 }
 
 export function useOperationSetSearch({ keyword, suspense, disabled, ...params }: UseOperationSetsParams) {
@@ -103,6 +113,7 @@ export function useOperationSetSearch({ keyword, suspense, disabled, ...params }
     throw new Error('useOperationSetSearch cannot be disabled')
   }
 
+  const viewer = useViewerId()
   let id: number | undefined
 
   if (keyword) {
@@ -119,7 +130,7 @@ export function useOperationSetSearch({ keyword, suspense, disabled, ...params }
   // 把它当空结果而不是加载失败，与作业列表体验一致。其它 ApiError（5xx 等）带
   // status，不属 400，原样抛给错误边界，不再被静默吞掉。
   const { data: operationSet } = useSWR(
-    id ? ['operationSet', id, 'search'] : null,
+    id ? ['operationSet', id, viewer, 'search'] : null,
     async () => {
       try {
         return await getOperationSet({ id: id! })
@@ -163,12 +174,8 @@ interface UseOperationSetParams {
 }
 
 export function useOperationSet({ id, suspense }: UseOperationSetParams) {
-  return useSWR(id ? ['operationSet', id] : null, () => getOperationSet({ id: id! }), { suspense })
-}
-
-export function useRefreshOperationSet() {
-  const refresh = useSWRRefresh()
-  return (id: number) => refresh((key) => key.includes('operationSet') && key.includes(String(id)))
+  const viewer = useViewerId()
+  return useSWR(id ? ['operationSet', id, viewer] : null, () => getOperationSet({ id: id! }), { suspense })
 }
 
 export async function getOperationSet(req: { id: number }) {
@@ -203,20 +210,9 @@ export async function deleteOperationSet(req: { id: number }) {
   await new OperationSetApi().deleteCopilotSet({ commonIdReqLong: req })
 }
 
-export async function addToOperationSet(req: { operationSetId: number; operationIds: number[] }) {
-  await new OperationSetApi().addCopilotIds({
-    copilotSetModCopilotsReq: {
-      id: req.operationSetId,
-      copilotIds: req.operationIds,
-    },
-  })
-}
-
-export async function removeFromOperationSet(req: { operationSetId: number; operationIds: number[] }) {
-  await new OperationSetApi().removeCopilotIds({
-    copilotSetModCopilotsReq: {
-      id: req.operationSetId,
-      copilotIds: req.operationIds,
-    },
-  })
+export async function changeSetMembership(id: number, copilotIds: number[], add: boolean) {
+  const api = new OperationSetApi()
+  const request = { copilotSetModCopilotsReq: { id, copilotIds } }
+  if (add) await api.addCopilotIds(request)
+  else await api.removeCopilotIds(request)
 }

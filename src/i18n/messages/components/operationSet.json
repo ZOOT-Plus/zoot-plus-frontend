@@ -20,9 +20,9 @@
       "cn": "还没有已添加的作业集哦(￣▽￣)",
       "en": "No Job sets added yet (￣▽￣)"
     },
-    "added_to_job_set": {
-      "cn": "已添加到作业集",
-      "en": "Added to Job Set"
+    "updated": {
+      "cn": "已更新作业集",
+      "en": "Job sets updated"
     },
     "click_to_view": {
       "cn": "点击查看",
@@ -133,6 +133,10 @@
     "sort_by_id": {
       "cn": "按 ID",
       "en": "By ID"
+    },
+    "reorder_job": {
+      "cn": "调整作业 {{id}} 的顺序",
+      "en": "Reorder job {{id}}"
     },
     "quick_sort": {
       "cn": "一键排序",

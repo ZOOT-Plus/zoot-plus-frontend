@@ -1,4 +1,4 @@
-import { InputGroup } from 'components/ui/Forms'
+import { NumericInput2 } from '../NumericInput2'
 import { useEffect } from 'react'
 import { useController } from 'react-hook-form'
 
@@ -9,8 +9,9 @@ import { useTranslation } from '../../../i18n/i18n'
 import { Level } from '../../../models/operation'
 import { useMessage } from '../../../utils/messenger'
 import { useCurrentSize } from '../../../utils/useCurrenSize'
+import { coordinateLabels, updateCoordinate } from '../../../models/coordinates'
 import { FieldResetButton } from '../../FieldResetButton'
-import { FormField2 } from '../../FormField'
+import { FormField } from '../../FormField'
 import { useFloatingMap } from '../floatingMap/FloatingMapContext'
 import { MAP_ORIGIN, TileClickMessage } from '../floatingMap/connection'
 import s from './EditorActions.module.css'
@@ -34,7 +35,7 @@ export const EditorActionOperatorLocation = ({
   const isRequired = actionType === 'Deploy' || actionType === 'SetUnitLocation'
 
   const {
-    field: { onChange, value },
+    field: { onChange, onBlur, value },
     formState: { errors },
   } = useController({
     name,
@@ -64,11 +65,6 @@ export const EditorActionOperatorLocation = ({
     ...controllerProps,
   })
 
-  const transform: Record<string, (v?: number) => [number | undefined, number | undefined]> = {
-    fromX: (v) => [v, value?.[1]],
-    fromY: (v) => [value?.[0], v],
-  }
-
   const { setActiveTiles } = useFloatingMap()
 
   useEffect(() => {
@@ -87,53 +83,39 @@ export const EditorActionOperatorLocation = ({
     onChange([x, y])
   })
 
-  const reset = (value: [number | undefined, number | undefined]) => {
-    // if both are reset, reset the entire field
-    if (value[0] === undefined && value[1] === undefined) {
-      onChange(undefined)
-    } else {
-      onChange(value)
-    }
-  }
+  const update = (index: number, next: number) => onChange(updateCoordinate(value, index, next, 2))
 
   return (
-    <FormField2
+    <FormField
       label={labels.operator_location}
       field="location"
       asterisk={isRequired}
       error={errors[name]}
       description={labels.map_location_description}
       className={s.parameter}
-      FormGroupProps={{
-        helperText: isLG ? labels.enter_coordinates : labels.click_on_map,
-      }}
+      helperText={isLG ? labels.enter_coordinates : labels.click_on_map}
     >
       <div className={s.coordinates}>
-        <InputGroup
-          onChange={(v) => onChange(transform.fromX(castInteger(v.target.value)))}
-          value={value?.[0]?.toString() ?? ''}
-          placeholder={labels.x_coordinate}
-          className={s.firstCoordinate}
-          rightElement={
-            <FieldResetButton disabled={value?.[0] === undefined} onReset={() => reset(transform.fromX(undefined))} />
-          }
-          onFocus={(e) => e.target.select()}
-        />
-        <InputGroup
-          onChange={(v) => onChange(transform.fromY(castInteger(v.target.value)))}
-          value={value?.[1]?.toString() ?? ''}
-          placeholder={labels.y_coordinate}
-          rightElement={
-            <FieldResetButton disabled={value?.[1] === undefined} onReset={() => reset(transform.fromY(undefined))} />
-          }
-          onFocus={(e) => e.target.select()}
-        />
+        {coordinateLabels(t, 'location').map((placeholder, index) => (
+          <NumericInput2
+            key={index}
+            selectAllOnFocus
+            className={index === 0 ? s.firstCoordinate : undefined}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            intOnly
+            min={0}
+            minorStepSize={null}
+            buttonPosition="none"
+            onValueChange={(v) => update(index, v)}
+            onBlur={onBlur}
+            value={value?.[index] ?? ''}
+            rightElement={
+              <FieldResetButton disabled={value?.[index] === undefined} onReset={() => update(index, NaN)} />
+            }
+          />
+        ))}
       </div>
-    </FormField2>
+    </FormField>
   )
-}
-
-function castInteger(v: string | number) {
-  const result = typeof v === 'number' ? v : parseInt(v)
-  return result < 0 || !Number.isFinite(result) ? 0 : result
 }

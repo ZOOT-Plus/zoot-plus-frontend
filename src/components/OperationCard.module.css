@@ -1,57 +1,49 @@
 .item,
-.setCard,
 .row {
   position: relative;
-}
-.item {
   container-type: inline-size;
 }
-.card,
-.setCard {
+.card {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-}
-.card {
   height: 100%;
 }
-.level {
-  flex-wrap: wrap;
-}
 .ellipsis,
-.setName,
-.setTitle {
+.title,
+.title .link {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.title,
-.setTitle {
-  margin: 0 5rem 0 0;
-  overflow: hidden;
+.link {
+  color: inherit;
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 }
-.title,
-.level,
-.rowLevel,
-.rating,
-.setStats {
+.title {
   display: flex;
   align-items: center;
+  margin: 0 5rem 0 0;
+}
+.item:has(> .actions:not(.buttons)) .title {
+  margin-right: 2rem;
 }
 .badge,
 .status {
   margin-left: 0.5rem;
   font-weight: 400;
-}
-.title > :is(.badge, .status) {
   flex-shrink: 0;
 }
+.status {
+  opacity: 0.75;
+}
 @container (width < 21rem) {
-  /* Keep the type and visibility together when two tags crowd out the name. */
   .title:has(> :nth-child(3)) {
     flex-wrap: wrap;
     row-gap: 0.25rem;
-    & > .ellipsis {
+    & > .link {
       flex-basis: 100%;
     }
     & > :nth-child(2) {
@@ -59,65 +51,60 @@
     }
   }
 }
-@media (width < 480px) {
-  .setTitle {
-    margin-right: 2rem;
-  }
-}
-.status {
-  opacity: 0.75;
-}
 .description {
   flex-grow: 1;
 }
+.summary {
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 13;
+  overflow: hidden;
+}
 .operators,
-.rowOperators,
 .score {
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
-.operators,
-.rowOperators {
+.operators {
   color: var(--ui-text);
   font-weight: 700;
-}
-.rowOperators {
   margin-bottom: 0.5rem;
 }
 .operator:not(:last-child) {
   margin: 0 0.5rem 0.25rem 0;
 }
 .footer,
-.setHeading,
-.titleRow,
-.buttons {
+.metadata,
+.header {
   display: flex;
-}
-.footer:has(> .author) {
+  gap: 0.25rem 1rem;
   flex-wrap: wrap;
-  row-gap: 0.25rem;
+}
+.footer {
+  justify-content: space-between;
 }
 .footer .score {
-  /* Horizontal ratings use row-reverse. Keep the label above the stars when wrapping. */
   flex-wrap: wrap-reverse;
   justify-content: flex-end;
 }
 .views {
   white-space: nowrap;
 }
-.author {
-  margin-left: auto;
-}
 .author,
 .metadata {
   overflow-wrap: anywhere;
 }
+.rating,
+.setStats {
+  display: flex;
+  align-items: center;
+}
 .rating {
   gap: 0.375rem;
-}
-.spacer,
-.setName {
-  flex: 1;
 }
 .metaIcon {
   margin-right: 0.375rem;
@@ -128,58 +115,36 @@
 .metadata {
   color: var(--ui-muted);
 }
-.actions,
-.rowActions {
+.actions {
   position: absolute;
   top: 1rem;
   right: 1rem;
 }
-.rowActions {
-  right: 18px;
-}
+
 .emptyCheck {
   width: 16px;
   height: 16px;
 }
-.buttons,
-.setHeading {
+.buttons {
+  display: flex;
   gap: 0.25rem;
 }
 .hint {
   max-width: 24rem;
 }
-.setSummary {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  justify-content: center;
-  margin-block: 0.75rem;
-}
-.prefix,
-.clock {
-  margin-right: 0.25rem;
-}
-.clock {
-  margin-left: 1rem;
-}
 .row:not(:last-child),
 .header {
   margin-bottom: 1rem;
 }
-.header,
-.metadata {
-  display: flex;
-  flex-wrap: wrap;
+.header {
+  justify-content: space-between;
+  padding-right: 2rem;
+}
+.row:has(> .buttons) .header {
+  padding-right: 5.5rem;
 }
 .identity {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  gap: 0.75rem;
-}
-.titleRow {
-  gap: 0.5rem;
 }
 .rowTitle {
   display: inline-block;
@@ -188,19 +153,8 @@
   border-bottom: 2px solid var(--ui-line);
   margin-bottom: 0.5rem;
 }
-.rowLevel {
-  margin-top: -0.75rem;
-}
-.break {
-  flex: 1 1 100%;
-}
-.metadata {
-  align-items: flex-start;
-  gap: 0.25rem 1rem;
-}
 .columns {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 1rem;
 }
 @media (min-width: 640px) {
@@ -209,27 +163,8 @@
     margin-bottom: 0.5rem;
   }
 }
-@media (min-width: 768px) {
-  .columns {
-    flex-direction: row;
-  }
-  .column {
-    width: 50%;
-  }
-}
-@media (width < 1280px) {
-  .titleRow {
-    padding-right: 2rem;
-  }
-  .row:has(> .rowActions.buttons) .titleRow {
-    padding-right: 5.5rem;
-  }
-}
-@media (min-width: 1280px) {
-  .break {
-    flex-basis: 0;
-  }
-  .rowActions {
-    top: 3rem;
+@container (min-width: 44rem) {
+  .columns:has(> .crew) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

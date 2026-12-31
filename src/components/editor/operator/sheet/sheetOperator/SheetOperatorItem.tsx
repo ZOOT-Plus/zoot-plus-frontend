@@ -101,7 +101,9 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
     >
       <>
         <OperatorAvatar className={s.avatar} identity={config} name={config.name} size="large" />
-        <p className={sheet.operatorName}>{name}</p>
+        <button type="button" aria-pressed={selectedInView} className={sheet.operatorName}>
+          {name}
+        </button>
 
         {(showFavorite || (selected && (!favoriteId || pinned || replacement))) && (
           <div className={s.favorite} onClick={(e) => e.stopPropagation()} role="presentation">
@@ -129,15 +131,7 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
       {showFavorite && !selected && (
         <span>{t.components.editor.operator.EditorOperatorSkill.skill_number({ count: config.skill ?? 0 })}</span>
       )}
-      {selected && (
-        <SkillAboutTrigger
-          {...{
-            operator,
-            onSkillChange: (value) => submitOperatorInSheet(value),
-            disabled: grouped,
-          }}
-        />
-      )}
+      {selected && <SkillAboutTrigger operator={operator} onSkillChange={submitOperatorInSheet} />}
       {grouped && (
         <div className={s.status}>
           <Icon icon={TriangleAlert} size={12} className={s.info} />

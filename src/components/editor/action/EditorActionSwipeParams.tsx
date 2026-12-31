@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsUpDown, CircleHelp }
 import { Control, useController } from 'react-hook-form'
 
 import { DetailedSelect, DetailedSelectChoice } from 'components/editor/DetailedSelect'
-import { FormField2 } from 'components/FormField'
+import { FormField } from 'components/FormField'
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
@@ -62,7 +62,7 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
 
   return (
     <div className={s.swipeParams}>
-      <FormField2
+      <FormField
         label={t.components.editor.action.EditorActionSwipeParams.duration}
         field="duration"
         className={s.parameter}
@@ -73,9 +73,9 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
           onValueChange={(v) => onDurationChange(Number.isNaN(v) ? undefined : v)}
           value={duration?.toString() ?? ''}
         />
-      </FormField2>
+      </FormField>
 
-      <FormField2
+      <FormField
         label={t.components.editor.action.EditorActionSwipeParams.extra_swipe}
         field="extraSwipe"
         className={s.parameter}
@@ -97,9 +97,9 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
             rightIcon={ChevronsUpDown}
           />
         </DetailedSelect>
-      </FormField2>
+      </FormField>
 
-      <FormField2
+      <FormField
         label={t.components.editor.action.EditorActionSwipeParams.slope_in}
         field="slopeIn"
         className={s.parameter}
@@ -110,9 +110,9 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
           onValueChange={(v) => onSlopeInChange(Number.isNaN(v) ? undefined : v)}
           value={slopeIn?.toString() ?? ''}
         />
-      </FormField2>
+      </FormField>
 
-      <FormField2
+      <FormField
         label={t.components.editor.action.EditorActionSwipeParams.slope_out}
         field="slopeOut"
         className={s.parameter}
@@ -123,7 +123,7 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
           onValueChange={(v) => onSlopeOutChange(Number.isNaN(v) ? undefined : v)}
           value={slopeOut?.toString() ?? ''}
         />
-      </FormField2>
+      </FormField>
 
       <Checkbox
         className={s.pause}

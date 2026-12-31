@@ -1,3 +1,4 @@
+import { useAppendFocus } from 'hooks/useAppendFocus'
 import { Box, ChevronDown, ChevronRight, Layers, Star, Zap } from 'lucide-react'
 import { isNil } from 'lodash-es'
 import { memo, useState } from 'react'
@@ -34,12 +35,13 @@ export const TrainingGrid = ({
   const visible = pagination.key === filterKey ? pagination.visible : pageSize
   if (pagination.key !== filterKey) setPagination({ key: filterKey, visible: pageSize })
 
+  const { list, remember } = useAppendFocus<HTMLDivElement>(visible)
   const [search] = useSearchParams()
   // Suspend the focus trap while the shared operation drawer is in front.
   const viewingOperation = !!(Number(search.get('op')) || Number(search.get('opset')))
   return (
     <>
-      <div className={styles.grid}>
+      <div ref={list} className={styles.grid}>
         {items.slice(0, visible).map((item) => (
           <RecommendationCard
             key={item.operator.id}
@@ -51,7 +53,13 @@ export const TrainingGrid = ({
         ))}
       </div>
       {items.length > visible && (
-        <button className={styles.more} onClick={() => setPagination({ key: filterKey, visible: visible + pageSize })}>
+        <button
+          className={styles.more}
+          onClick={(event) => {
+            remember(event)
+            setPagination({ key: filterKey, visible: visible + pageSize })
+          }}
+        >
           {t.show_more}
           <ChevronDown />
         </button>

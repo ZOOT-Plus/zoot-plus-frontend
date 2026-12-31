@@ -1,12 +1,11 @@
 import { Button } from 'components/ui/Button'
 import { Callout } from 'components/ui/Display'
-import { InputGroup } from 'components/ui/Forms'
 import { Info, Pencil, Plus, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { SubmitHandler, UseFormSetError, useForm } from 'react-hook-form'
 
 import { CardTitle } from 'components/CardTitle'
-import { FormField } from 'components/FormField'
+import { TextField } from 'components/FormField'
 import { EditorResetButton } from 'components/editor/EditorResetButton'
 import { FormError } from 'components/editor/FormError'
 import { FormSubmitButton } from 'components/editor/FormSubmitButton'
@@ -77,23 +76,15 @@ export const EditorPerformerGroup = ({ group, submit, onCancel, categorySelector
         <div>{t.components.editor.operator.EditorPerformerGroup.group_explanation}</div>
       </Callout>
 
-      <FormField
+      <TextField
         label={t.components.editor.operator.EditorPerformerGroup.group_name}
-        field="name"
+        name="name"
         control={control}
-        error={errors.name}
         description={t.components.editor.operator.EditorPerformerGroup.name_description}
-        ControllerProps={{
-          rules: {
-            validate: (value) => !!value.trim() || t.components.editor.operator.EditorPerformerGroup.name_required,
-          },
-          render: ({ field }) => (
-            <InputGroup
-              large
-              placeholder={t.components.editor.operator.EditorPerformerGroup.name_placeholder}
-              {...field}
-            />
-          ),
+        placeholder={t.components.editor.operator.EditorPerformerGroup.name_placeholder}
+        large
+        rules={{
+          validate: (value) => !!value.trim() || t.components.editor.operator.EditorPerformerGroup.name_required,
         }}
       />
 

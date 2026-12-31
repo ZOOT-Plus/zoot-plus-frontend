@@ -65,13 +65,19 @@
   }
 }
 
-.stageInput {
+.stageInput,
+.compactStage {
   display: flex;
+  gap: 0.5rem;
+}
+
+.compactStage {
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .stageSearch {
   flex-grow: 1;
-  margin-right: 0.5rem;
 }
 
 .sequence,

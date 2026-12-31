@@ -4,7 +4,8 @@ import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
-import { FormField2 } from '../../FormField'
+import { coordinateLabels, updateCoordinate } from '../../../models/coordinates'
+import { FormField } from '../../FormField'
 import { NumericInput2 } from '../NumericInput2'
 import s from './EditorActions.module.css'
 
@@ -48,33 +49,10 @@ export const EditorActionRect = ({
     ...controllerProps,
   })
 
-  const update = (index: number, v?: number) => {
-    const next: [number | undefined, number | undefined, number | undefined, number | undefined] = [
-      value?.[0],
-      value?.[1],
-      value?.[2],
-      value?.[3],
-    ]
-    next[index] = v
-    // if all are reset, reset the entire field
-    if (next.every((i) => i === undefined)) {
-      onChange(undefined)
-    } else {
-      onChange(next)
-    }
-  }
-
-  const placeholders = [
-    t.components.editor.action.EditorActionRect.x,
-    t.components.editor.action.EditorActionRect.y,
-    t.components.editor.action.EditorActionRect.w,
-    t.components.editor.action.EditorActionRect.h,
-  ]
-
   return (
-    <FormField2 label={label} asterisk={required} field={name} error={errors[name]} className={s.parameter}>
+    <FormField label={label} asterisk={required} field={name} error={errors[name]} className={s.parameter}>
       <div className={s.rectangle}>
-        {[0, 1, 2, 3].map((index) => (
+        {coordinateLabels(t, 'rect').map((placeholder, index) => (
           <NumericInput2
             key={index}
             selectAllOnFocus
@@ -82,14 +60,15 @@ export const EditorActionRect = ({
             min={0}
             buttonPosition="none"
             inputClassName={s.pixelInput}
-            placeholder={placeholders[index]}
+            placeholder={placeholder}
+            aria-label={label + ' ' + placeholder}
             stepSize={1}
-            onValueChange={(v) => update(index, Number.isNaN(v) ? undefined : v)}
+            onValueChange={(v) => onChange(updateCoordinate(value, index, v, 4))}
             onBlur={onBlur}
             value={value?.[index]?.toString() ?? ''}
           />
         ))}
       </div>
-    </FormField2>
+    </FormField>
   )
 }

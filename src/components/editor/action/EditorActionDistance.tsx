@@ -4,8 +4,9 @@ import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
+import { coordinateLabels, updateCoordinate } from '../../../models/coordinates'
 import { FieldResetButton } from '../../FieldResetButton'
-import { FormField2 } from '../../FormField'
+import { FormField } from '../../FormField'
 import { NumericInput2 } from '../NumericInput2'
 import s from './EditorActions.module.css'
 
@@ -36,22 +37,10 @@ export const EditorActionDistance = ({ name, control, rules, ...controllerProps 
     ...controllerProps,
   })
 
-  const transform: Record<string, (v?: number) => [number | undefined, number | undefined]> = {
-    fromX: (v) => [v, value?.[1]],
-    fromY: (v) => [value?.[0], v],
-  }
-
-  const reset = (value: [number | undefined, number | undefined]) => {
-    // if both are reset, reset the entire field
-    if (value[0] === undefined && value[1] === undefined) {
-      onChange(undefined)
-    } else {
-      onChange(value)
-    }
-  }
+  const update = (index: number, next: number) => onChange(updateCoordinate(value, index, next, 2))
 
   return (
-    <FormField2
+    <FormField
       asterisk
       label={t.components.editor.action.EditorActionDistance.movement_distance}
       field={name}
@@ -59,31 +48,23 @@ export const EditorActionDistance = ({ name, control, rules, ...controllerProps 
       className={s.parameter}
     >
       <div className={s.coordinates}>
-        <NumericInput2
-          selectAllOnFocus
-          className={s.firstCoordinate}
-          placeholder={t.components.editor.action.EditorActionDistance.x_distance}
-          stepSize={0.5}
-          onValueChange={(value) => onChange(transform.fromX(value))}
-          onBlur={onBlur}
-          value={value?.[0]?.toString() ?? ''}
-          rightElement={
-            <FieldResetButton disabled={value?.[0] === undefined} onReset={() => reset(transform.fromX(undefined))} />
-          }
-        />
-
-        <NumericInput2
-          selectAllOnFocus
-          placeholder={t.components.editor.action.EditorActionDistance.y_distance}
-          stepSize={0.5}
-          onValueChange={(value) => onChange(transform.fromY(value))}
-          onBlur={onBlur}
-          value={value?.[1]?.toString() ?? ''}
-          rightElement={
-            <FieldResetButton disabled={value?.[1] === undefined} onReset={() => reset(transform.fromY(undefined))} />
-          }
-        />
+        {coordinateLabels(t, 'distance').map((placeholder, index) => (
+          <NumericInput2
+            key={index}
+            selectAllOnFocus
+            className={index === 0 ? s.firstCoordinate : undefined}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            stepSize={0.5}
+            onValueChange={(v) => update(index, v)}
+            onBlur={onBlur}
+            value={value?.[index] ?? ''}
+            rightElement={
+              <FieldResetButton disabled={value?.[index] === undefined} onReset={() => update(index, NaN)} />
+            }
+          />
+        ))}
       </div>
-    </FormField2>
+    </FormField>
   )
 }

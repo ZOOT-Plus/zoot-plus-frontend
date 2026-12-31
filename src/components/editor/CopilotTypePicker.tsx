@@ -107,6 +107,7 @@ export const TypeSwitchConfirmAlert: FC<{
     <Alert
       intent="warning"
       icon={TriangleAlert}
+      canEscapeKeyCancel
       cancelButtonText={t.components.Confirm.cancel}
       confirmButtonText={t.components.Confirm.confirm}
       isOpen={pendingType !== null}

@@ -1,7 +1,6 @@
 import { Button, ButtonGroup } from 'components/ui/Button'
 import { FileText, Folder } from 'lucide-react'
-import { useAtom } from 'jotai'
-import { MaaUserInfoRelationEnum } from 'zoot-plus-client'
+import { useAtomValue } from 'jotai'
 import { ComponentType, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 
@@ -25,29 +24,13 @@ const _ProfilePage: ComponentType = () => {
     throw new Error(t.invalid_id)
   }
 
-  const { data: userInfo, mutate } = useUserInfo({ userId: id, suspense: true })
+  const { data: userInfo } = useUserInfo({ userId: id, suspense: true })
 
-  const [authState] = useAtom(authAtom)
+  const authState = useAtomValue(authAtom)
 
   const [listMode, setListMode] = useState<'operation' | 'operationSet'>('operation')
   const [operationCount, setOperationCount] = useState(-1)
   const [operationSetCount, setOperationSetCount] = useState(-1)
-
-  const handleFollowChange = (newRelation: MaaUserInfoRelationEnum) => {
-    if (userInfo) {
-      mutate(
-        {
-          ...userInfo,
-          relation: newRelation,
-          fansCount:
-            newRelation === MaaUserInfoRelationEnum.Following || newRelation === MaaUserInfoRelationEnum.Mutual
-              ? (userInfo.fansCount ?? 0) + 1
-              : Math.max((userInfo.fansCount ?? 0) - 1, 0),
-        },
-        { revalidate: false },
-      )
-    }
-  }
 
   return (
     <div className={s.profile}>
@@ -83,7 +66,7 @@ const _ProfilePage: ComponentType = () => {
         <div className={s.summary}>
           {userInfo && (
             <>
-              <UserProfileHeader user={userInfo} onFollowChange={handleFollowChange} />
+              <UserProfileHeader user={userInfo} />
               <UserStatsCard
                 key={userInfo.id}
                 user={userInfo}

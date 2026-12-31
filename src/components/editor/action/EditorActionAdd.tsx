@@ -1,6 +1,6 @@
 import { Button } from 'components/ui/Button'
 import { Callout, Card } from 'components/ui/Display'
-import { Checkbox, TextArea } from 'components/ui/Forms'
+import { Checkbox } from 'components/ui/Forms'
 import { FilePenLine, Pencil, Plus, Timer, X } from 'lucide-react'
 import { DevTool } from '@hookform/devtools'
 
@@ -8,17 +8,11 @@ import { useEffect, useMemo } from 'react'
 import { Control, Controller, DeepPartial, FieldErrors, UseFormSetError, useForm, useWatch } from 'react-hook-form'
 
 import { CardTitle } from 'components/CardTitle'
-import { FormField, FormField2 } from 'components/FormField'
+import { TextField, FormField } from 'components/FormField'
 import { EditorResetButton } from 'components/editor/EditorResetButton'
 import { FormError } from 'components/editor/FormError'
 import { FormSubmitButton } from 'components/editor/FormSubmitButton'
 import { EditorActionDocColor } from 'components/editor/action/EditorActionDocColor'
-import {
-  EditorActionExecPredicateCooling,
-  EditorActionExecPredicateCostChange,
-  EditorActionExecPredicateCosts,
-  EditorActionExecPredicateKills,
-} from 'components/editor/action/EditorActionExecPredicate'
 import { EditorActionOperatorDirection } from 'components/editor/action/EditorActionOperatorDirection'
 import { EditorActionOperatorLocation } from 'components/editor/action/EditorActionOperatorLocation'
 import { EditorActionTypeSelect } from 'components/editor/action/EditorActionTypeSelect'
@@ -30,7 +24,7 @@ import { findLevelByStageName } from '../../../models/level'
 import { EditorOperatorName } from '../operator/EditorOperator'
 import { EditorOperatorSkillTimes } from '../operator/EditorOperatorSkillTimes'
 import { EditorOperatorSkillUsage } from '../operator/EditorOperatorSkillUsage'
-import { EditorActionPreDelay, EditorActionRearDelay } from './EditorActionDelay'
+import { ActionConditions } from './ActionConditions'
 import { EditorActionDistance } from './EditorActionDistance'
 import { EditorActionModule } from './EditorActionModule'
 import { EditorActionRect } from './EditorActionRect'
@@ -251,14 +245,14 @@ export const EditorActionAdd = ({
 
         <div className={s.typeRow}>
           <div className={s.type}>
-            <FormField2
+            <FormField
               label={t.components.editor.action.EditorActionAdd.action_type}
               field="type"
               error={errors.type}
               asterisk
             >
               <EditorActionTypeSelect control={control} name="type" />
-            </FormField2>
+            </FormField>
           </div>
         </div>
 
@@ -268,7 +262,7 @@ export const EditorActionAdd = ({
           type === 'SkillUsage' ||
           type === 'BulletTime') && (
           <div className={s.parameterRow}>
-            <FormField2<CopilotDocV1.ActionDeploy | CopilotDocV1.ActionSkillOrRetreatOrBulletTime>
+            <FormField<CopilotDocV1.ActionDeploy | CopilotDocV1.ActionSkillOrRetreatOrBulletTime>
               label={t.components.editor.action.EditorActionAdd.operator_group_name}
               description={t.components.editor.action.EditorActionAdd.select_operator_description}
               field="name"
@@ -276,14 +270,12 @@ export const EditorActionAdd = ({
                 (errors as FieldErrors<CopilotDocV1.ActionDeploy | CopilotDocV1.ActionSkillOrRetreatOrBulletTime>).name
               }
               asterisk={type === 'Deploy'}
-              FormGroupProps={{
-                helperText: (
-                  <>
-                    <p>{t.components.editor.action.EditorActionAdd.search_operator_hint}</p>
-                    <p>{t.components.editor.action.EditorActionAdd.reference_group_hint}</p>
-                  </>
-                ),
-              }}
+              helperText={
+                <>
+                  <p>{t.components.editor.action.EditorActionAdd.search_operator_hint}</p>
+                  <p>{t.components.editor.action.EditorActionAdd.reference_group_hint}</p>
+                </>
+              }
             >
               <EditorOperatorName
                 shouldUnregister
@@ -297,7 +289,7 @@ export const EditorActionAdd = ({
                     t.components.editor.action.EditorActionAdd.operator_required,
                 }}
               />
-            </FormField2>
+            </FormField>
           </div>
         )}
 
@@ -338,7 +330,7 @@ export const EditorActionAdd = ({
           <>
             <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.set_unit_location_hint}</Callout>
             <div className={s.parameterRow}>
-              <FormField2<CopilotDocV1.ActionSetUnitLocation>
+              <FormField<CopilotDocV1.ActionSetUnitLocation>
                 label={t.components.editor.action.EditorActionAdd.operator_group_name}
                 field="name"
                 error={(errors as FieldErrors<CopilotDocV1.ActionSetUnitLocation>).name}
@@ -354,7 +346,7 @@ export const EditorActionAdd = ({
                     required: t.components.editor.action.EditorActionAdd.operator_required,
                   }}
                 />
-              </FormField2>
+              </FormField>
             </div>
             <div className={s.parameterRow}>
               <EditorActionOperatorLocation
@@ -401,7 +393,7 @@ export const EditorActionAdd = ({
 
         {type === 'SkillUsage' && (
           <div className={s.skillUsage}>
-            <FormField2
+            <FormField
               label={t.components.editor.action.EditorActionAdd.skill_usage}
               field="skillUsage"
               error={(errors as FieldErrors<CopilotDocV1.ActionSkillUsage>).skillUsage}
@@ -412,10 +404,10 @@ export const EditorActionAdd = ({
                 name="skillUsage"
                 defaultValue={0}
               />
-            </FormField2>
+            </FormField>
 
             {skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes && (
-              <FormField2
+              <FormField
                 label={t.components.editor.action.EditorActionAdd.skill_usage_count}
                 field="skillTimes"
                 error={(errors as FieldErrors<CopilotDocV1.ActionSkillUsage>).skillTimes}
@@ -424,7 +416,7 @@ export const EditorActionAdd = ({
                   control={control as Control<CopilotDocV1.ActionSkillUsage>}
                   name="skillTimes"
                 />
-              </FormField2>
+              </FormField>
             )}
           </div>
         )}
@@ -451,52 +443,23 @@ export const EditorActionAdd = ({
 
         <div className={card.separator} />
 
-        <EditorActionModule
-          title={t.components.editor.action.EditorActionAdd.execution_conditions}
-          icon={Timer}
-          className={s.moduleTitle}
-        >
-          <div className={s.conditions}>
-            <EditorActionExecPredicateKills control={control} />
-            <EditorActionExecPredicateCooling control={control} />
-          </div>
-          <div className={s.conditions}>
-            <EditorActionExecPredicateCosts control={control} />
-            <EditorActionExecPredicateCostChange control={control} />
-          </div>
-          <div className={s.conditions}>
-            <EditorActionPreDelay control={control} />
-            <EditorActionRearDelay control={control} />
-          </div>
+        <EditorActionModule title={t.components.editor.action.EditorActionAdd.execution_conditions} icon={Timer}>
+          <ActionConditions control={control} />
         </EditorActionModule>
         <div className={card.separator} />
 
-        <EditorActionModule
-          title={t.components.editor.action.EditorActionAdd.log}
-          icon={FilePenLine}
-          className={s.moduleTitle}
-        >
+        <EditorActionModule title={t.components.editor.action.EditorActionAdd.log} icon={FilePenLine}>
           <div className={s.log}>
             <EditorActionDocColor shouldUnregister control={control} name="docColor" />
 
-            <FormField
+            <TextField
               label={t.components.editor.action.EditorActionAdd.description}
-              field="doc"
+              name="doc"
               control={control}
-              ControllerProps={{
-                render: ({ field }) => (
-                  <TextArea
-                    fill
-                    rows={2}
-                    autoResize
-                    large
-                    id="doc"
-                    placeholder={t.components.editor.action.EditorActionAdd.description_placeholder}
-                    {...field}
-                    value={field.value || ''}
-                  />
-                ),
-              }}
+              placeholder={t.components.editor.action.EditorActionAdd.description_placeholder}
+              rows={2}
+              autoResize
+              large
             />
           </div>
         </EditorActionModule>

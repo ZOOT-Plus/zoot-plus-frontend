@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
-import { createAction, updateCoordinate } from '../../models/action'
+import { updateCoordinate } from '../../../../../models/coordinates'
+import { createAction } from '../../models/action'
 
 describe('createAction', () => {
   it('assigns an ID and preserves supplied action values', () => {

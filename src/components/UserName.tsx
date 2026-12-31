@@ -1,6 +1,6 @@
 import { FC, ReactNode } from 'react'
 
-import { ReLink } from './ReLink'
+import { Link } from 'react-router-dom'
 
 interface UserNameProps {
   className?: string
@@ -10,8 +10,8 @@ interface UserNameProps {
 
 export const UserName: FC<UserNameProps> = ({ className, userId, children }) => {
   return (
-    <ReLink className={className} to={`/profile/${userId}`}>
+    <Link className={className} to={`/profile/${userId}`}>
       {children}
-    </ReLink>
+    </Link>
   )
 }

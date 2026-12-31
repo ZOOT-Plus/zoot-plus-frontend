@@ -26,7 +26,9 @@ export const FavGroupList: FC = () => {
           >
             <UnpinButton onRemove={() => removeFavoriteGroup(group.id)} />
             <div className={s.title}>
-              <span className={s.name}>{group.name}</span>
+              <button type="button" className={s.name}>
+                {group.name}
+              </button>
             </div>
             <div className={s.members}>
               {group.opers?.length ? (

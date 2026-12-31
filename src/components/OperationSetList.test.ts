@@ -3,6 +3,8 @@ import { createElement, Fragment, type PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { getDefaultStore } from 'jotai'
+import { authAtom } from 'store/auth'
 import { useRefreshOperations } from 'apis/operation'
 import { i18n } from '../i18n/i18n'
 import { type OperatorMatchMode } from '../models/operatorMatcher'
@@ -20,11 +22,12 @@ vi.mock('utils/zoot-plus-client', () => ({
 vi.mock('./OperationSetCard', () => {
   const Card = ({ operationSet }: { operationSet: { id: number } }) =>
     createElement('div', null, 'Set ' + operationSet.id)
-  return { NeoOperationSetCard: Card, OperationSetCard: Card }
+  return { OperationSetCard: Card }
 })
 
 afterEach(() => {
   cleanup()
+  getDefaultStore().set(authAtom, {})
   vi.resetAllMocks()
 })
 
@@ -118,6 +121,7 @@ it('keeps prior cards during pagination and retries only failed batches', async 
   await screen.findByText('Set 1')
   fireEvent.click(screen.getByText(i18n.components.OperationSetList.load_more))
   await waitFor(() => expect(api.operations).toHaveBeenCalledTimes(2))
+  expect(api.sets.mock.calls.map(([req]) => req.copilotSetQuery.page)).toEqual([1, 2])
   expect(api.operations.mock.calls[1][0].copilotIds).toEqual([51])
   expect(screen.getByText('Set 1')).toBeTruthy()
   await act(async () => fail(new Error('offline')))
@@ -233,4 +237,17 @@ it('skips at most two extra pages when no sets qualify, without requesting jobs 
   await waitFor(() => expect(api.sets.mock.calls.some(([req]) => req.copilotSetQuery.page === 3)).toBe(true))
   expect(Math.max(...api.sets.mock.calls.map(([req]) => req.copilotSetQuery.page))).toBe(3)
   expect(api.operations).not.toHaveBeenCalled()
+})
+
+it('does not show a cached private set to a different viewer or to a signed-out visitor', async () => {
+  const store = getDefaultStore()
+  store.set(authAtom, { userId: '1' })
+  api.sets.mockResolvedValueOnce(sets([[1]])).mockResolvedValue(sets([]))
+  render(list(), { wrapper })
+  await screen.findByText('Set 1')
+  await act(async () => store.set(authAtom, { userId: '2' }))
+  await waitFor(() => expect(screen.queryByText('Set 1')).toBeNull())
+  await act(async () => store.set(authAtom, {}))
+  await waitFor(() => expect(api.sets).toHaveBeenCalledTimes(3))
+  expect(screen.queryByText('Set 1')).toBeNull()
 })

@@ -1,38 +1,25 @@
 import { ReactNode, createContext, useContext, useMemo, useState } from 'react'
 
-import { Level } from '../../../models/operation'
-
-export interface MapTile {
+interface MapTile {
   x: number
   y: number
 }
 
-export interface IFloatingMapContext {
-  level?: Level
-  setLevel: (level?: Level) => void
+interface MapSelection {
   activeTiles: MapTile[]
   setActiveTiles: (tiles: MapTile[]) => void
 }
 
-const FloatingMapContextObject = createContext<IFloatingMapContext>({} as any)
+const SelectionContext = createContext<MapSelection | null>(null)
 
 export function useFloatingMap() {
-  return useContext(FloatingMapContextObject)
+  const selection = useContext(SelectionContext)
+  if (!selection) throw new Error('Missing FloatingMapContext')
+  return selection
 }
 
 export function FloatingMapContext({ children }: { children: ReactNode }) {
-  const [level, setLevel] = useState<Level>()
   const [activeTiles, setActiveTiles] = useState<MapTile[]>([])
-
-  const value = useMemo(
-    () => ({
-      level,
-      setLevel,
-      activeTiles,
-      setActiveTiles,
-    }),
-    [level, activeTiles],
-  )
-
-  return <FloatingMapContextObject.Provider value={value}>{children}</FloatingMapContextObject.Provider>
+  const value = useMemo(() => ({ activeTiles, setActiveTiles }), [activeTiles])
+  return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>
 }

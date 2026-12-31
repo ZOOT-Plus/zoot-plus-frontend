@@ -1,14 +1,12 @@
-import { Button, ButtonProps } from 'components/ui/Button'
+import { Button } from 'components/ui/Button'
 import { Callout, NonIdealState, Tag } from 'components/ui/Display'
 import { Checkbox } from 'components/ui/Forms'
 import { Dialog } from 'components/ui/Dialog'
-import { ToastProps } from 'components/Toaster'
 import { CircleAlert, Ellipsis, FolderPlus, Helicopter } from 'lucide-react'
-import { addToOperationSet, removeFromOperationSet, useOperationSets } from 'apis/operation-set'
+import { changeSetMembership, useOperationSets, useRefreshOperationSets } from 'apis/operation-set'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
-import { compact, isEqual } from 'lodash-es'
-import { FC, memo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { AppToaster } from 'components/Toaster'
@@ -20,43 +18,28 @@ import { useTranslation } from '../../i18n/i18n'
 import { authAtom } from '../../store/auth'
 import s from './OperationSet.module.css'
 
-interface AddToOperationSetButtonProps extends ButtonProps {
+interface AddProps {
   operationIds: number[]
+  onClose: () => void
 }
 
-export const AddToOperationSetButton: FC<AddToOperationSetButtonProps> = memo(
-  ({ operationIds, ...props }) => {
-    const t = useTranslation()
-    const [isOpen, setIsOpen] = useState(false)
-
-    return (
-      <>
-        <Button {...props} disabled={!operationIds.length} onClick={() => setIsOpen(true)} />
-        <Dialog
-          title={t.components.operationSet.AddToOperationSet.add_to_job_set_title({
-            count: operationIds.length,
-          })}
-          icon={FolderPlus}
-          isOpen={isOpen}
-          onClose={() => setIsOpen(false)}
-        >
-          <AddToOperationSet operationIds={operationIds} isOpen={isOpen} onSuccess={() => setIsOpen(false)} />
-        </Dialog>
-      </>
-    )
-  },
-  (prevProps, nextProps) => isEqual(prevProps.operationIds, nextProps.operationIds),
-)
-AddToOperationSetButton.displayName = 'AddToOperationSetButton'
-
-interface AddToOperationSetProps {
-  operationIds: number[]
-  isOpen: boolean
-  onSuccess: () => void
+export function AddToOperationSetDialog({ isOpen, ...props }: AddProps & { isOpen: boolean }) {
+  const t = useTranslation().components.operationSet.AddToOperationSet
+  return (
+    <Dialog
+      title={t.add_to_job_set_title({ count: props.operationIds.length })}
+      icon={FolderPlus}
+      isOpen={isOpen}
+      onClose={props.onClose}
+    >
+      <AddToOperationSet {...props} />
+    </Dialog>
+  )
 }
 
-function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) {
-  const t = useTranslation()
+function AddToOperationSet({ operationIds, onClose }: AddProps) {
+  const t = useTranslation().components.operationSet.AddToOperationSet
+  const refresh = useRefreshOperationSets()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const singleOperationId = operationIds.length > 1 ? undefined : operationIds[0]
@@ -83,78 +66,60 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
   const [onlyShowAdded, setOnlyShowAdded] = useState(false)
   const [checkboxOverrides, setCheckboxOverrides] = useState({} as Record<number, boolean>)
 
-  const error =
-    submitError || listError || (!auth.userId ? t.components.operationSet.AddToOperationSet.not_logged_in : undefined)
+  const error = submitError || listError || (!auth.userId ? t.not_logged_in : undefined)
 
+  const existing = new Set(
+    operationSets
+      ?.filter((set) => singleOperationId && set.copilotIds.includes(singleOperationId))
+      .map((set) => set.id),
+  )
+  const checked = (id: number) => checkboxOverrides[id] ?? existing.has(id)
   const operationSetList =
-    singleOperationId && onlyShowAdded
-      ? operationSets?.filter((set) => checkboxOverrides[set.id] ?? set.copilotIds.includes(operationIds[0]))
-      : operationSets
-
-  const defaultChecked = (operationSetId: number) =>
-    singleOperationId
-      ? !!operationSets?.find((set) => set.id === operationSetId && set.copilotIds.includes(singleOperationId))
-      : false
+    singleOperationId && onlyShowAdded ? operationSets?.filter((set) => checked(set.id)) : operationSets
+  const changes = operationSets?.filter(({ id }) => checked(id) !== existing.has(id)) ?? []
 
   const onSubmit = async () => {
-    if (loading || !operationSets?.length) return
-
+    if (loading || !changes.length) return
     start()
-
-    try {
-      const tasks = Object.entries(checkboxOverrides).map(async ([idKey, checked]) => {
-        const id = +idKey
-        if (isNaN(id)) return undefined
-
-        if (checked && !defaultChecked(id)) {
-          await addToOperationSet({
-            operationSetId: id,
-            operationIds,
-          })
-          return id
-        } else if (!checked && defaultChecked(id)) {
-          await removeFromOperationSet({
-            operationSetId: id,
-            operationIds,
-          })
-          return id
-        }
-
-        return undefined
-      })
-      const processedIds = compact(await Promise.all(tasks))
-      if (processedIds.length) {
-        let action: ToastProps['action']
-
-        if (processedIds.length === 1) {
-          const search = new URLSearchParams(searchParams)
-          search.set('opset', processedIds[0].toString())
-          action = {
-            text: t.components.operationSet.AddToOperationSet.click_to_view,
-            className: s.viewAction,
-            onClick: () => navigate({ search: search.toString() }),
-          }
-        }
-
-        AppToaster.show({
-          intent: 'success',
-          message: t.components.operationSet.AddToOperationSet.added_to_job_set,
-          action,
-        })
+    const results = await Promise.allSettled(
+      changes.map(({ id }) => changeSetMembership(id, operationIds, checked(id))),
+    )
+    const saved: number[] = []
+    const pending: Record<number, boolean> = {}
+    const failures: string[] = []
+    results.forEach((result, i) => {
+      const { id, name } = changes[i]
+      if (result.status === 'fulfilled') saved.push(id)
+      else {
+        pending[id] = checked(id)
+        failures.push(name + ': ' + formatError(result.reason))
       }
-
-      finish(null)
-      onSuccess()
-    } catch (e) {
-      finish(e as Error)
+    })
+    if (saved.length) refresh(saved)
+    if (failures.length) {
+      setCheckboxOverrides(pending)
+      finish(failures.join('; '))
+      return
     }
+    const search = new URLSearchParams(searchParams)
+    search.set('opset', String(saved[0]))
+    AppToaster.show({
+      intent: 'success',
+      message: t.updated,
+      action:
+        saved.length === 1
+          ? { text: t.click_to_view, className: s.viewAction, onClick: () => navigate({ search: search.toString() }) }
+          : undefined,
+    })
+    finish()
+    onClose()
   }
 
   return (
     <>
       <div className={s.picker}>
         {error && (
-          <Callout intent="danger" icon={CircleAlert} title={t.components.operationSet.AddToOperationSet.error}>
+          <Callout intent="danger" icon={CircleAlert} title={t.error}>
             {formatError(error)}
           </Callout>
         )}
@@ -162,11 +127,7 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
         {operationSetList?.length === 0 && (
           <NonIdealState
             icon={Helicopter}
-            description={
-              operationSets?.length === 0
-                ? t.components.operationSet.AddToOperationSet.no_job_sets_yet
-                : t.components.operationSet.AddToOperationSet.no_added_job_sets_yet
-            }
+            description={operationSets?.length === 0 ? t.no_job_sets_yet : t.no_added_job_sets_yet}
           />
         )}
 
@@ -174,19 +135,17 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
           {operationSetList?.map(({ id, name, copilotIds, status }) => (
             <div key={id}>
               <Checkbox
-                className={clsx(
-                  s.setChoice,
-                  checkboxOverrides[id] !== undefined && checkboxOverrides[id] !== defaultChecked(id) && s.changed,
-                )}
-                checked={checkboxOverrides[id] ?? defaultChecked(id)}
+                className={clsx(s.setChoice, checked(id) !== existing.has(id) && s.changed)}
+                disabled={loading}
+                checked={checked(id)}
                 onChange={(e) => {
-                  const checked = (e.target as HTMLInputElement).checked
-                  setCheckboxOverrides((prev) => ({ ...prev, [id]: checked }))
+                  const value = e.currentTarget.checked
+                  setCheckboxOverrides((prev) => ({ ...prev, [id]: value }))
                 }}
               >
                 {status === 'PRIVATE' && (
                   <Tag minimal className={s.privateTag}>
-                    {t.components.operationSet.AddToOperationSet.private}
+                    {t.private}
                   </Tag>
                 )}
                 {name}
@@ -200,7 +159,7 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
               minimal
               small
               loading={isValidating}
-              text={t.components.operationSet.AddToOperationSet.load_more}
+              text={t.load_more}
               icon={Ellipsis}
               className={s.loadMore}
               onClick={() => setSize((size) => size + 1)}
@@ -214,26 +173,20 @@ function AddToOperationSet({ operationIds, onSuccess }: AddToOperationSetProps) 
       <div className={s.pickerFooter}>
         {!!singleOperationId && (
           <Checkbox
-            label={t.components.operationSet.AddToOperationSet.show_only_added}
+            label={t.show_only_added}
             checked={onlyShowAdded}
             onChange={(e) => setOnlyShowAdded((e.target as HTMLInputElement).checked)}
           />
         )}
-        <Button className={s.createSet} onClick={() => setEditorOpen(true)}>
-          {t.components.operationSet.AddToOperationSet.create_job_set}
+        <Button className={s.createSet} disabled={loading} onClick={() => setEditorOpen(true)}>
+          {t.create_job_set}
         </Button>
-        <Button disabled={!operationSets?.length} loading={loading} intent="primary" onClick={onSubmit}>
-          {t.components.operationSet.AddToOperationSet.confirm}
+        <Button disabled={!changes.length} loading={loading} intent="primary" onClick={onSubmit}>
+          {t.confirm}
         </Button>
       </div>
 
-      <OperationSetEditorDialog
-        isOpen={editorOpen}
-        onClose={() => {
-          setEditorOpen(false)
-          setSize(1)
-        }}
-      />
+      <OperationSetEditorDialog isOpen={editorOpen} onClose={() => setEditorOpen(false)} />
     </>
   )
 }

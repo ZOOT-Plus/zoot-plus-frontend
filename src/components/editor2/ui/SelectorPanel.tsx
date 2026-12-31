@@ -39,7 +39,7 @@ export const SelectorPanel = () => {
         <OperatorSheet />
       </div>
       <div className={clsx(s.panel, mode !== 'map' && s.inactive)}>
-        <LevelMap className={s.map} />
+        <LevelMap />
       </div>
     </>
   )
