@@ -87,8 +87,18 @@
   font-size: 13px;
 }
 
-.like [data-label] {
-  margin-left: -0.125rem;
+.like {
+  padding-inline: 4px;
+
+  [data-icon] {
+    margin-right: 4px;
+  }
+
+  [data-label] {
+    /* 字形宽度与 ch 的舍入可能不同，留 1px 避免两位数撑宽按钮。 */
+    min-width: calc(2ch + 1px);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .replyForm {

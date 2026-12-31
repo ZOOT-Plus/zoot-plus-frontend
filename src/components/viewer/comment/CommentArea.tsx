@@ -311,7 +311,7 @@ const CommentRatingButtons = ({ comment }: { comment: CommentInfo }) => {
         icon={<OutlinedIcon icon={ThumbsUp} size={14} />}
         onClick={() => rate(liked ? CommentRating.None : CommentRating.Like)}
       >
-        {like || ''}
+        <span aria-hidden="true">{like || ''}</span>
       </Button>
       <Button
         minimal

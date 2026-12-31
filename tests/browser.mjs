@@ -59,20 +59,26 @@ async function check(page, theme, mobile) {
     uploader: 'Reader',
     message: 'Test comment',
     upload_time: job.upload_time,
-    like: 3,
+    like: 1,
     rating_type: 1,
     sub_comments_infos: [],
   }
+  const comments = [
+    comment,
+    ...[9, 10, 99, 100].map((like, i) => ({ ...comment, comment_id: 72 + i, like, rating_type: 0 })),
+  ]
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url())
     if (url.origin === origin) return route.continue()
     if (url.pathname === '/comments/rating' && route.request().method() === 'POST') {
-      assert.deepEqual(route.request().postDataJSON(), { comment_id: 71, rating: 'None' })
-      comment.rating_type = 0
-      comment.like--
+      const rating = comment.rating_type ? 'None' : 'Like'
+      assert.deepEqual(route.request().postDataJSON(), { comment_id: 71, rating })
+      comment.rating_type = rating === 'Like' ? 1 : 0
+      comment.like += comment.rating_type ? 1 : -1
     }
-    const data = url.pathname === '/comments/query' ? { ...list, data: [comment] } : responses[url.pathname]
+    const data =
+      url.pathname === '/comments/query' ? { ...list, data: comments, total: comments.length } : responses[url.pathname]
     if (!data) return route.abort()
     return route.fulfill({ json: { status_code: 200, data }, headers: { 'access-control-allow-origin': origin } })
   })
@@ -105,15 +111,7 @@ async function check(page, theme, mobile) {
     await actions.press('Space')
     assert.equal(await actions.getAttribute('aria-expanded'), 'false')
   }
-  const name = /^(Like comment|赞同评论)/
-  const like = drawer.getByRole('button', { name, pressed: true })
-  const selected = await like.evaluate((el) => getComputedStyle(el).color)
-  if (mobile) await like.tap()
-  else await like.press('Space')
-  const cleared = drawer.getByRole('button', { name, pressed: false })
-  assert.equal(await cleared.innerText(), '2')
-  await cleared.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
-  assert.notEqual(await cleared.evaluate((el) => getComputedStyle(el).color), selected)
+  await checkCommentLikes(drawer, mobile)
   await page.keyboard.press('Escape')
   await drawer.waitFor({ state: 'hidden' })
   if (!mobile) await page.waitForFunction((el) => el === document.activeElement, await link.elementHandle())
@@ -123,6 +121,35 @@ async function check(page, theme, mobile) {
   }
   assert.deepEqual(errors, [])
   console.log('Passed:', theme, mobile ? 'touch' : 'desktop')
+}
+
+async function checkCommentLikes(drawer, mobile) {
+  const name = /^(Like comment|赞同评论)/
+  const likes = drawer.getByRole('button', { name })
+  const like = likes.first()
+  const toggle = () => (mobile ? like.tap() : like.press('Space'))
+  // Layout offsets exclude the drawer's animated transform.
+  const position = (button) =>
+    button.evaluate((el) => ({
+      width: el.offsetWidth,
+      icon: el.querySelector('[data-icon]').offsetLeft,
+      dislike: el.nextElementSibling.offsetLeft,
+      reply: el.nextElementSibling.nextElementSibling.offsetLeft,
+    }))
+  const selected = await like.evaluate((el) => getComputedStyle(el).color)
+  const before = await position(like)
+  await toggle()
+  await drawer.getByRole('button', { name: /^(Like comment \(0\)|赞同评论，当前 0 赞)/, pressed: false }).waitFor()
+  assert.equal(await like.innerText(), '')
+  assert.deepEqual(await position(like), before)
+  await like.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
+  assert.notEqual(await like.evaluate((el) => getComputedStyle(el).color), selected)
+  await toggle()
+  await drawer.getByRole('button', { name, pressed: true }).waitFor()
+  assert.equal(await like.innerText(), '1')
+  for (const i of [0, 1, 2, 3]) assert.deepEqual(await position(likes.nth(i)), before)
+  assert.equal(await likes.nth(4).innerText(), '100')
+  assert.ok((await position(likes.nth(4))).width > before.width)
 }
 
 async function touchHelp(page) {
