@@ -7,7 +7,7 @@ import { useTranslation } from '../../../i18n/i18n'
 import { coordinateLabels, updateCoordinate } from '../../../models/coordinates'
 import { FieldResetButton } from '../../FieldResetButton'
 import { FormField } from '../../FormField'
-import { NumericInput2 } from '../NumericInput2'
+import { NumericInput2 } from 'components/editor-shared/NumericInput2'
 import s from './EditorActions.module.css'
 
 interface EditorActionDistanceProps extends EditorFieldProps<CopilotDocV1.Action, [number, number]> {}

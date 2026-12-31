@@ -16,7 +16,7 @@ import { clamp, isEqual, mapValues, pick, uniq } from 'lodash-es'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
 
-import { DetailedSelectChoice, isChoice } from '../components/editor/DetailedSelect'
+import { DetailedSelectChoice, isChoice } from '../components/editor-shared/DetailedSelect'
 import { Language, i18n, i18nDefer, languageAtom } from '../i18n/i18n'
 import { OPERATORS, PROFESSIONS } from '../models/generated/operators.json'
 

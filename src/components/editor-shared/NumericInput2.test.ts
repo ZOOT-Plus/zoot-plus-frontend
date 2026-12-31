@@ -9,7 +9,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('keeps only a pending decimal point when the parent echoes a number', () => {
+it('preserves fractional digits when the parent echoes a number until blur', () => {
   const changed = vi.fn()
   function Distance() {
     const [value, setValue] = useState<number | ''>('')
@@ -27,14 +27,13 @@ it('keeps only a pending decimal point when the parent echoes a number', () => {
     fireEvent.change(input, { target: { value: input.value + digit } })
     return input.value
   }
-  expect(Array.from('1.03', append)).toEqual(['1', '1.', '1', '13'])
-  expect(changed).toHaveBeenLastCalledWith(13, '13', input)
+  fireEvent.focus(input)
+  expect(Array.from('1.03', append)).toEqual(['1', '1.', '1.0', '1.03'])
+  expect(changed).toHaveBeenLastCalledWith(1.03, '1.03', input)
   fireEvent.change(input, { target: { value: '2.40' } })
-  expect(input.value).toBe('2.4')
-  fireEvent.change(input, { target: { value: input.value.slice(0, -1) } })
-  expect(input.value).toBe('2.')
+  expect(input.value).toBe('2.40')
   fireEvent.blur(input)
-  expect(input.value).toBe('2')
+  expect(input.value).toBe('2.4')
   // Replacing the whole value does not pass through the intermediate "1.0".
   fireEvent.change(input, { target: { value: '1.03' } })
   expect(input.value).toBe('1.03')
@@ -44,6 +43,19 @@ it('keeps only a pending decimal point when the parent echoes a number', () => {
   expect(input.value).toBe('-1.03')
   fireEvent.change(input, { target: { value: '' } })
   expect(changed).toHaveBeenLastCalledWith(NaN, '', input)
+})
+
+it('drops the pending fraction on an external change, even if the old number returns', () => {
+  const field = (value: number) => createElement(NumericInput2, { value })
+  const { rerender } = render(field(1))
+  const input = screen.getByRole<HTMLInputElement>('spinbutton')
+  fireEvent.focus(input)
+  fireEvent.change(input, { target: { value: '1.00' } })
+  expect(input.value).toBe('1.00')
+  rerender(field(2))
+  expect(input.value).toBe('2')
+  rerender(field(1))
+  expect(input.value).toBe('1')
 })
 
 it('keeps the v1 invalid distance visible until the user replaces it', () => {

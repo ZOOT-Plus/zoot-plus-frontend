@@ -29,6 +29,7 @@ export const EditorOperatorItem = ({
   isDragging,
   attributes,
   listeners,
+  setActivatorNodeRef,
 }: EditorOperatorItemProps) => {
   const t = useTranslation()
   const language = useAtomValue(languageAtom)
@@ -37,7 +38,15 @@ export const EditorOperatorItem = ({
 
   return (
     <Card elevation={2} className={clsx(s.operator, editing && card.editing, isDragging && s.draggingOperator)}>
-      <Icon className={clsx(card.handle, s.operatorHandle)} icon={GripVertical} {...attributes} {...listeners} />
+      <Icon
+        className={clsx(card.handle, s.operatorHandle)}
+        icon={GripVertical}
+        ref={setActivatorNodeRef}
+        aria-hidden={!attributes}
+        aria-label={getLocalizedOperatorName(operator.name, language)}
+        {...attributes}
+        {...listeners}
+      />
       <OperatorAvatar id={id} size="large" />
       <div className={s.details}>
         <h3 className={s.operatorName}>{getLocalizedOperatorName(operator.name, language)}</h3>

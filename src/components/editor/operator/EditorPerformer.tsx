@@ -1,18 +1,7 @@
 import { Callout, NonIdealState } from 'components/ui/Display'
 import { Icon } from 'components/ui/Icon'
 import { Info, User as UserIcon, Users } from 'lucide-react'
-import {
-  Active,
-  DndContext,
-  DragOverEvent,
-  DragOverlay,
-  DragStartEvent,
-  Over,
-  PointerSensor,
-  UniqueIdentifier,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core'
+import { Active, DndContext, DragOverEvent, DragOverlay, DragStartEvent, Over, UniqueIdentifier } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { uniqueId } from 'lodash-es'
@@ -25,7 +14,7 @@ import { findDuplicateOperator, getLocalizedOperatorName, matchOperatorIdentity 
 import { useTranslation } from '../../../i18n/i18n'
 import { FactItem } from '../../FactItem'
 import { AppToaster } from '../../Toaster'
-import { Droppable, Sortable, useStableArray } from '../../dnd'
+import { Droppable, Sortable, useStableArray, useEditorDragSensors } from '../../dnd'
 import { EditorGroupItem } from './EditorGroupItem'
 import { EditorOperatorItem } from './EditorOperatorItem'
 import { EditorPerformerAdd, EditorPerformerAddProps, PerformerType } from './EditorPerformerAdd'
@@ -161,7 +150,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
   const editingOperator = editing.mode === 'operator' ? editing.operator : undefined
   const editingGroup = editing.mode === 'group' ? editing.group : undefined
   const resetEditor = (mode: PerformerType) => setEditing({ mode })
-  const sensors = useSensors(useSensor(PointerSensor))
+  const sensors = useEditorDragSensors('handle')
 
   const {
     fields: _operators,
@@ -556,8 +545,14 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
             <DndContext
               sensors={sensors}
               onDragStart={handleDragStart}
-              onDragOver={handleDragOver}
-              onDragEnd={handleDragEnd}
+              onDragOver={(event) => {
+                if (!(event.activatorEvent instanceof KeyboardEvent)) handleDragOver(event)
+              }}
+              onDragEnd={(event) => {
+                // Keep keyboard moves provisional until drop so Escape can cancel.
+                if (event.activatorEvent instanceof KeyboardEvent) handleDragOver(event)
+                handleDragEnd()
+              }}
               onDragCancel={handleDragEnd}
             >
               <Droppable id={nonGroupedContainerId}>

@@ -9,8 +9,8 @@ import { useTranslation } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import { findLevelByStageName } from '../../../../models/level'
 import { useMessage } from '../../../../utils/messenger'
-import { MAP_ORIGIN, TileClickMessage } from '../../../editor/floatingMap/connection'
-import { MapFrame } from '../../../editor/floatingMap/MapFrame'
+import { MAP_ORIGIN, TileClickMessage } from '../../../editor-shared/floatingMap/connection'
+import { MapFrame } from '../../../editor-shared/floatingMap/MapFrame'
 import { editorAtoms, useEdit } from '../../core/editor-state'
 
 const findActiveActionAtom = (get: Getter) => {

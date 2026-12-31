@@ -1,4 +1,4 @@
-import { NumericInput2 } from '../NumericInput2'
+import { NumericInput2 } from 'components/editor-shared/NumericInput2'
 import { useEffect } from 'react'
 import { useController } from 'react-hook-form'
 
@@ -12,8 +12,8 @@ import { useCurrentSize } from '../../../utils/useCurrenSize'
 import { coordinateLabels, updateCoordinate } from '../../../models/coordinates'
 import { FieldResetButton } from '../../FieldResetButton'
 import { FormField } from '../../FormField'
-import { useFloatingMap } from '../floatingMap/FloatingMapContext'
-import { MAP_ORIGIN, TileClickMessage } from '../floatingMap/connection'
+import { useFloatingMap } from 'components/editor-shared/floatingMap/FloatingMapContext'
+import { MAP_ORIGIN, TileClickMessage } from 'components/editor-shared/floatingMap/connection'
 import s from './EditorActions.module.css'
 
 interface EditorActionOperatorLocationProps extends EditorFieldProps<CopilotDocV1.Action, [number, number]> {

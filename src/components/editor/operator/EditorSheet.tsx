@@ -29,7 +29,13 @@ export const EditorSheetTrigger: FC<EditorSheetProps> = (sheetProps) => {
 
   return (
     <>
-      <Drawer isOpen={open} onClose={() => setOpen(false)} size={'90%'} className={s.drawer}>
+      <Drawer
+        aria-label={t.components.editor.operator.EditorSheet.quick_edit}
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        size={'90%'}
+        className={s.drawer}
+      >
         <EditorOperatorSheet {...sheetProps} />
       </Drawer>
       <Button onClick={() => setOpen(true)} text={t.components.editor.operator.EditorSheet.quick_edit} fill />

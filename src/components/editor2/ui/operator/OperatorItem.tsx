@@ -30,8 +30,8 @@ import { MasteryIcon } from '../../../MasteryIcon'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
 import { Sortable, SortableItemProps } from '../../../dnd'
-import { DetailedSelect } from '../../../editor/DetailedSelect'
-import { NumericInput2 } from '../../../editor/NumericInput2'
+import { DetailedSelect } from '../../../editor-shared/DetailedSelect'
+import { NumericInput2 } from '../../../editor-shared/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
 import { editorFavOperatorsAtom, useFavoriteOperatorControls } from '../../core/models/favorite'
 import { recallSkillLevel, switchSkillLevel, warnDuplicateOperator } from '../../core/models/operator'
@@ -104,7 +104,23 @@ export const OperatorItem: FC<OperatorItemProps> = memo(
             placement="top"
             content={<OperatorMenu operator={operator} onChange={onChange} onRemove={onRemove} />}
           >
-            <Card interactive className={clsx('card-shadow-subtle', s.card)} {...attributes} {...listeners}>
+            <Card
+              interactive
+              className={clsx('card-shadow-subtle', s.card)}
+              {...attributes}
+              {...listeners}
+              onKeyDown={(event) => {
+                // Enter opens the operator menu. Space starts and ends a keyboard drag.
+                if (event.key === 'Enter') {
+                  if (isSorting) event.preventDefault()
+                  return
+                }
+                listeners?.onKeyDown?.(event)
+              }}
+              onKeyUp={(event) => {
+                if (event.key === ' ') event.preventDefault()
+              }}
+            >
               <OperatorAvatar
                 id={info?.id}
                 rarity={info?.rarity}

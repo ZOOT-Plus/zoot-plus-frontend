@@ -1,7 +1,7 @@
 import { Button } from 'components/ui/Button'
 import { Icon } from 'components/ui/Icon'
-import { Popover, Tooltip } from 'components/ui/Popover'
-import { CircleHelp, Info } from 'lucide-react'
+import { Popover, InfoTip } from 'components/ui/Popover'
+import { Info } from 'lucide-react'
 import clsx from 'clsx'
 import { useForm, useWatch } from 'react-hook-form'
 
@@ -84,9 +84,7 @@ function SkillForm({ operator, onSkillChange }: SkillAboutProps) {
       )}
       <div className={s.skillActions}>
         <Button text={t.confirm} type="submit" data-dismiss-popover="" />
-        <Tooltip content={t.default_settings_tooltip} className={s.help}>
-          <Icon icon={CircleHelp} />
-        </Tooltip>
+        <InfoTip content={t.default_settings_tooltip} className={s.help} />
       </div>
     </form>
   )

@@ -64,10 +64,11 @@ export function NumericInput2({
   const input = useRef<HTMLInputElement>(null)
   const [local, setLocal] = useState(defaultValue)
   const [composition, setComposition] = useState<string>()
-  // Only the pending point belongs to the input. The parent determines the digits after each edit.
-  const [endsWithDot, setEndsWithDot] = useState(false)
+  // Keep trailing decimal zeros across numeric echoes, but never mask an external edit or undo.
+  const [fraction, setFraction] = useState<{ number: number; raw: string }>()
   const text = String(value ?? local)
-  const display = composition ?? (endsWithDot ? text + '.' : text)
+  if (fraction && (text === '' || Number(text) !== fraction.number)) setFraction(undefined)
+  const display = composition ?? fraction?.raw ?? text
   const locked = props.disabled || props.readOnly
   const wheel = wheelStepSize !== undefined || !!onWheelFocused
   const minor = minorStepSize === null ? null : Math.max(0.001, minorStepSize)
@@ -86,7 +87,6 @@ export function NumericInput2({
     const unsigned = cleaned.replaceAll('-', '')
     const dots = unsigned.split('.').length - 1
     if (dots > 1 || (intOnly && dots)) return
-    setEndsWithDot(unsigned.endsWith('.'))
 
     // A minus anywhere toggles the sign, regardless of cursor position.
     const negative = (min === undefined || min < 0) && (cleaned.length - unsigned.length) % 2 === 1
@@ -94,11 +94,14 @@ export function NumericInput2({
     const number = negative ? -parsed : parsed
     if (!Number.isFinite(number)) {
       if (unsigned !== '' && !emitNaNString) return
+      setFraction(undefined)
       if (value === undefined) setLocal(unsigned)
       onValueChange?.(NaN, unsigned, input.current)
       return
     }
 
+    const signed = negative ? '-' + unsigned : unsigned
+    setFraction(dots && Number(signed) === number ? { number, raw: signed } : undefined)
     commit(intOnly ? ~~number : number, unsigned)
   }
 
@@ -120,7 +123,7 @@ export function NumericInput2({
     if (repeating && (Number(display) <= (min ?? -Infinity) || Number(display) >= (max ?? Infinity))) return false
     const next = steppedText(amount)
     if (next === display) return false
-    setEndsWithDot(false)
+    setFraction(undefined)
     // An invalid displayed value yields an empty result (0), unlike stepping from an empty input.
     commit(Number(next), next)
     return true
@@ -136,7 +139,10 @@ export function NumericInput2({
         min ?? -Infinity,
         max ?? Infinity,
       )
-      if (String(next) !== text) commit(next)
+      if (String(next) !== text) {
+        setFraction(undefined)
+        commit(next)
+      }
     }
   })
 
@@ -219,11 +225,11 @@ export function NumericInput2({
         }}
         onBlur={(event) => {
           event.currentTarget.removeEventListener('wheel', handleWheel)
-          setEndsWithDot(false)
           if (clampValueOnBlur && !locked) {
             const raw = event.currentTarget.value
             change(raw && Number.isFinite(Number(raw)) ? String(bounded(Number(raw))) : '')
           }
+          setFraction(undefined)
           onBlur?.(event)
         }}
         onCompositionStart={(event) => {

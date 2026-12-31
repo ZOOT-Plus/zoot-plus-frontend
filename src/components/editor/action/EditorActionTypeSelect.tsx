@@ -2,7 +2,7 @@ import { Button } from 'components/ui/Button'
 import { ChevronsUpDown, Slash } from 'lucide-react'
 import { useController } from 'react-hook-form'
 
-import { DetailedSelect } from 'components/editor/DetailedSelect'
+import { DetailedSelect } from 'components/editor-shared/DetailedSelect'
 import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 

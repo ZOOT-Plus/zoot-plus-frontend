@@ -5,7 +5,7 @@ import { afterEach, expect, it } from 'vitest'
 
 import { i18n } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
-import { FloatingMapContext } from '../../editor/floatingMap/FloatingMapContext'
+import { FloatingMapContext } from '../../editor-shared/floatingMap/FloatingMapContext'
 import { editorAtoms, historyAtom } from '../core/editor-state'
 import { toEditorOperation, toMaaOperation } from '../core/reconciliation'
 import { operationForParsing } from '../core/schema'

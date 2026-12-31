@@ -14,8 +14,8 @@ import { i18n, useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { Suggest } from '../../Suggest'
 import { Droppable, Sortable, useEditorDragSensors } from '../../dnd'
-import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
-import { NumericInput2 } from '../../editor/NumericInput2'
+import { DetailedSelect, DetailedSelectChoice } from '../../editor-shared/DetailedSelect'
+import { NumericInput2 } from '../../editor-shared/NumericInput2'
 import {
   EditorGroup,
   EditorOperator,

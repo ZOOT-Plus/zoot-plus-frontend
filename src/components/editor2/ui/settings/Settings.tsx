@@ -6,7 +6,7 @@ import { useAtom } from 'jotai'
 import { useState } from 'react'
 
 import { useTranslation } from '../../../../i18n/i18n'
-import { NumericInput2 } from '../../../editor/NumericInput2'
+import { NumericInput2 } from '../../../editor-shared/NumericInput2'
 import { HISTORY_LIMIT_MIN, editorAtoms } from '../../core/editor-state'
 import { OperatorPresetSettings } from './OperatorPresetSettings'
 

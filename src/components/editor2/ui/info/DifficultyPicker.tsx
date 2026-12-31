@@ -6,7 +6,7 @@ import { useLevels } from '../../../../apis/level'
 import { i18nDefer, useTranslation } from '../../../../i18n/i18n'
 import { findLevelByStageName, hasHardMode } from '../../../../models/level'
 import { OpDifficulty } from '../../../../models/operation'
-import { DetailedSelect, DetailedSelectChoice } from '../../../editor/DetailedSelect'
+import { DetailedSelect, DetailedSelectChoice } from '../../../editor-shared/DetailedSelect'
 import s from './InfoEditor.module.css'
 
 interface DifficultyPickerProps {

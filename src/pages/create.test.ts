@@ -7,7 +7,7 @@ import { i18n } from '../i18n/i18n'
 import { CreatePage } from './create'
 
 vi.mock('../apis/level', () => ({ useLevels: vi.fn().mockReturnValue({ data: [] }) }))
-vi.mock('../components/editor/floatingMap/FloatingMap', () => ({ FloatingMap: () => null }))
+vi.mock('../components/editor-shared/floatingMap/FloatingMap', () => ({ FloatingMap: () => null }))
 const save = vi.hoisted(() => vi.fn().mockResolvedValue(42))
 vi.mock('../apis/operation', () => ({
   useEditableOperation: (id?: number) => ({

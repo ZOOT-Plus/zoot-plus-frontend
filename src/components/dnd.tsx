@@ -1,5 +1,19 @@
-import { MouseSensor, TouchSensor, UniqueIdentifier, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
-import { AnimateLayoutChanges, defaultAnimateLayoutChanges, useSortable } from '@dnd-kit/sortable'
+import {
+  KeyboardSensor,
+  MouseSensor,
+  PointerSensor,
+  TouchSensor,
+  UniqueIdentifier,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  AnimateLayoutChanges,
+  defaultAnimateLayoutChanges,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
 import clsx from 'clsx'
@@ -13,8 +27,15 @@ import s from './dnd.module.css'
 const mouseOptions = { activationConstraint: { distance: 5 } }
 const touchOptions = { activationConstraint: { delay: 250, tolerance: 5 } }
 
-export function useEditorDragSensors() {
-  return useSensors(useSensor(MouseSensor, mouseOptions), useSensor(TouchSensor, touchOptions))
+const keyboardOptions = { coordinateGetter: sortableKeyboardCoordinates }
+
+export function useEditorDragSensors(mode: 'card' | 'handle' = 'card') {
+  const mouse = useSensor(MouseSensor, mouseOptions)
+  const touch = useSensor(TouchSensor, touchOptions)
+  const pointer = useSensor(PointerSensor)
+  const keyboard = useSensor(KeyboardSensor, keyboardOptions)
+  // Handles already own their pointer gestures. Keep long-press activation on scrollable cards.
+  return useSensors(...(mode === 'handle' ? [pointer, keyboard] : [mouse, touch, keyboard]))
 }
 
 export type SortableItemProps = ReturnType<typeof useSortable>

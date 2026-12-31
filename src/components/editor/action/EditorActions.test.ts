@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { i18n } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { toMaaOperation } from '../converter'
-import { FloatingMapContext } from '../floatingMap/FloatingMapContext'
+import { FloatingMapContext } from 'components/editor-shared/floatingMap/FloatingMapContext'
 import { EditorActions } from './EditorActions'
 
 vi.mock('../../../apis/level', () => ({ useLevels: () => ({ data: [] }) }))

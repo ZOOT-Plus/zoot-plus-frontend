@@ -30,6 +30,7 @@ export const EditorActionItem: FC<EditorActionItemProps> = ({
   isDragging,
   attributes,
   listeners,
+  setActivatorNodeRef,
 }) => {
   const type = findActionType(action.type)
 
@@ -39,7 +40,15 @@ export const EditorActionItem: FC<EditorActionItemProps> = ({
       action={action}
       title={
         <div className={s.itemHeader}>
-          <Icon className={clsx(card.handle, s.itemHandle)} icon={GripVertical} {...attributes} {...listeners} />
+          <Icon
+            className={clsx(card.handle, s.itemHandle)}
+            icon={GripVertical}
+            ref={setActivatorNodeRef}
+            aria-hidden={!attributes}
+            aria-label={type.title()}
+            {...attributes}
+            {...listeners}
+          />
           <CardTitle className={s.itemTitle} icon={type.icon}>
             <span className={s.itemName}>{type.title()}</span>
             <CardEditOption active={editing} onClick={onEdit} />

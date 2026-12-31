@@ -1,17 +1,16 @@
 import { Button } from 'components/ui/Button'
 import { Checkbox } from 'components/ui/Forms'
-import { Icon } from 'components/ui/Icon'
-import { Tooltip } from 'components/ui/Popover'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsUpDown, CircleHelp } from 'lucide-react'
+import { InfoTip } from 'components/ui/Popover'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsUpDown } from 'lucide-react'
 import { Control, useController } from 'react-hook-form'
 
-import { DetailedSelect, DetailedSelectChoice } from 'components/editor/DetailedSelect'
+import { DetailedSelect, DetailedSelectChoice } from 'components/editor-shared/DetailedSelect'
 import { FormField } from 'components/FormField'
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { findOperatorDirection } from '../../../models/operator'
-import { NumericInput2 } from '../NumericInput2'
+import { NumericInput2 } from 'components/editor-shared/NumericInput2'
 import s from './EditorActions.module.css'
 
 // Swipe 的可选参数：duration / extra_swipe / slope_in / slope_out / with_pause / high_resolution_swipe_fix，
@@ -133,17 +132,13 @@ export const EditorActionSwipeParams = ({ control }: { control: Control<CopilotD
       />
       <Checkbox
         className={s.resolution}
-        labelElement={
-          <span>
-            {t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix}
-            <Tooltip
-              className={s.helpTrigger}
-
-              content={t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix_tip}
-            >
-              <Icon className={s.helpIcon} icon={CircleHelp} />
-            </Tooltip>
-          </span>
+        labelElement={<span>{t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix}</span>}
+        labelAction={
+          <InfoTip
+            iconClassName={s.helpIcon}
+            className={s.helpTrigger}
+            content={t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix_tip}
+          />
         }
         checked={!!highResolutionSwipeFix}
         onChange={(e) => onHighResFixChange(e.target.checked ? true : undefined)}

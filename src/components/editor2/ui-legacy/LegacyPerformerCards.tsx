@@ -31,6 +31,7 @@ export const LegacyOperatorCard: FC<LegacyOperatorCardProps> = ({
   isDragging,
   attributes,
   listeners,
+  setActivatorNodeRef,
 }) => {
   const t = useTranslation()
   const name = useLocalizedOperatorName(operator.name)
@@ -38,7 +39,15 @@ export const LegacyOperatorCard: FC<LegacyOperatorCardProps> = ({
 
   return (
     <Card elevation={2} className={clsx(s.operator, editing && s.editing, isDragging && s.draggingOperator)}>
-      <Icon className={s.operatorHandle} icon={GripVertical} {...attributes} {...listeners} />
+      <Icon
+        className={s.operatorHandle}
+        icon={GripVertical}
+        ref={setActivatorNodeRef}
+        aria-hidden={!attributes}
+        aria-label={name}
+        {...attributes}
+        {...listeners}
+      />
       <OperatorAvatar identity={operator} size="large" />
       <div className={s.details}>
         <h3 className={s.name}>
@@ -82,13 +91,22 @@ export const LegacyGroupCard: FC<LegacyGroupCardProps> = ({
   isDragging,
   attributes,
   listeners,
+  setActivatorNodeRef,
 }) => {
   const t = useTranslation()
 
   return (
     <Card elevation={2} className={clsx(s.group, editing && s.editing, isDragging && s.draggingGroup)}>
       <div className={s.groupHeader}>
-        <Icon className={s.groupHandle} icon={GripVertical} {...attributes} {...listeners} />
+        <Icon
+          className={s.groupHandle}
+          icon={GripVertical}
+          ref={setActivatorNodeRef}
+          aria-hidden={!attributes}
+          aria-label={group.name}
+          {...attributes}
+          {...listeners}
+        />
         <h3 className={s.groupName}>{group.name}</h3>
         <Button minimal icon={Pencil} title={t.components.editor.CardOptions.edit} onClick={onEdit} />
         <DeleteOption onClick={onRemove} />

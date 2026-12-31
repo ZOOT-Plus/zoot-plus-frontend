@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
-import { MAP_ORIGIN } from '../../../editor/floatingMap/connection'
+import { MAP_ORIGIN } from '../../../editor-shared/floatingMap/connection'
 import { type EditorAction, editorAtoms, historyAtom } from '../../core/editor-state'
 import { useHistoryControls } from '../../core/history'
 import { LevelMap } from './LevelMap'

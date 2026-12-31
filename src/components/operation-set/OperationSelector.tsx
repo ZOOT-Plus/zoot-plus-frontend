@@ -4,13 +4,13 @@ import { Checkbox } from 'components/ui/Forms'
 import { Menu, MenuItem } from 'components/ui/Menu'
 import { Popover } from 'components/ui/Popover'
 import { ArrowDown01, ArrowDownAZ, ArrowUpDown, CircleAlert, Clock, GripVertical, RotateCcw } from 'lucide-react'
-import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { DndContext, DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import clsx from 'clsx'
 import { useEffect, useMemo } from 'react'
 
 import { useOperations } from 'apis/operation'
-import { Sortable } from 'components/dnd'
+import { Sortable, useEditorDragSensors } from 'components/dnd'
 import { Level } from 'models/operation'
 import { formatError } from 'utils/error'
 
@@ -50,10 +50,7 @@ export default function OperationSelector({
     }
   }, [error, isValidating, isReachingEnd, setSize])
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
+  const sensors = useEditorDragSensors('handle')
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event

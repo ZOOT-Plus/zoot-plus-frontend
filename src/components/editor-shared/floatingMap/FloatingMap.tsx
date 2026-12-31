@@ -2,7 +2,7 @@ import { Button } from 'components/ui/Button'
 import { Card } from 'components/ui/Display'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import clsx from 'clsx'
-import { type PointerEvent, useEffect, useMemo, useState } from 'react'
+import { type PointerEvent, useEffect, useMemo, useReducer, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useLevels } from '../../../apis/level'
@@ -61,13 +61,13 @@ export function FloatingMap({ stageName }: { stageName?: string }) {
       height: DEFAULT_HEIGHT,
     },
     // merge two values in case the saved value is missing some properties
-    (savedValue, defaultValue) => {
-      const restored = { ...defaultValue, ...savedValue }
-      return { ...restored, ...fitMap(restored) }
-    },
+    (savedValue, defaultValue) => ({ ...defaultValue, ...savedValue }),
   )
 
   const [gesture, setGesture] = useState<Gesture>()
+  // Only explicit resizes change the preferred size. Viewport constraints are temporary.
+  const [, refit] = useReducer((revision: number) => revision + 1, 0)
+  const visible = fitMap(config)
 
   useEffect(() => {
     function cancelGesture() {
@@ -75,7 +75,7 @@ export function FloatingMap({ stageName }: { stageName?: string }) {
     }
     function keepInViewport() {
       cancelGesture()
-      setConfig((cfg) => ({ ...cfg, ...fitMap(cfg) }))
+      refit()
     }
     window.addEventListener('blur', cancelGesture)
     window.addEventListener('resize', keepInViewport)
@@ -83,7 +83,7 @@ export function FloatingMap({ stageName }: { stageName?: string }) {
       window.removeEventListener('blur', cancelGesture)
       window.removeEventListener('resize', keepInViewport)
     }
-  }, [setConfig])
+  }, [])
 
   if (!level) return null
 
@@ -93,7 +93,7 @@ export function FloatingMap({ stageName }: { stageName?: string }) {
     // Capture on the original target so the header button still receives its click.
     const target = event.target as Element
     target.setPointerCapture(pointerId)
-    setGesture({ pointerId, clientX, clientY, start: config, edge })
+    setGesture({ pointerId, clientX, clientY, start: visible, edge })
   }
 
   function moveGesture(event: PointerEvent) {
@@ -102,7 +102,7 @@ export function FloatingMap({ stageName }: { stageName?: string }) {
     const dx = event.clientX - gesture.clientX
     const dy = event.clientY - gesture.clientY
     const rect = edge ? resizeMap(start, edge, dx, dy) : fitMap({ ...start, x: start.x + dx, y: start.y + dy })
-    setConfig((cfg) => ({ ...cfg, ...rect }))
+    setConfig((cfg) => (edge ? { ...cfg, ...rect } : { ...cfg, x: rect.x, y: rect.y }))
   }
 
   function endGesture(event: PointerEvent) {
@@ -120,9 +120,9 @@ export function FloatingMap({ stageName }: { stageName?: string }) {
         <div
           className={s.window}
           style={{
-            width: config.width,
-            height: config.height,
-            transform: `translate(${config.x}px, ${config.y}px)`,
+            width: visible.width,
+            height: visible.height,
+            transform: `translate(${visible.x}px, ${visible.y}px)`,
           }}
           onPointerMove={moveGesture}
           onPointerUp={endGesture}

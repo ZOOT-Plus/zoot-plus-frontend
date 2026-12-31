@@ -2,7 +2,7 @@ import { Button } from 'components/ui/Button'
 import { Callout, Card, NonIdealState } from 'components/ui/Display'
 import { Checkbox, FormGroup, TextArea } from 'components/ui/Forms'
 import { Icon } from 'components/ui/Icon'
-import { Tooltip } from 'components/ui/Popover'
+import { InfoTip } from 'components/ui/Popover'
 import {
   ArrowDown,
   ArrowLeft,
@@ -11,7 +11,6 @@ import {
   Ban,
   ChevronsUpDown,
   Circle,
-  CircleHelp,
   Inbox,
   Pencil,
   Plus,
@@ -31,10 +30,10 @@ import { ACTION_TYPE_ITEMS, findActionType } from '../../../models/types'
 import { useMessage } from '../../../utils/messenger'
 import { useCurrentSize } from '../../../utils/useCurrenSize'
 import { Sortable, useEditorDragSensors } from '../../dnd'
-import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
-import { MAP_ORIGIN, TileClickMessage } from '../../editor/floatingMap/connection'
-import { useFloatingMap } from '../../editor/floatingMap/FloatingMapContext'
-import { NumericInput2, NumericInput2Props } from '../../editor/NumericInput2'
+import { DetailedSelect, DetailedSelectChoice } from '../../editor-shared/DetailedSelect'
+import { MAP_ORIGIN, TileClickMessage } from '../../editor-shared/floatingMap/connection'
+import { useFloatingMap } from '../../editor-shared/floatingMap/FloatingMapContext'
+import { NumericInput2, NumericInput2Props } from '../../editor-shared/NumericInput2'
 import { EditorAction, editorAtoms, useEdit } from '../core/editor-state'
 import { coordinateLabels, type CoordinateName, updateCoordinate } from '../../../models/coordinates'
 import { createAction, useActionDragEnd } from '../core/models/action'
@@ -422,16 +421,14 @@ export const LegacyActionEditor: FC = () => {
                   />
                   <Checkbox
                     labelElement={
-                      <span>
-                        {t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix}
-                        <Tooltip
-                          className={s.help}
-
-                          content={t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix_tip}
-                        >
-                          <Icon className={s.helpIcon} icon={CircleHelp} />
-                        </Tooltip>
-                      </span>
+                      <span>{t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix}</span>
+                    }
+                    labelAction={
+                      <InfoTip
+                        iconClassName={s.helpIcon}
+                        className={s.help}
+                        content={t.components.editor.action.EditorActionSwipeParams.high_resolution_swipe_fix_tip}
+                      />
                     }
                     checked={!!getActionValue(draft, 'highResolutionSwipeFix')}
                     onChange={(event) => setField('highResolutionSwipeFix', event.currentTarget.checked || undefined)}

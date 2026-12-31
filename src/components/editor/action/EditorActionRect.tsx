@@ -6,7 +6,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { useTranslation } from '../../../i18n/i18n'
 import { coordinateLabels, updateCoordinate } from '../../../models/coordinates'
 import { FormField } from '../../FormField'
-import { NumericInput2 } from '../NumericInput2'
+import { NumericInput2 } from 'components/editor-shared/NumericInput2'
 import s from './EditorActions.module.css'
 
 interface EditorActionRectProps extends EditorFieldProps<CopilotDocV1.Action, [number, number, number, number]> {

@@ -3,7 +3,7 @@ import { Card, Divider } from 'components/ui/Display'
 import { Icon } from 'components/ui/Icon'
 import { InputGroup, Switch } from 'components/ui/Forms'
 import { MenuItem } from 'components/ui/Menu'
-import { Tooltip } from 'components/ui/Popover'
+import { InfoTip, Tooltip } from 'components/ui/Popover'
 import {
   ArrowDown,
   ArrowLeft,
@@ -11,7 +11,6 @@ import {
   ArrowUp,
   Ban,
   Circle,
-  CircleHelp,
   Copy,
   MessageSquare,
   Users,
@@ -37,8 +36,8 @@ import {
 import { findActionType } from '../../../../models/types'
 import accent from '../../../ActionAccent.module.css'
 import { SortableItemProps } from '../../../dnd'
-import { DetailedSelect } from '../../../editor/DetailedSelect'
-import { NumericInput2, NumericInput2Props } from '../../../editor/NumericInput2'
+import { DetailedSelect } from '../../../editor-shared/DetailedSelect'
+import { NumericInput2, NumericInput2Props } from '../../../editor-shared/NumericInput2'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
 import { EditorAction, EditorActionByType, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
@@ -610,14 +609,14 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 labelElement={
                   <span className={s.switchLabel}>
                     {t.components.editor2.label.operation.actions.high_resolution_swipe_fix}
-                    <Tooltip
-                      className={s.help}
-
-                      content={t.components.editor2.label.operation.actions.high_resolution_swipe_fix_tip}
-                    >
-                      <Icon className={s.helpIcon} icon={CircleHelp} />
-                    </Tooltip>
                   </span>
+                }
+                labelAction={
+                  <InfoTip
+                    iconClassName={s.helpIcon}
+                    className={s.help}
+                    content={t.components.editor2.label.operation.actions.high_resolution_swipe_fix_tip}
+                  />
                 }
                 checked={action.highResolutionSwipeFix ?? false}
                 onChange={(e) => {

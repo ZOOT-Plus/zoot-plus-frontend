@@ -1,4 +1,4 @@
-import { NumericInput2 } from '../../../editor/NumericInput2'
+import { NumericInput2 } from '../../../editor-shared/NumericInput2'
 import s from './SkillTimesInput.module.css'
 
 interface SkillTimesInputProps {

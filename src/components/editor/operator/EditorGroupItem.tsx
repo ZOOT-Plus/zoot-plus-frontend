@@ -38,6 +38,7 @@ export const EditorGroupItem = ({
   isDragging,
   attributes,
   listeners,
+  setActivatorNodeRef,
 }: EditorGroupItemProps) => {
   const t = useTranslation()
   const operatorIds = useStableArray(group.opers?.map(getOperatorId) || [])
@@ -46,7 +47,15 @@ export const EditorGroupItem = ({
     <Card elevation={2} className={clsx(s.group, editing && card.editing, isDragging && card.dragging)}>
       <SortableContext items={operatorIds} strategy={verticalListSortingStrategy}>
         <div className={s.groupHeader}>
-          <Icon className={card.handle} icon={GripVertical} {...attributes} {...listeners} />
+          <Icon
+            className={card.handle}
+            icon={GripVertical}
+            ref={setActivatorNodeRef}
+            aria-hidden={!attributes}
+            aria-label={group.name}
+            {...attributes}
+            {...listeners}
+          />
 
           <h3 className={s.groupName}>{group.name}</h3>
 

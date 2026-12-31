@@ -1,6 +1,6 @@
 import { NonIdealState } from 'components/ui/Display'
 import { Inbox } from 'lucide-react'
-import { DndContext, DragEndEvent, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragEndEvent, DragOverlay } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { uniqueId, unset } from 'lodash-es'
@@ -10,7 +10,7 @@ import { Control, useFieldArray } from 'react-hook-form'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
-import { Sortable } from '../../dnd'
+import { Sortable, useEditorDragSensors } from '../../dnd'
 import { EditorActionAdd, EditorActionAddProps } from './EditorActionAdd'
 import { EditorActionItem } from './EditorActionItem'
 import { validateAction } from './validation'
@@ -41,7 +41,7 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
 
   const isEditing = (action: CopilotDocV1.Action) => editingAction?._id === action._id
 
-  const sensors = useSensors(useSensor(PointerSensor))
+  const sensors = useEditorDragSensors('handle')
 
   const handleDragStart = ({ active }: DragEndEvent) => {
     setDraggingAction(actions.find((action) => getId(action) === active.id))
@@ -107,8 +107,14 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
           <DndContext
             sensors={sensors}
             onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDragEnd={handleDragEnd}
+            onDragOver={(event) => {
+              if (!(event.activatorEvent instanceof KeyboardEvent)) handleDragOver(event)
+            }}
+            onDragEnd={(event) => {
+              // Keep keyboard moves provisional until drop so Escape can cancel.
+              if (event.activatorEvent instanceof KeyboardEvent) handleDragOver(event)
+              handleDragEnd()
+            }}
             onDragCancel={handleDragEnd}
           >
             <SortableContext items={actions.map(getId)} strategy={verticalListSortingStrategy}>
