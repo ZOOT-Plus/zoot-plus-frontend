@@ -6,6 +6,8 @@
     border: 0 solid var(--ui-line);
   }
   html {
+    --header-height: 3.5rem;
+    scroll-padding-top: var(--header-height);
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
   }
