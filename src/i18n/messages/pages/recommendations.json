@@ -115,6 +115,10 @@
     "cn": "编号、名称或 ID",
     "en": "Code, name or ID"
   },
+  "narrow_results": {
+    "cn": "请继续输入以缩小范围",
+    "en": "Keep typing to narrow the results."
+  },
   "no_matches": {
     "cn": "未找到匹配项，请尝试其他关键词",
     "en": "No matches. Try another search."

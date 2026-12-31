@@ -30,5 +30,20 @@
     "react/jsx-key": "off",
     "typescript/no-useless-default-assignment": "off"
   },
+  "overrides": [
+    {
+      "files": ["src/**/*.tsx", "src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["@base-ui/react", "@base-ui/react/*"], "message": "Use components/ui instead." }] }
+        ]
+      }
+    },
+    {
+      "files": ["src/components/ui/**", "src/components/Toaster.tsx"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ],
   "ignorePatterns": ["build", "coverage"]
 }

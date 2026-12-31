@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useRecommendations } from 'apis/recommendation'
 import { useTranslation } from 'i18n/i18n'
 import { findOperatorById } from 'models/operator'
+import { toNormalMode } from 'models/level'
 import {
   recommendationParams,
   operatorFilters,
@@ -11,6 +12,9 @@ import {
   defaultCoverage,
 } from 'models/recommendation'
 import { useCurrentSize } from 'utils/useCurrenSize'
+
+// The API can use either a game stage ID (#f#, bossrush) or a catalog -hard suffix.
+const normalId = (id: string) => toNormalMode(id.replace(/-hard$/, ''))
 
 export function useRecommendationView() {
   const translations = useTranslation()
@@ -67,7 +71,32 @@ export function useRecommendationView() {
   )
   const hiddenMatches = matches.length > recommendations.length && (!!query || recommendations.length === 0)
   const activityItems = useMemo(() => (activities ?? []).map((name) => ({ id: name, name })), [activities])
-  const stageNames = useMemo(() => new Map(data?.stages.map((stage) => [stage.id, stage.name])), [data?.stages])
+  const catalog = response.stages ?? data?.stages
+  // Disambiguate against the entire catalog, not just the current search results.
+  const difficulty = translations.components.editor.OperationEditor
+  const stageNames = useMemo(() => {
+    const stages = catalog ?? []
+    const byName = new Map<string, string[]>()
+    for (const { name, id } of stages) {
+      const ids = byName.get(name)
+      if (ids) ids.push(id)
+      else byName.set(name, [id])
+    }
+    const names = new Map<string, string>()
+    for (const [name, ids] of byName) {
+      const normal = normalId(ids[0])
+      const pair = ids.length === 2 && ids.includes(normal) && normalId(ids[1]) === normal
+      for (const id of ids) {
+        const prefix = pair ? (id === normal ? difficulty.normal : difficulty.challenge) : id
+        names.set(id, name && ids.length > 1 ? prefix + ' · ' + name : name)
+      }
+    }
+    return names
+  }, [catalog, difficulty])
+  const stageItems = useMemo(
+    () => (response.stages ?? []).map(({ id, name }) => ({ id, name: stageNames.get(id) ?? name })),
+    [response.stages, stageNames],
+  )
   const filterKey = JSON.stringify([params, query, filters])
   const previousFilterKey = useRef(filterKey)
   useLayoutEffect(() => {
@@ -100,6 +129,7 @@ export function useRecommendationView() {
     recommendations,
     hiddenMatches,
     activityItems,
+    stageItems,
     stageNames,
     filterKey,
   }

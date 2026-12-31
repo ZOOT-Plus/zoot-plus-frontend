@@ -328,6 +328,10 @@ describe('recommendation filters', () => {
         ...Array.from({ length: 1000 }, (_, index) => ({ id: `stage_${index}`, name: `Other stage ${index}` })),
         { id: 'main_01-07', name: '1-7 Supply' },
         { id: 'main_01-07-hard', name: '1-7 Supply' },
+        { id: 'main_00-01#f#', name: '0-1 Example' },
+        { id: 'main_00-01', name: '0-1 Example' },
+        { id: 's1', name: 'Other event' },
+        { id: 's2', name: 'Other event' },
       ],
       isLoading: false,
       mutate: mock.retry,
@@ -336,11 +340,20 @@ describe('recommendation filters', () => {
     fireEvent.click(screen.getByLabelText('Stage'))
     const input = await screen.findByRole('combobox', { name: 'Search stage code, name, or ID' })
     expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(50)
-    expect(screen.queryByText(/Showing the first 50 matches/)).toBeNull()
+    expect(screen.getByText('Keep typing to narrow the results.')).toBeTruthy()
     await waitFor(() => expect(document.activeElement).toBe(input))
+    const labels = () => screen.getAllByRole('option').map((option) => option.textContent)
+    fireEvent.input(input, { inputType: 'insertText', target: { value: '0-1 example' } })
+    await waitFor(() => expect(labels()).toEqual(['Challenge · 0-1 Example', 'Standard · 0-1 Example']))
+    fireEvent.input(input, { inputType: 'insertText', target: { value: 'other event' } })
+    await waitFor(() => expect(labels()).toEqual(['s1 · Other event', 's2 · Other event']))
     fireEvent.input(input, { inputType: 'insertText', target: { value: ' 1-7 supply ' } })
     await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(2))
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['1-7 Supply', '1-7 Supply'])
+    expect(screen.queryByText('Keep typing to narrow the results.')).toBeNull()
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Standard · 1-7 Supply',
+      'Challenge · 1-7 Supply',
+    ])
     fireEvent.input(input, { inputType: 'insertText', target: { value: ' MAIN_01-07-HARD ' } })
     await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1))
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: undefined }))
@@ -354,7 +367,7 @@ describe('recommendation filters', () => {
     await waitFor(() =>
       expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 'main_01-07-hard' })),
     )
-    expect(screen.getByLabelText('Stage').textContent).toBe('1-7 Supply')
+    expect(screen.getByLabelText('Stage').textContent).toBe('Challenge · 1-7 Supply')
     fireEvent.click(screen.getByRole('button', { name: 'Clear Stage filter' }))
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: undefined }))
   })

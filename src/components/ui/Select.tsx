@@ -1,16 +1,13 @@
 import { Combobox } from '@base-ui/react/combobox'
-import { Select as Fixed } from '@base-ui/react/select'
+import { FixedSelect } from './FixedSelect'
+import { SearchResults, windowThreshold } from './SearchResults'
+import { TagInput, useTagNavigation, type Tags } from './TagInput'
+import { asOption, trigger, restoreTriggerFocus, type Option } from './selectOptions'
 import clsx from 'clsx'
 import { Search, X } from 'lucide-react'
 import {
-  cloneElement,
-  isValidElement,
-  type ClipboardEvent,
-  type KeyboardEvent,
   type MouseEventHandler,
-  type ReactElement,
   type ReactNode,
-  type RefObject,
   type SyntheticEvent,
   useId,
   useLayoutEffect,
@@ -23,7 +20,6 @@ import { useTranslation } from '../../i18n/i18n'
 import { useEffectEvent } from '../../utils/react'
 import { Button } from './Button'
 import { InputGroup, type InputGroupProps } from './Forms'
-import type { MenuItemProps } from './Menu'
 import styles from './Select.module.css'
 
 const createNew = Symbol('create')
@@ -31,19 +27,6 @@ export function getCreateNewItem(): typeof createNew {
   return createNew
 }
 
-type Option = ReactElement<
-  Pick<
-    MenuItemProps,
-    | 'roleStructure'
-    | 'tabIndex'
-    | 'selected'
-    | 'disabled'
-    | 'shouldDismissPopover'
-    | 'id'
-    | 'aria-selected'
-    | 'className'
-  >
->
 interface RenderProps {
   index: number
   id?: string
@@ -91,195 +74,8 @@ export interface SuggestProps<T> extends SelectProps<T> {
   inputValueRenderer: (item: T) => string
 }
 
-interface Tags<T> {
-  selectedItems: T[]
-  tagRenderer: (item: T) => ReactNode
-  tagKey: (item: T) => string
-  onRemove: (item: T) => void
-  onClear: () => void
-}
-
-function asOption(node: Option, selected = node.props.selected, id?: string, tabIndex = -1) {
-  return cloneElement(node, {
-    roleStructure: 'listoption',
-    tabIndex,
-    'aria-selected': !!selected,
-    selected,
-    ...(id && { id }),
-  })
-}
-
-function trigger(children: ReactNode) {
-  return isValidElement(children) ? children : <Button>{children}</Button>
-}
-
-function restoreTriggerFocus(button: RefObject<HTMLButtonElement>, closingPopup?: HTMLElement | null) {
-  requestAnimationFrame(() => {
-    // Escape can leave focus inside the exiting popup. Don't override an outside press on another field.
-    const focused = document.activeElement
-    if (focused === document.body || closingPopup?.contains(focused)) button.current?.focus({ preventScroll: true })
-  })
-}
-
 export function Select<T>(props: SelectProps<T>) {
   return props.filterable === false ? <FixedSelect {...props} /> : <SearchPicker {...props} />
-}
-
-function FixedSelect<T>({
-  children,
-  className,
-  disabled,
-  items,
-  activeItem,
-  selectedItem,
-  onActiveItemChange,
-  itemDisabled,
-  itemRenderer,
-  onItemSelect,
-  resetOnSelect,
-  popoverProps,
-}: SelectProps<T>) {
-  const [open, setOpen] = useState(false)
-  const [highlight, setHighlight] = useState<T>()
-  const button = useRef<HTMLButtonElement>(null)
-  const actions = useRef<Fixed.Root.Actions>(null)
-  const enterPressed = useRef(false)
-  const prefix = useId()
-  const choices = !open ? [] : itemDisabled ? items.filter((item) => !itemDisabled(item)) : items
-  const current = activeItem === undefined ? highlight : activeItem
-  const index = Math.max(
-    0,
-    choices.findIndex((item) => item === current),
-  )
-  const active = choices[index]
-  const activeId = choices.length ? prefix + '-' + index : undefined
-  useLayoutEffect(() => {
-    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
-  }, [activeId])
-
-  function changeOpen(next: boolean) {
-    setOpen(next)
-    if (next) {
-      if (selectedItem !== undefined && selectedItem !== null) setHighlight(selectedItem)
-      return
-    }
-    enterPressed.current = false
-    actions.current?.unmount()
-    restoreTriggerFocus(button)
-  }
-
-  function pointTo(item: T) {
-    if (activeItem === undefined) setHighlight(item)
-    onActiveItemChange?.(item, false)
-  }
-
-  const choose = useEffectEvent((item: T, event: SyntheticEvent<HTMLElement>, dismiss = true) => {
-    pointTo(resetOnSelect ? choices[0] : item)
-    onItemSelect(item, event)
-    if (dismiss) changeOpen(false)
-  })
-
-  const above = popoverProps?.placement === 'top'
-  const options = open
-    ? items.map((item, index) => {
-        const disabled = !!itemDisabled?.(item)
-        const node = itemRenderer(item, {
-          index,
-          modifiers: { active: item === active, disabled },
-          handleClick: (event) => {
-            if (!disabled) choose(item, event, node.props.shouldDismissPopover !== false)
-          },
-          handleFocus: () => pointTo(item),
-        })
-        if (disabled) return node.props.disabled ? asOption(node) : node
-        return (
-          <Fixed.Item
-            key={node.key ?? index}
-            value={item}
-            render={asOption(node, node.props.selected, item === active ? activeId : undefined)}
-            data-highlighted={item === active || undefined}
-            onClick={(event) => event.preventBaseUIHandler()}
-            onFocus={(event) => {
-              // An embedded skill count owns focus; list navigation would move it to the option.
-              if (event.target instanceof HTMLInputElement) event.preventBaseUIHandler()
-            }}
-            onKeyDown={(event) => {
-              if (event.target instanceof HTMLInputElement) {
-                event.preventBaseUIHandler()
-                event.stopPropagation()
-              }
-            }}
-          />
-        )
-      })
-    : null
-
-  return (
-    <Fixed.Root<T>
-      actionsRef={actions}
-      modal={false}
-      disabled={disabled}
-      open={open}
-      highlightItemOnHover={false}
-      onOpenChange={changeOpen}
-    >
-      <Fixed.Trigger
-        ref={button}
-        className={className}
-        render={trigger(children)}
-        aria-activedescendant={activeId}
-        onClick={(event) => {
-          if (event.detail !== 0) return
-          event.preventBaseUIHandler()
-          changeOpen(!open)
-        }}
-        onBlur={() => {
-          enterPressed.current = false
-        }}
-        onKeyDown={(event) => {
-          event.preventBaseUIHandler()
-          if (event.nativeEvent.isComposing) {
-            event.preventDefault()
-            return
-          }
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault()
-            if (!open) changeOpen(true)
-            else if (choices.length) {
-              const step = event.key === 'ArrowDown' ? 1 : -1
-              pointTo(choices[(index + step + choices.length) % choices.length])
-            }
-          } else if (open && event.key === 'Tab') {
-            changeOpen(false)
-          } else if (open && event.key === 'Enter') {
-            event.preventDefault()
-            enterPressed.current = true
-          }
-        }}
-        onKeyUp={(event) => {
-          if (event.key !== 'Enter' || !enterPressed.current) return
-          enterPressed.current = false
-          event.preventDefault()
-          if (open && choices.length && !event.nativeEvent.isComposing) choose(active, event)
-        }}
-      />
-      <Fixed.Portal>
-        <Fixed.Positioner
-          className={styles.positioner}
-          data-content-width={!popoverProps?.matchTargetWidth || undefined}
-          side={above ? 'top' : 'bottom'}
-          align={above ? 'center' : 'start'}
-          alignItemWithTrigger={false}
-          sideOffset={4}
-        >
-          {/* Keep focus on the trigger: Popup would move it to an option and dismiss on Tab. */}
-          <div className={clsx(styles.popup, popoverProps?.popoverClassName)}>
-            <Fixed.List className={styles.list}>{options}</Fixed.List>
-          </div>
-        </Fixed.Positioner>
-      </Fixed.Portal>
-    </Fixed.Root>
-  )
 }
 
 export function Suggest<T>(props: SuggestProps<T>) {
@@ -338,7 +134,7 @@ function SearchPicker<T>({
   const actions = useRef<Combobox.Root.Actions>(null)
   const anchor = useRef<HTMLDivElement>(null)
   const enterPressed = useRef(false)
-  const [activeTag, setActiveTag] = useState(-1)
+  const { activeTag, clearActiveTag, pasteTagQuery, navigateTags } = useTagNavigation(tags, changeQuery)
   const [highlight, setHighlight] = useState<T | typeof createNew | null>(null)
   const prefix = useId()
   const filtered = useMemo(
@@ -407,7 +203,7 @@ function SearchPicker<T>({
     if (controlledQuery === undefined) setDraft(value)
     onQueryChange?.(value)
     if (resetOnQuery) setHighlight(null)
-    setActiveTag(-1)
+    clearActiveTag()
   }
 
   function changeOpen(next: boolean) {
@@ -418,7 +214,7 @@ function SearchPicker<T>({
       setHighlight(selectedItem ?? null)
       popoverProps?.onOpening?.()
     } else {
-      setActiveTag(-1)
+      clearActiveTag()
       if (resetOnClose) changeQuery('')
       if (!inline) {
         const popup = document.getElementById(prefix)
@@ -442,39 +238,6 @@ function SearchPicker<T>({
     }
   })
 
-  function pasteTagQuery(event: ClipboardEvent<HTMLInputElement>) {
-    const parts = event.clipboardData.getData('text/plain').split(/[,\r\n]/)
-    // Leave a single value to the browser so it respects the caret and selection.
-    if (parts.length === 1) return
-    event.preventDefault()
-    changeQuery(
-      parts
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join(', '),
-    )
-  }
-
-  function navigateTags(event: KeyboardEvent<HTMLInputElement>) {
-    if (!tags || !tags.selectedItems.length || event.currentTarget.selectionEnd !== 0) return false
-    const last = tags.selectedItems.length - 1
-    const { key } = event
-    if (event.shiftKey || event.metaKey || event.altKey || event.ctrlKey || key === 'Home' || key === 'End') {
-      setActiveTag(-1)
-      return false
-    }
-    if (key === 'ArrowLeft' || key === 'Backspace') {
-      setActiveTag(activeTag === -1 ? last : Math.max(0, activeTag - 1))
-    } else if (key === 'ArrowRight' && activeTag !== -1) {
-      setActiveTag(activeTag === last ? -1 : activeTag + 1)
-    } else if (key !== 'Delete' || activeTag === -1) return false
-    if ((key === 'Backspace' || key === 'Delete') && activeTag !== -1) {
-      tags.onRemove(tags.selectedItems[activeTag])
-      if (!last || (key === 'Delete' && activeTag === last)) setActiveTag(-1)
-    }
-    return true
-  }
-
   function move(step: number) {
     if (!open) return changeOpen(true)
     if (index < 0) return
@@ -490,12 +253,7 @@ function SearchPicker<T>({
     <Combobox.Input
       render={
         tags ? (
-          <input
-            className={styles.tagInput}
-            id={prefix}
-            onPaste={pasteTagQuery}
-            onPointerDown={() => setActiveTag(-1)}
-          />
+          <input className={styles.tagInput} id={prefix} onPaste={pasteTagQuery} onPointerDown={clearActiveTag} />
         ) : (
           <InputGroup
             {...fieldProps}
@@ -528,7 +286,7 @@ function SearchPicker<T>({
       disabled={disabled || inputProps.disabled}
       onFocus={() => changeOpen(true)}
       onBlur={(event) => {
-        if (tags) setActiveTag(-1)
+        if (tags) clearActiveTag()
         // The portal removes tab stops on focus-out. Shift+Tab out, then Tab must reach the field again.
         if (!inline && open && event.currentTarget.tabIndex < 0) event.currentTarget.tabIndex = 0
       }}
@@ -593,37 +351,17 @@ function SearchPicker<T>({
       virtualized={items.length > windowThreshold || !!tags}
     >
       {tags ? (
-        <Combobox.Chips ref={anchor} className={clsx(styles.tags, className)} onClick={() => input?.focus()}>
-          <div className={styles.values}>
-            {tags.selectedItems.map((item, i) => (
-              <span key={tags.tagKey(item)} data-active={activeTag === i || undefined} className={styles.tag}>
-                {tags.tagRenderer(item)}
-                <Button
-                  icon={<X size={16} aria-hidden />}
-                  aria-label={t.common.delete}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setActiveTag(-1)
-                    tags.onRemove(item)
-                  }}
-                />
-              </span>
-            ))}
-            {field}
-          </div>
-          {!!tags.selectedItems.length && (
-            <Button
-              minimal
-              icon={X}
-              aria-label={clearLabel}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                setActiveTag(-1)
-                tags.onClear()
-              }}
-            />
-          )}
-        </Combobox.Chips>
+        <TagInput
+          anchor={anchor}
+          className={className}
+          tags={tags}
+          input={input}
+          activeTag={activeTag}
+          clearActiveTag={clearActiveTag}
+          clearLabel={clearLabel}
+        >
+          {field}
+        </TagInput>
       ) : inline ? (
         field
       ) : (
@@ -714,88 +452,5 @@ function SearchPicker<T>({
         </Combobox.Positioner>
       </Combobox.Portal>
     </Combobox.Root>
-  )
-}
-
-// A page is taller than the 300px viewport. Measure rendered pages instead of
-// assuming fixed row heights: headings, avatars and wrapped names differ.
-const pageSize = 20
-const windowThreshold = pageSize * 3
-
-function SearchResults({
-  count,
-  active,
-  tabStart,
-  empty,
-  children,
-}: {
-  count: number
-  active: number
-  tabStart: number
-  empty: ReactNode
-  children: (index: number) => ReactElement
-}) {
-  // A lazy catalogue can switch Combobox to virtualized mode on open.
-  // This replaces the list node without changing the page count.
-  const [root, setRoot] = useState<HTMLDivElement | null>(null)
-  const pages = count > windowThreshold ? Math.ceil(count / pageSize) : 0
-  // null keeps a page mounted. An offscreen page stores its measured row
-  // pitch; unseen pages use the standard 30px option + 4px gap.
-  const [pageRows, setPageRows] = useState(() => new Map<number, number | null>([[0, null]]))
-  const [focused, setFocused] = useState(-1)
-
-  useLayoutEffect(() => {
-    if (!root || !pages) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Reuse the exit measurement rather than forcing layout on each keystroke.
-        const updates = new Map<number, number | null>()
-        for (const { target, isIntersecting, boundingClientRect } of entries) {
-          const page = Number(target.getAttribute('data-page'))
-          if (isIntersecting) updates.set(page, null)
-          else if (target.childElementCount && boundingClientRect.height) {
-            updates.set(page, (boundingClientRect.height + 4) / target.childElementCount)
-          }
-        }
-        setPageRows((previous) => {
-          if ([...updates].every(([page, value]) => previous.get(page) === value)) return previous
-          return new Map([...previous, ...updates])
-        })
-      },
-      { root, rootMargin: '300px 0px' },
-    )
-    for (const page of root.children) observer.observe(page)
-    return () => observer.disconnect()
-  }, [root, pages])
-
-  const render = (start: number, length: number) => Array.from({ length }, (_, i) => children(start + i))
-  // Render the page above the keyboard target before scrollIntoView. Otherwise
-  // replacing its estimated height can push the highlighted row out of view.
-  const activePage = Math.floor(active / pageSize)
-  // Tab starts at the first enabled option; never unmount the focused page.
-  const pinned = [activePage, activePage - 1, Math.floor(tabStart / pageSize), focused]
-  function renderPage(_: unknown, page: number) {
-    const start = page * pageSize
-    const size = Math.min(pageSize, count - start)
-    const rowHeight = pageRows.get(page)
-    const mounted = rowHeight === null || pinned.includes(page)
-    return (
-      <div
-        key={page}
-        data-page={page}
-        role="presentation"
-        style={mounted ? undefined : { height: size * (rowHeight ?? 34) - 4 }}
-        onFocus={() => setFocused(page)}
-        onBlur={() => setFocused(-1)}
-      >
-        {mounted && render(start, size)}
-      </div>
-    )
-  }
-
-  return (
-    <Combobox.List ref={setRoot} className={styles.list}>
-      {!count ? empty : pages ? Array.from({ length: pages }, renderPage) : render(0, count)}
-    </Combobox.List>
   )
 }

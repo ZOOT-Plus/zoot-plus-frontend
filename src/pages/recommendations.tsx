@@ -11,7 +11,7 @@ import {
 
 import { OperationDrawer } from 'components/drawer/OperationDrawer'
 import { roles, rarities, coverageOptions, dayOptions, defaultMinOperationCount } from 'models/recommendation'
-import { useRecommendationView } from './useRecommendationView'
+import { useRecommendationView } from './recommendations/useRecommendationView'
 import { CatalogSearch, FilterGroup, Options, SidePanel } from './recommendations/Controls'
 import { TrainingGrid } from './recommendations/TrainingGrid'
 import styles from './recommendations/Training.module.css'
@@ -38,6 +38,7 @@ export function RecommendationsPage() {
     recommendations,
     hiddenMatches,
     activityItems,
+    stageItems,
     stageNames,
     filterKey,
   } = useRecommendationView()
@@ -63,7 +64,7 @@ export function RecommendationsPage() {
         label={t.stage}
         searchLabel={t.stage_search}
         placeholder={t.stage_placeholder}
-        items={stages ?? []}
+        items={stageItems}
         disabled={!stages}
         value={params.stageId ?? ''}
         onChange={(value) => patch('stageId', value)}

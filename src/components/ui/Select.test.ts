@@ -39,6 +39,24 @@ it('mounts each option once and commits a fixed choice once, excluding the heade
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 })
 
+it('supports Base UI typeahead without committing or taking focus from the fixed trigger', async () => {
+  const onItemSelect = vi.fn()
+  render(h(Select<string>, { ...choices, filterable: false, onItemSelect }, h(Button, { text: 'Choose' })))
+  const trigger = screen.getByRole('combobox')
+  trigger.focus()
+  enter(trigger)
+  await screen.findByRole('listbox')
+  fireEvent.keyDown(trigger, { key: 't', code: 'KeyT' })
+  await waitFor(() =>
+    expect(document.getElementById(trigger.getAttribute('aria-activedescendant')!)?.textContent).toBe('Token'),
+  )
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+  expect(onItemSelect).not.toHaveBeenCalled()
+  enter(trigger)
+  expect(onItemSelect).toHaveBeenCalledOnce()
+  expect(onItemSelect.mock.calls[0][0]).toBe('Token')
+})
+
 it('leaves focus and editing keys with an input nested in a fixed option', async () => {
   const onItemSelect = vi.fn()
   render(
