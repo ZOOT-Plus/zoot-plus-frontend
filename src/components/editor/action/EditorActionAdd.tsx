@@ -1,21 +1,18 @@
-import { Button, Callout, Card, Checkbox, TextArea } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { Callout, Card } from 'components/ui/Display'
+import { Checkbox } from 'components/ui/Forms'
+import { FilePenLine, Pencil, Plus, Timer, X } from 'lucide-react'
 import { DevTool } from '@hookform/devtools'
 
 import { useEffect, useMemo } from 'react'
 import { Control, Controller, DeepPartial, FieldErrors, UseFormSetError, useForm, useWatch } from 'react-hook-form'
 
 import { CardTitle } from 'components/CardTitle'
-import { FormField, FormField2 } from 'components/FormField'
+import { TextField, FormField } from 'components/FormField'
 import { EditorResetButton } from 'components/editor/EditorResetButton'
 import { FormError } from 'components/editor/FormError'
 import { FormSubmitButton } from 'components/editor/FormSubmitButton'
 import { EditorActionDocColor } from 'components/editor/action/EditorActionDocColor'
-import {
-  EditorActionExecPredicateCooling,
-  EditorActionExecPredicateCostChange,
-  EditorActionExecPredicateCosts,
-  EditorActionExecPredicateKills,
-} from 'components/editor/action/EditorActionExecPredicate'
 import { EditorActionOperatorDirection } from 'components/editor/action/EditorActionOperatorDirection'
 import { EditorActionOperatorLocation } from 'components/editor/action/EditorActionOperatorLocation'
 import { EditorActionTypeSelect } from 'components/editor/action/EditorActionTypeSelect'
@@ -27,11 +24,13 @@ import { findLevelByStageName } from '../../../models/level'
 import { EditorOperatorName } from '../operator/EditorOperator'
 import { EditorOperatorSkillTimes } from '../operator/EditorOperatorSkillTimes'
 import { EditorOperatorSkillUsage } from '../operator/EditorOperatorSkillUsage'
-import { EditorActionPreDelay, EditorActionRearDelay } from './EditorActionDelay'
+import { ActionConditions } from './ActionConditions'
 import { EditorActionDistance } from './EditorActionDistance'
 import { EditorActionModule } from './EditorActionModule'
 import { EditorActionRect } from './EditorActionRect'
 import { EditorActionSwipeParams } from './EditorActionSwipeParams'
+import s from './EditorActions.module.css'
+import card from '../EditorCard.module.css'
 
 export interface EditorActionAddProps {
   control: Control<CopilotDocV1.Operation>
@@ -221,18 +220,18 @@ export const EditorActionAdd = ({
 
   return (
     <form onSubmit={onSubmit}>
-      <Card className="mb-2 pb-8 pt-4 overflow-auto">
-        <div className="flex items-center mb-4">
-          <CardTitle className="mb-0" icon={isNew ? 'add' : 'edit'}>
+      <Card className={s.form}>
+        <div className={card.formHeader}>
+          <CardTitle className={card.formTitle} icon={isNew ? Plus : Pencil}>
             <span>
               {isNew ? t.components.editor.action.EditorActionAdd.add : t.components.editor.action.EditorActionAdd.edit}
               {t.components.editor.action.EditorActionAdd.action}
             </span>
           </CardTitle>
 
-          <div className="flex-1" />
+          <div className={card.spacer} />
 
-          <FormSubmitButton control={control} icon={isNew ? 'add' : 'edit'}>
+          <FormSubmitButton control={control} icon={isNew ? Plus : Pencil}>
             {isNew ? t.components.editor.action.EditorActionAdd.add : t.components.editor.action.EditorActionAdd.save}
           </FormSubmitButton>
 
@@ -244,16 +243,16 @@ export const EditorActionAdd = ({
 
         {import.meta.env.DEV && <DevTool control={control} />}
 
-        <div className="flex flex-col lg:flex-row">
-          <div className="flex flex-1">
-            <FormField2
+        <div className={s.typeRow}>
+          <div className={s.type}>
+            <FormField
               label={t.components.editor.action.EditorActionAdd.action_type}
               field="type"
               error={errors.type}
               asterisk
             >
               <EditorActionTypeSelect control={control} name="type" />
-            </FormField2>
+            </FormField>
           </div>
         </div>
 
@@ -262,8 +261,8 @@ export const EditorActionAdd = ({
           type === 'Retreat' ||
           type === 'SkillUsage' ||
           type === 'BulletTime') && (
-          <div className="flex">
-            <FormField2<CopilotDocV1.ActionDeploy | CopilotDocV1.ActionSkillOrRetreatOrBulletTime>
+          <div className={s.parameterRow}>
+            <FormField<CopilotDocV1.ActionDeploy | CopilotDocV1.ActionSkillOrRetreatOrBulletTime>
               label={t.components.editor.action.EditorActionAdd.operator_group_name}
               description={t.components.editor.action.EditorActionAdd.select_operator_description}
               field="name"
@@ -271,14 +270,12 @@ export const EditorActionAdd = ({
                 (errors as FieldErrors<CopilotDocV1.ActionDeploy | CopilotDocV1.ActionSkillOrRetreatOrBulletTime>).name
               }
               asterisk={type === 'Deploy'}
-              FormGroupProps={{
-                helperText: (
-                  <>
-                    <p>{t.components.editor.action.EditorActionAdd.search_operator_hint}</p>
-                    <p>{t.components.editor.action.EditorActionAdd.reference_group_hint}</p>
-                  </>
-                ),
-              }}
+              helperText={
+                <>
+                  <p>{t.components.editor.action.EditorActionAdd.search_operator_hint}</p>
+                  <p>{t.components.editor.action.EditorActionAdd.reference_group_hint}</p>
+                </>
+              }
             >
               <EditorOperatorName
                 shouldUnregister
@@ -292,12 +289,12 @@ export const EditorActionAdd = ({
                     t.components.editor.action.EditorActionAdd.operator_required,
                 }}
               />
-            </FormField2>
+            </FormField>
           </div>
         )}
 
         {(type === 'Deploy' || type === 'Skill' || type === 'Retreat' || type === 'BulletTime') && (
-          <div className="flex">
+          <div className={s.parameterRow}>
             <EditorActionOperatorLocation
               shouldUnregister
               actionType={type}
@@ -310,8 +307,8 @@ export const EditorActionAdd = ({
 
         {type === 'Click' && (
           <>
-            <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.click_hint}</Callout>
-            <div className="flex flex-col">
+            <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.click_hint}</Callout>
+            <div className={s.bounds}>
               <EditorActionOperatorLocation
                 shouldUnregister
                 actionType={type}
@@ -331,9 +328,9 @@ export const EditorActionAdd = ({
 
         {type === 'SetUnitLocation' && (
           <>
-            <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.set_unit_location_hint}</Callout>
-            <div className="flex">
-              <FormField2<CopilotDocV1.ActionSetUnitLocation>
+            <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.set_unit_location_hint}</Callout>
+            <div className={s.parameterRow}>
+              <FormField<CopilotDocV1.ActionSetUnitLocation>
                 label={t.components.editor.action.EditorActionAdd.operator_group_name}
                 field="name"
                 error={(errors as FieldErrors<CopilotDocV1.ActionSetUnitLocation>).name}
@@ -349,9 +346,9 @@ export const EditorActionAdd = ({
                     required: t.components.editor.action.EditorActionAdd.operator_required,
                   }}
                 />
-              </FormField2>
+              </FormField>
             </div>
-            <div className="flex">
+            <div className={s.parameterRow}>
               <EditorActionOperatorLocation
                 shouldUnregister
                 actionType={type}
@@ -365,8 +362,8 @@ export const EditorActionAdd = ({
 
         {type === 'Swipe' && (
           <>
-            <Callout className="mb-2">{t.components.editor.action.EditorActionAdd.swipe_hint}</Callout>
-            <div className="flex flex-col">
+            <Callout className={s.hint}>{t.components.editor.action.EditorActionAdd.swipe_hint}</Callout>
+            <div className={s.bounds}>
               <EditorActionRect
                 shouldUnregister
                 label={t.components.editor.action.EditorActionAdd.swipe_begin}
@@ -382,21 +379,21 @@ export const EditorActionAdd = ({
                 name="end"
               />
             </div>
-            <div className="flex mt-2">
+            <div className={s.swipe}>
               <EditorActionSwipeParams control={control} />
             </div>
           </>
         )}
 
         {type === 'Deploy' && (
-          <div className="flex">
+          <div className={s.parameterRow}>
             <EditorActionOperatorDirection shouldUnregister control={control} name="direction" />
           </div>
         )}
 
         {type === 'SkillUsage' && (
-          <div className="flex gap-2">
-            <FormField2
+          <div className={s.skillUsage}>
+            <FormField
               label={t.components.editor.action.EditorActionAdd.skill_usage}
               field="skillUsage"
               error={(errors as FieldErrors<CopilotDocV1.ActionSkillUsage>).skillUsage}
@@ -407,10 +404,10 @@ export const EditorActionAdd = ({
                 name="skillUsage"
                 defaultValue={0}
               />
-            </FormField2>
+            </FormField>
 
             {skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes && (
-              <FormField2
+              <FormField
                 label={t.components.editor.action.EditorActionAdd.skill_usage_count}
                 field="skillTimes"
                 error={(errors as FieldErrors<CopilotDocV1.ActionSkillUsage>).skillTimes}
@@ -419,7 +416,7 @@ export const EditorActionAdd = ({
                   control={control as Control<CopilotDocV1.ActionSkillUsage>}
                   name="skillTimes"
                 />
-              </FormField2>
+              </FormField>
             )}
           </div>
         )}
@@ -427,7 +424,7 @@ export const EditorActionAdd = ({
         {type === 'MoveCamera' && (
           <>
             <Callout>{t.components.editor.action.EditorActionAdd.camera_movement_hint}</Callout>
-            <div className="flex items-center mt-2">
+            <div className={s.camera}>
               <EditorActionDistance shouldUnregister control={control} name="distance" />
               <Controller
                 control={control}
@@ -444,65 +441,36 @@ export const EditorActionAdd = ({
           </>
         )}
 
-        <div className="h-px w-full bg-gray-200 mt-4 mb-6" />
+        <div className={card.separator} />
 
-        <EditorActionModule
-          title={t.components.editor.action.EditorActionAdd.execution_conditions}
-          icon="stopwatch"
-          className="font-bold"
-        >
-          <div className="flex flex-wrap">
-            <EditorActionExecPredicateKills control={control} />
-            <EditorActionExecPredicateCooling control={control} />
-          </div>
-          <div className="flex flex-wrap">
-            <EditorActionExecPredicateCosts control={control} />
-            <EditorActionExecPredicateCostChange control={control} />
-          </div>
-          <div className="flex flex-wrap">
-            <EditorActionPreDelay control={control} />
-            <EditorActionRearDelay control={control} />
-          </div>
+        <EditorActionModule title={t.components.editor.action.EditorActionAdd.execution_conditions} icon={Timer}>
+          <ActionConditions control={control} />
         </EditorActionModule>
-        <div className="h-px w-full bg-gray-200 mt-4 mb-6" />
+        <div className={card.separator} />
 
-        <EditorActionModule
-          title={t.components.editor.action.EditorActionAdd.log}
-          icon="annotation"
-          className="font-bold"
-        >
-          <div className="flex flex-col w-full">
+        <EditorActionModule title={t.components.editor.action.EditorActionAdd.log} icon={FilePenLine}>
+          <div className={s.log}>
             <EditorActionDocColor shouldUnregister control={control} name="docColor" />
 
-            <FormField
+            <TextField
               label={t.components.editor.action.EditorActionAdd.description}
-              field="doc"
+              name="doc"
               control={control}
-              ControllerProps={{
-                render: ({ field }) => (
-                  <TextArea
-                    fill
-                    rows={2}
-                    autoResize
-                    large
-                    id="doc"
-                    placeholder={t.components.editor.action.EditorActionAdd.description_placeholder}
-                    {...field}
-                    value={field.value || ''}
-                  />
-                ),
-              }}
+              placeholder={t.components.editor.action.EditorActionAdd.description_placeholder}
+              rows={2}
+              autoResize
+              large
             />
           </div>
         </EditorActionModule>
 
-        <div className="mt-4 flex">
-          <FormSubmitButton control={control} icon={isNew ? 'add' : 'edit'}>
+        <div className={s.submit}>
+          <FormSubmitButton control={control} icon={isNew ? Plus : Pencil}>
             {isNew ? t.components.editor.action.EditorActionAdd.add : t.components.editor.action.EditorActionAdd.save}
           </FormSubmitButton>
 
           {!isNew && (
-            <Button icon="cross" className="ml-2" onClick={onCancel}>
+            <Button icon={X} className={card.cancel} onClick={onCancel}>
               {t.components.editor.action.EditorActionAdd.cancel_edit}
             </Button>
           )}

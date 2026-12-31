@@ -1,5 +1,8 @@
-import { Button, Dialog, InputGroup, MenuItem } from '@blueprintjs/core'
-
+import { InputGroup } from 'components/ui/Forms'
+import { Button } from 'components/ui/Button'
+import { Dialog } from 'components/ui/Dialog'
+import { MenuItem } from 'components/ui/Menu'
+import { FileInput as FileInputIcon, Undo2 } from 'lucide-react'
 import { getOperation } from 'apis/operation'
 import { FC, useState } from 'react'
 import { useController, useForm } from 'react-hook-form'
@@ -8,7 +11,8 @@ import { useTranslation } from '../../../i18n/i18n'
 import { parseShortCode, useNewShortCodeProtocol } from '../../../models/shortCode'
 import { formatError } from '../../../utils/error'
 import { snakeCaseKeysUnicode } from '../../../utils/object'
-import { FormField2 } from '../../FormField'
+import { FormField } from '../../FormField'
+import s from './SourceEditor.module.css'
 
 interface ShortCodeForm {
   code: string
@@ -25,20 +29,17 @@ export const ShortCodeImporter: FC<{
     handleSubmit,
     control,
     setError,
-    formState: { errors, isDirty, isValid },
-  } = useForm<ShortCodeForm>()
+    formState: { errors },
+  } = useForm<ShortCodeForm>({ defaultValues: { code: '' } })
 
   const {
     field: { value, onChange },
-  } = useController({
-    control,
-    name: 'code',
-    rules: {
-      required: t.components.editor.source.ShortCodeImporter.enter_shortcode,
-    },
-  })
+  } = useController({ control, name: 'code' })
+  const code = value.trim()
 
-  const onSubmit = handleSubmit(async ({ code }) => {
+  const onSubmit = handleSubmit(async () => {
+    if (!code) return
+
     try {
       setPending(true)
 
@@ -74,37 +75,38 @@ export const ShortCodeImporter: FC<{
   return (
     <>
       <MenuItem
-        icon="backlink"
+        icon={Undo2}
         text={t.components.editor.source.ShortCodeImporter.import_shortcode}
         shouldDismissPopover={false}
         onClick={() => setDialogOpen(true)}
       />
       <Dialog
-        className="w-full max-w-xl"
+        className={s.importDialog}
         isOpen={dialogOpen}
         title={t.components.editor.source.ShortCodeImporter.import_shortcode_title}
-        icon="backlink"
+        icon={Undo2}
         onClose={() => {
           setPending(false)
           setDialogOpen(false)
         }}
       >
-        <form className="flex flex-col px-4 pt-4 pb-6" onSubmit={onSubmit}>
-          <FormField2
+        <form className={s.importForm} onSubmit={onSubmit}>
+          <FormField
             field="code"
             label={t.components.editor.source.ShortCodeImporter.shortcode_label}
             description={t.components.editor.source.ShortCodeImporter.shortcode_description}
             error={errors.code}
           >
             <InputGroup
+              id="code"
               large
               placeholder={useNewShortCodeProtocol() ? 'prts://...' : 'maa://...'}
-              value={value || ''}
+              value={value}
               onChange={onChange}
             />
-          </FormField2>
+          </FormField>
 
-          <Button disabled={!isValid && !isDirty} intent="primary" loading={pending} type="submit" icon="import" large>
+          <Button disabled={!code} intent="primary" loading={pending} type="submit" icon={FileInputIcon} large>
             {t.components.editor.source.ShortCodeImporter.import_button}
           </Button>
         </form>

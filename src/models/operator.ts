@@ -1,11 +1,22 @@
-import { IconName } from '@blueprintjs/core'
-
+import { IconValue } from 'components/ui/Icon'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Ban,
+  ChartNoAxesCombined,
+  Circle,
+  CircleAlert,
+  RefreshCw,
+  Slash,
+} from 'lucide-react'
 import { useAtomValue } from 'jotai'
 import { clamp, isEqual, mapValues, pick, uniq } from 'lodash-es'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
 
-import { DetailedSelectChoice, isChoice } from '../components/editor/DetailedSelect'
+import { DetailedSelectChoice, isChoice } from '../components/editor-shared/DetailedSelect'
 import { Language, i18n, i18nDefer, languageAtom } from '../i18n/i18n'
 import { OPERATORS, PROFESSIONS } from '../models/generated/operators.json'
 
@@ -326,7 +337,7 @@ export function adjustOperatorLevel({
 export const operatorSkillUsages: DetailedOperatorSkillUsage[] = [
   {
     type: 'choice',
-    icon: 'disable',
+    icon: Ban,
     title: i18nDefer.models.operator.skill_usage.none.title,
     altTitle: i18nDefer.models.operator.skill_usage.none.alt_title,
     value: CopilotDocV1.SkillUsageType.None,
@@ -334,7 +345,7 @@ export const operatorSkillUsages: DetailedOperatorSkillUsage[] = [
   },
   {
     type: 'choice',
-    icon: 'automatic-updates',
+    icon: RefreshCw,
     title: i18nDefer.models.operator.skill_usage.ready_to_use.title,
     altTitle: i18nDefer.models.operator.skill_usage.ready_to_use.alt_title,
     value: CopilotDocV1.SkillUsageType.ReadyToUse,
@@ -342,7 +353,7 @@ export const operatorSkillUsages: DetailedOperatorSkillUsage[] = [
   },
   {
     type: 'choice',
-    icon: 'circle',
+    icon: Circle,
     title: i18nDefer.models.operator.skill_usage.ready_to_use_times.title,
     altTitle: i18nDefer.models.operator.skill_usage.ready_to_use_times.alt_title,
     value: CopilotDocV1.SkillUsageType.ReadyToUseTimes,
@@ -350,7 +361,7 @@ export const operatorSkillUsages: DetailedOperatorSkillUsage[] = [
   },
   {
     type: 'choice',
-    icon: 'predictive-analysis',
+    icon: ChartNoAxesCombined,
     title: i18nDefer.models.operator.skill_usage.automatically.title,
     altTitle: i18nDefer.models.operator.skill_usage.automatically.alt_title,
     value: CopilotDocV1.SkillUsageType.Automatically,
@@ -366,7 +377,7 @@ export const alternativeOperatorSkillUsages: DetailedOperatorSkillUsage[] = oper
 
 const unknownSkillUsage: DetailedOperatorSkillUsage = {
   type: 'choice',
-  icon: 'error',
+  icon: CircleAlert,
   title: i18nDefer.models.operator.skill_usage.unknown.title,
   altTitle: i18nDefer.models.operator.skill_usage.unknown.title,
   value: -999,
@@ -397,7 +408,7 @@ export function getSkillUsageAltTitle(skillUsage: CopilotDocV1.SkillUsageType, s
 }
 
 export interface OperatorDirection {
-  icon?: IconName
+  icon?: IconValue
   title: () => string
   value: CopilotDocV1.Direction | null
 }
@@ -407,34 +418,34 @@ const defaultDirection: CopilotDocV1.Direction = 'None' as CopilotDocV1.Directio
 export const operatorDirections: OperatorDirection[] = [
   // TODO: remove these string literals when CopilotDocV1 can be imported
   {
-    icon: 'slash',
+    icon: Slash,
     title: i18nDefer.models.operator.direction.none,
     value: 'None' as CopilotDocV1.Direction.None,
   },
   {
-    icon: 'arrow-up',
+    icon: ArrowUp,
     title: i18nDefer.models.operator.direction.up,
     value: 'Up' as CopilotDocV1.Direction.Up,
   },
   {
-    icon: 'arrow-down',
+    icon: ArrowDown,
     title: i18nDefer.models.operator.direction.down,
     value: 'Down' as CopilotDocV1.Direction.Down,
   },
   {
-    icon: 'arrow-left',
+    icon: ArrowLeft,
     title: i18nDefer.models.operator.direction.left,
     value: 'Left' as CopilotDocV1.Direction.Left,
   },
   {
-    icon: 'arrow-right',
+    icon: ArrowRight,
     title: i18nDefer.models.operator.direction.right,
     value: 'Right' as CopilotDocV1.Direction.Right,
   },
 ]
 
 const unknownDirection: OperatorDirection = {
-  icon: 'error',
+  icon: CircleAlert,
   title: i18nDefer.models.operator.direction.unknown,
   value: null,
 }

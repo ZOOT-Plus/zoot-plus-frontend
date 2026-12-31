@@ -1,0 +1,55 @@
+.formHeader {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.formTitle {
+  margin-bottom: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.cancel {
+  margin-left: 0.5rem;
+}
+
+.separator {
+  height: 1px;
+  width: 100%;
+  margin: 1rem 0 1.5rem;
+  background-color: #e5e7eb;
+}
+
+.option {
+  margin-block: -0.5rem;
+}
+
+.optionMenu {
+  padding: 0;
+}
+
+:global(html[data-theme='light']) .editing {
+  background-color: #f3f4f6;
+}
+
+.dragging {
+  visibility: hidden;
+}
+
+.handle {
+  cursor: grab;
+  touch-action: none;
+  padding: 0.25rem;
+  margin-top: -0.25rem;
+  margin-left: -0.5rem;
+  border-radius: 1px;
+
+  &:active {
+    cursor: grabbing;
+  }
+}

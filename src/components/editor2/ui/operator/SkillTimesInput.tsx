@@ -1,4 +1,5 @@
-import { NumericInput2 } from '../../../editor/NumericInput2'
+import { NumericInput2 } from '../../../editor-shared/NumericInput2'
+import s from './SkillTimesInput.module.css'
 
 interface SkillTimesInputProps {
   value?: number
@@ -10,8 +11,8 @@ export const SkillTimesInput = ({ value, onChange }: SkillTimesInputProps) => (
   <NumericInput2
     intOnly
     min={1}
-    className="inline-flex"
-    inputClassName="!p-0 !w-8 text-center font-semibold"
+    className={s.times}
+    inputClassName={s.count}
     value={value ?? ''}
     placeholder="1"
     wheelStepSize={1}

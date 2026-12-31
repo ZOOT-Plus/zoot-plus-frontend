@@ -1,0 +1,107 @@
+.editor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-block: 1rem 4rem;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
+  width: 100%;
+  padding-inline: 2rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+}
+
+.title {
+  margin: 0 1rem 0 0.5rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.error {
+  margin-top: 1rem;
+}
+
+.content {
+  margin-right: 0.125rem;
+  padding-inline: 2rem;
+}
+
+.video,
+.sectionIntro {
+  margin-bottom: 1rem;
+}
+
+.metadata {
+  display: flex;
+  flex-direction: column;
+}
+
+.stage,
+.description {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .metadata {
+    flex-direction: row;
+  }
+
+  .stage {
+    width: 25%;
+    margin-right: 2rem;
+  }
+
+  .description {
+    width: 75%;
+  }
+}
+
+.stageInput,
+.compactStage {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.compactStage {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.stageSearch {
+  flex-grow: 1;
+}
+
+.sequence,
+.performers {
+  display: flex;
+  flex-direction: column;
+}
+
+.sequence {
+  min-height: calc(100vh - 6rem);
+}
+
+.performers,
+.actions {
+  width: 100%;
+  padding-bottom: 2rem;
+}
+
+.refresh {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: 1;
+  vertical-align: baseline;
+  text-decoration: underline;
+}

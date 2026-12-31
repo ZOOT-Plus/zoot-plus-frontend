@@ -1,16 +1,21 @@
+import { Button } from 'components/ui/Button'
+import { Card, Divider } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { InputGroup, Switch } from 'components/ui/Forms'
+import { MenuItem } from 'components/ui/Menu'
+import { InfoTip, Tooltip } from 'components/ui/Popover'
 import {
-  Button,
-  Card,
-  Classes,
-  Divider,
-  Icon,
-  InputGroup,
-  MenuItem,
-  PopoverInteractionKind,
-  Switch,
-  Tooltip,
-} from '@blueprintjs/core'
-
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Ban,
+  Circle,
+  Copy,
+  MessageSquare,
+  Users,
+  X as XIcon,
+} from 'lucide-react'
 import clsx from 'clsx'
 import { Draft } from 'immer'
 import { PrimitiveAtom, useAtom, useAtomValue, useSetAtom } from 'jotai'
@@ -29,20 +34,23 @@ import {
   getSkillUsageAltTitle,
 } from '../../../../models/operator'
 import { findActionType } from '../../../../models/types'
+import accent from '../../../ActionAccent.module.css'
 import { SortableItemProps } from '../../../dnd'
-import { DetailedSelect } from '../../../editor/DetailedSelect'
-import { NumericInput2, NumericInput2Props } from '../../../editor/NumericInput2'
+import { DetailedSelect } from '../../../editor-shared/DetailedSelect'
+import { NumericInput2, NumericInput2Props } from '../../../editor-shared/NumericInput2'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
 import { EditorAction, EditorActionByType, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
-import { createAction, updateCoordinate } from '../../core/models/action'
+import { coordinateLabels, type CoordinateName, updateCoordinate } from '../../../../models/coordinates'
+import { createAction } from '../../core/models/action'
 import { useEntityErrors, useEntityWarnings } from '../../core/validation'
 import { OperatorSelect } from '../operator/OperatorSelect'
 import { SkillTimesInput } from '../operator/SkillTimesInput'
 import { IssuesDisplay } from '../Validator'
 import { ActionLinker } from './ActionLinker'
+import s from './ActionItem.module.css'
 
-interface ActionItemProps extends Partial<SortableItemProps> {
+interface ActionItemProps extends Partial<Pick<SortableItemProps, 'attributes' | 'listeners'>> {
   className?: string
   actionAtom: PrimitiveAtom<EditorAction>
   onNextDeploy?: () => void
@@ -50,11 +58,11 @@ interface ActionItemProps extends Partial<SortableItemProps> {
 
 // extra_swipe 的取值：0 不启用，1/2/3/4 分别为上/下/左/右（与 MAA 协议一致）
 const EXTRA_SWIPE_DIRECTIONS = [
-  { value: 0, direction: undefined, icon: 'disable' },
-  { value: 1, direction: CopilotDocV1.Direction.Up, icon: 'arrow-up' },
-  { value: 2, direction: CopilotDocV1.Direction.Down, icon: 'arrow-down' },
-  { value: 3, direction: CopilotDocV1.Direction.Left, icon: 'arrow-left' },
-  { value: 4, direction: CopilotDocV1.Direction.Right, icon: 'arrow-right' },
+  { value: 0, direction: undefined, icon: Ban },
+  { value: 1, direction: CopilotDocV1.Direction.Up, icon: ArrowUp },
+  { value: 2, direction: CopilotDocV1.Direction.Down, icon: ArrowDown },
+  { value: 3, direction: CopilotDocV1.Direction.Left, icon: ArrowLeft },
+  { value: 4, direction: CopilotDocV1.Direction.Right, icon: ArrowRight },
 ] as const
 
 const deploymentKeys: Record<string, CopilotDocV1.Direction> = {
@@ -66,7 +74,7 @@ const deploymentKeys: Record<string, CopilotDocV1.Direction> = {
 }
 
 export const ActionItem: FC<ActionItemProps> = memo(
-  ({ className, actionAtom, onNextDeploy, isDragging, isSorting, attributes, listeners }) => {
+  ({ className, actionAtom, onNextDeploy, attributes, listeners }) => {
     const t = useTranslation()
     const language = useAtomValue(languageAtom)
     const edit = useEdit()
@@ -99,11 +107,6 @@ export const ActionItem: FC<ActionItemProps> = memo(
     const locationInputProps: NumericInput2Props = {
       title: action.type === CopilotDocV1.Type.Deploy ? t.components.editor2.ActionItem.direction_keys : undefined,
       selectAllOnFocus: true,
-      intOnly: true,
-      wheelStepSize: 1,
-      buttonPosition: 'none',
-      inputClassName:
-        '!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center',
       onFocus: () => setActive(true),
       onKeyDown: (e) => {
         if (action.type !== CopilotDocV1.Type.Deploy || e.nativeEvent.isComposing || e.ctrlKey || e.altKey || e.metaKey)
@@ -147,43 +150,18 @@ export const ActionItem: FC<ActionItemProps> = memo(
 
     return (
       <div onMouseDownCapture={() => setActive(true)}>
-        <ActionLinker actionAtom={actionAtom} isDragging={isDragging} isSorting={isSorting} />
-        <Card className={clsx(className, 'card-shadow-subtle !p-0 !rounded overflow-hidden', typeInfo.accentText)}>
-          <div className="flex flex-wrap items-center !text-inherit">
+        <ActionLinker actionAtom={actionAtom} />
+        <Card className={clsx(className, 'card-shadow-subtle', s.card, accent[typeInfo.value])}>
+          <div className={s.row}>
             <h4
-              className={clsx(
-                'relative shrink-0 self-stretch w-[5em] text-2xl font-serif bg-gray-100 dark:bg-gray-700 cursor-move select-none touch-manipulation',
-                // regarding the calc(), we try to make the right border tilt by 12deg, so the x coordinate
-                // of the bottom right corner will be 100% - height * tan(12deg), where height turns out to be 4.5rem
-                '[clip-path:polygon(0_0,100%_0,calc(100%-.96rem)_100%,0_100%)]',
-                language === 'cn' && 'font-bold',
-              )}
+              className={clsx(s.handle, language === 'cn' && s.chinese, active && s.active)}
               {...attributes}
               {...listeners}
             >
-              <div
-                className={clsx(
-                  'p-1 pl-2 w-full',
-                  // hide the underneath element later to avoid edge cases where the above element does not align perfectly
-                  active && 'opacity-0 transition-opacity delay-100',
-                )}
-              >
-                {typeInfo.shortTitle()}
-              </div>
-              <div
-                className={clsx(
-                  'p-1 pl-2 w-full',
-                  'absolute top-0 bottom-0 left-0 text-white transition-[clip-path]',
-                  typeInfo.accentBg,
-                  active
-                    ? '[clip-path:polygon(0_0,100%_0,100%_100%,0_100%)]'
-                    : '[clip-path:polygon(0_0,4px_0,4px_100%,0_100%)]',
-                )}
-              >
-                {typeInfo.shortTitle()}
-              </div>
+              <div className={s.title}>{typeInfo.shortTitle()}</div>
+              <div className={s.overlay}>{typeInfo.shortTitle()}</div>
             </h4>
-            <div className="flex-[0_1_1rem]" />
+            <div className={s.typeGap} />
             {renderForTypes(
               [
                 CopilotDocV1.Type.Deploy,
@@ -207,222 +185,88 @@ export const ActionItem: FC<ActionItemProps> = memo(
               ],
               ({ action, setAction }) => (
                 <>
-                  <div className="grow self-stretch max-w-10 flex flex-col items-center text-xs">
+                  <div className={s.separator}>
                     {action.type === CopilotDocV1.Type.Skill ||
                     action.type === CopilotDocV1.Type.Retreat ||
                     action.type === CopilotDocV1.Type.BulletTime ? (
                       <>
-                        <Divider className="grow rotate-12 ml-3" />
+                        <Divider className={s.beforeOr} />
                         <Tooltip placement="top" content={t.components.editor2.ActionItem.target_or_location}>
                           {t.components.editor2.ActionItem.or}
                         </Tooltip>
-                        <Divider className="grow rotate-12 mr-3" />
+                        <Divider className={s.afterOr} />
                       </>
                     ) : (
-                      <Divider className="grow rotate-12" />
+                      <Divider className={s.rule} />
                     )}
                   </div>
-                  <div className="shrink-0">
-                    <div className="flex items-center text-3xl">
-                      <span className="text-gray-300 dark:text-gray-600">{'('}</span>
-                      <NumericInput2
-                        {...locationInputProps}
-                        data-coordinate="x"
-                        aria-label={t.components.editor.action.EditorActionOperatorLocation.x_coordinate}
-                        style={{
-                          width: String(action.location?.[0] ?? 0).length + 'ch',
-                        }}
-                        value={action.location?.[0] ?? ''}
-                        onValueChange={(v) => {
-                          edit(() => {
-                            setAction((draft) => {
-                              draft.location = updateCoordinate(draft.location, 0, v, 2)
-                            })
-                            return {
-                              action: 'set-action-location-x',
-                              desc: i18n.actions.editor2.set_action_location,
-                              squashBy: action.id,
-                            }
-                          })
-                        }}
-                      />
-                      <span className="mt-3 text-gray-300 dark:text-gray-600 text-xl font-serif">,</span>
-                      <NumericInput2
-                        {...locationInputProps}
-                        aria-label={t.components.editor.action.EditorActionOperatorLocation.y_coordinate}
-                        style={{
-                          width: String(action.location?.[1] ?? 0).length + 'ch',
-                        }}
-                        value={action.location?.[1] ?? ''}
-                        onValueChange={(v) => {
-                          edit(() => {
-                            setAction((draft) => {
-                              draft.location = updateCoordinate(draft.location, 1, v, 2)
-                            })
-                            return {
-                              action: 'set-action-location-y',
-                              desc: i18n.actions.editor2.set_action_location,
-                              squashBy: action.id,
-                            }
-                          })
-                        }}
-                      />
-                      <span className="text-gray-300 dark:text-gray-600">{')'}</span>
-                    </div>
-                    <div className="text-xs text-gray-500">{t.components.editor2.label.operation.actions.location}</div>
-                  </div>
+                  <CoordinateField
+                    id={action.id}
+                    name="location"
+                    value={action.location}
+                    inputProps={locationInputProps}
+                    onChange={(index, next) =>
+                      setAction((draft) => {
+                        draft.location = updateCoordinate(draft.location, index, next, 2)
+                      })
+                    }
+                  />
                 </>
               ),
             )}
             {renderForTypes([CopilotDocV1.Type.Click], ({ action, setAction }) => (
               <>
-                <div className="shrink-0">
-                  <div className="flex items-center text-3xl">
-                    <span className="text-gray-300 dark:text-gray-600">{'('}</span>
-                    <NumericInput2
-                      intOnly
-                      buttonPosition="none"
-                      inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
-                      style={{
-                        width: String(action.location?.[0] ?? 0).length + 'ch',
-                      }}
-                      value={action.location?.[0] ?? ''}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.location = updateCoordinate(draft.location, 0, v, 2)
-                          })
-                          return {
-                            action: 'set-action-location-x',
-                            desc: i18n.actions.editor2.set_action_location,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className="mt-3 text-gray-300 dark:text-gray-600 text-xl font-serif">,</span>
-                    <NumericInput2
-                      intOnly
-                      buttonPosition="none"
-                      inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
-                      style={{
-                        width: String(action.location?.[1] ?? 0).length + 'ch',
-                      }}
-                      value={action.location?.[1] ?? ''}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.location = updateCoordinate(draft.location, 1, v, 2)
-                          })
-                          return {
-                            action: 'set-action-location-y',
-                            desc: i18n.actions.editor2.set_action_location,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className="text-gray-300 dark:text-gray-600">{')'}</span>
-                  </div>
-                  <div className="text-xs text-gray-500">{t.components.editor2.label.operation.actions.location}</div>
-                </div>
-                <div className="grow self-stretch max-w-10 flex flex-col items-center text-xs">
-                  <Divider className="grow rotate-12 ml-3" />
+                <CoordinateField
+                  id={action.id}
+                  name="location"
+                  value={action.location}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.location = updateCoordinate(draft.location, index, next, 2)
+                    })
+                  }
+                />
+                <div className={s.separator}>
+                  <Divider className={s.beforeOr} />
                   <Tooltip placement="top" content={t.components.editor2.ActionItem.rect_or_location}>
                     {t.components.editor2.ActionItem.or}
                   </Tooltip>
-                  <Divider className="grow rotate-12 mr-3" />
+                  <Divider className={s.afterOr} />
                 </div>
-                <div className="shrink-0">
-                  <div className="flex items-center text-2xl">
-                    <span className="text-gray-300 dark:text-gray-600">{'['}</span>
-                    <RectInput
-                      value={action.rect}
-                      onChange={(value) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.rect = value
-                          })
-                          return {
-                            action: 'set-action-rect',
-                            desc: i18n.actions.editor2.set_action_rect,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className="text-gray-300 dark:text-gray-600">{']'}</span>
-                  </div>
-                  <div className="text-xs text-gray-500">{t.components.editor2.label.operation.actions.rect}</div>
-                </div>
+                <CoordinateField
+                  id={action.id}
+                  name="rect"
+                  value={action.rect}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.rect = updateCoordinate(draft.rect, index, next, 4)
+                    })
+                  }
+                />
               </>
             ))}
             {renderForTypes([CopilotDocV1.Type.MoveCamera], ({ action, setAction }) => (
               <>
-                <div className="grow self-stretch max-w-10 flex flex-col items-center text-xs">
-                  <Divider className="grow rotate-12" />
+                <div className={s.separator}>
+                  <Divider className={s.rule} />
                 </div>
-                <div className="shrink-0">
-                  <div className="flex items-center text-3xl">
-                    <span className="text-gray-300 dark:text-gray-600">{'('}</span>
-                    <NumericInput2
-                      buttonPosition="none"
-                      inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
-                      value={action.distance?.[0] ?? ''}
-                      style={{
-                        width: String(action.distance?.[0] ?? 0).length + 'ch',
-                      }}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.distance = updateCoordinate(draft.distance, 0, v, 2)
-                          })
-                          return {
-                            action: 'set-action-distance-x',
-                            desc: i18n.actions.editor2.set_action_distance,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className="mt-3 text-gray-300 dark:text-gray-600 text-xl font-serif">,</span>
-                    <NumericInput2
-                      buttonPosition="none"
-                      inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit text-3xl font-semibold text-center"
-                      value={action.distance?.[1] ?? ''}
-                      style={{
-                        width: String(action.distance?.[1] ?? 0).length + 'ch',
-                      }}
-                      wheelStepSize={1}
-                      onValueChange={(v) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.distance = updateCoordinate(draft.distance, 1, v, 2)
-                          })
-                          return {
-                            action: 'set-action-distance-y',
-                            desc: i18n.actions.editor2.set_action_distance,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                    <span className="text-gray-300 dark:text-gray-600">{')'}</span>
-                  </div>
-                  <div className="text-xs text-gray-500">{t.components.editor2.label.operation.actions.distance}</div>
-                </div>
-                <div className="grow self-stretch max-w-10 flex flex-col items-center text-xs">
-                  <Divider className="grow rotate-12" />
+                <CoordinateField
+                  id={action.id}
+                  name="distance"
+                  value={action.distance}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.distance = updateCoordinate(draft.distance, index, next, 2)
+                    })
+                  }
+                />
+                <div className={s.separator}>
+                  <Divider className={s.rule} />
                 </div>
                 <Switch
-                  className="mt-2 !mb-0"
+                  className={s.keepKills}
                   labelElement={
-                    <span className="text-xs font-normal">
-                      {t.components.editor2.label.operation.actions.keep_kills}
-                    </span>
+                    <span className={s.switchLabel}>{t.components.editor2.label.operation.actions.keep_kills}</span>
                   }
                   checked={action.keepKills ?? false}
                   onChange={(e) => {
@@ -447,73 +291,44 @@ export const ActionItem: FC<ActionItemProps> = memo(
             ))}
             {renderForTypes([CopilotDocV1.Type.Swipe], ({ action, setAction }) => (
               <>
-                <div className="grow self-stretch max-w-10 flex flex-col items-center text-xs">
-                  <Divider className="grow rotate-12" />
+                <div className={s.separator}>
+                  <Divider className={s.rule} />
                 </div>
-                <div className="shrink-0">
-                  <div className="flex items-center text-xl">
-                    <RectInput
-                      value={action.begin}
-                      onChange={(value) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.begin = value
-                          })
-                          return {
-                            action: 'set-action-begin',
-                            desc: i18n.actions.editor2.set_action_begin,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                  </div>
-                  <div className="text-xs text-gray-500">{t.components.editor2.label.operation.actions.begin}</div>
-                </div>
-                <Icon
-                  className="mx-1 mb-4 shrink-0 self-end text-gray-400 dark:text-gray-500"
-                  icon="arrow-right"
-                  size={20}
+                <CoordinateField
+                  id={action.id}
+                  name="begin"
+                  value={action.begin}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.begin = updateCoordinate(draft.begin, index, next, 4)
+                    })
+                  }
                 />
-                <div className="shrink-0">
-                  <div className="flex items-center text-xl">
-                    <RectInput
-                      value={action.end}
-                      onChange={(value) => {
-                        edit(() => {
-                          setAction((draft) => {
-                            draft.end = value
-                          })
-                          return {
-                            action: 'set-action-end',
-                            desc: i18n.actions.editor2.set_action_end,
-                            squashBy: action.id,
-                          }
-                        })
-                      }}
-                    />
-                  </div>
-                  <div className="text-xs text-gray-500">{t.components.editor2.label.operation.actions.end}</div>
-                </div>
+                <Icon className={s.swipeArrow} icon={ArrowRight} size={20} />
+                <CoordinateField
+                  id={action.id}
+                  name="end"
+                  value={action.end}
+                  onChange={(index, next) =>
+                    setAction((draft) => {
+                      draft.end = updateCoordinate(draft.end, index, next, 4)
+                    })
+                  }
+                />
               </>
             ))}
             {renderForTypes([CopilotDocV1.Type.Deploy], ({ action }) => (
               <>
-                <div className="grow self-stretch max-w-10 flex items-stretch justify-center">
-                  <Divider className="rotate-12" />
+                <div className={s.sectionBreak}>
+                  <Divider className={s.slant} />
                 </div>
-                <div className="mt-2 !text-inherit">
-                  <div className="flex items-center !text-inherit">
+                <div className={s.direction}>
+                  <div className={s.directions}>
                     {Object.values(CopilotDocV1.Direction).map((dir) => (
                       <Button
                         small
                         minimal
-                        className={clsx(
-                          '!px-2.5 !bg-transparent [&_.bp6-icon]:!text-current',
-                          action.direction === dir
-                            ? '!text-inherit drop-shadow'
-                            : '!text-gray-200 hover:!text-gray-400',
-                        )}
+                        className={s.arrow}
                         key={dir}
                         active={action.direction === dir}
                         title={findOperatorDirection(dir).title()}
@@ -523,26 +338,23 @@ export const ActionItem: FC<ActionItemProps> = memo(
                             size={24}
                             icon={
                               dir === CopilotDocV1.Direction.Left
-                                ? 'arrow-left'
+                                ? ArrowLeft
                                 : dir === CopilotDocV1.Direction.Right
-                                  ? 'arrow-right'
+                                  ? ArrowRight
                                   : dir === CopilotDocV1.Direction.Up
-                                    ? 'arrow-up'
+                                    ? ArrowUp
                                     : dir === CopilotDocV1.Direction.Down
-                                      ? 'arrow-down'
-                                      : 'disable'
+                                      ? ArrowDown
+                                      : Ban
                             }
                           />
                         }
                       />
                     ))}
                   </div>
-                  <div
-                    className="ml-1 mt-1 text-xs text-gray-500"
-                    title={t.components.editor2.ActionItem.direction_keys}
-                  >
+                  <div className={s.directionHint} title={t.components.editor2.ActionItem.direction_keys}>
                     {t.components.editor2.label.operation.actions.direction} · WASD / X
-                    {nextDeploy && <span className="ml-2">{t.components.editor2.ActionItem.next_deploy}</span>}
+                    {nextDeploy && <span className={s.nextDeploy}>{t.components.editor2.ActionItem.next_deploy}</span>}
                   </div>
                 </div>
               </>
@@ -550,11 +362,11 @@ export const ActionItem: FC<ActionItemProps> = memo(
             {renderForTypes([CopilotDocV1.Type.SkillUsage], ({ action, setAction }) => {
               return (
                 <>
-                  <div className="grow self-stretch max-w-10 flex items-stretch justify-center">
-                    <Divider className="rotate-12" />
+                  <div className={s.sectionBreak}>
+                    <Divider className={s.slant} />
                   </div>
-                  <div className="">
-                    <div className="flex items-baseline gap-1 text-xl">
+                  <div>
+                    <div className={s.usage}>
                       <DetailedSelect
                         items={alternativeOperatorSkillUsages.map((item) =>
                           item.value === CopilotDocV1.SkillUsageType.ReadyToUseTimes
@@ -566,7 +378,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                                 description: (
                                   <>
                                     <div>{item.description()}</div>
-                                    <span className="mr-2 text-lg">x</span>
+                                    <span className={s.multiplier}>x</span>
                                     <SkillTimesInput
                                       value={action.skillTimes}
                                       onChange={(skillTimes) => {
@@ -603,7 +415,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       >
                         <Button
                           minimal
-                          className="-ml-1 !px-1 !py-0 !text-xl !font-normal !text-inherit"
+                          className={s.chooseUsage}
                           text={
                             action.skillUsage
                               ? getSkillUsageAltTitle(action.skillUsage, action.skillTimes)
@@ -612,18 +424,16 @@ export const ActionItem: FC<ActionItemProps> = memo(
                         />
                       </DetailedSelect>
                     </div>
-                    <div className="text-xs text-gray-500">
-                      {t.components.editor2.label.operation.actions.skill_usage}
-                    </div>
+                    <div className={s.caption}>{t.components.editor2.label.operation.actions.skill_usage}</div>
                   </div>
                 </>
               )
             })}
-            <div className="ml-auto flex">
+            <div className={s.options}>
               <Button
                 minimal
                 large
-                icon="comment"
+                icon={MessageSquare}
                 title={t.components.editor2.ActionItem.add_doc}
                 disabled={doc !== undefined}
                 onClick={() => {
@@ -634,7 +444,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
               <Button
                 minimal
                 large
-                icon="duplicate"
+                icon={Copy}
                 title={t.components.editor2.ActionItem.duplicate}
                 onClick={() => {
                   edit(() => {
@@ -653,7 +463,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
               <Button
                 minimal
                 large
-                icon="cross"
+                icon={XIcon}
                 title={t.components.editor2.ActionItem.delete}
                 intent="danger"
                 onClick={() => {
@@ -672,14 +482,14 @@ export const ActionItem: FC<ActionItemProps> = memo(
             </div>
           </div>
           {renderForTypes([CopilotDocV1.Type.Swipe], ({ action, setAction }) => (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-gray-200 px-3 py-1.5 dark:border-gray-700">
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-gray-500">{t.components.editor2.label.operation.actions.duration}</span>
+            <div className={s.swipe}>
+              <div className={s.parameter}>
+                <span className={s.caption}>{t.components.editor2.label.operation.actions.duration}</span>
                 <NumericInput2
                   intOnly
                   min={0}
                   buttonPosition="none"
-                  inputClassName="!w-12 !p-0 !h-5 !leading-none !rounded-r-md text-center font-semibold !text-inherit"
+                  inputClassName={s.duration}
                   placeholder="0"
                   value={action.duration ?? ''}
                   wheelStepSize={10}
@@ -701,10 +511,8 @@ export const ActionItem: FC<ActionItemProps> = memo(
                   }}
                 />
               </div>
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-gray-500">
-                  {t.components.editor2.label.operation.actions.extra_swipe}
-                </span>
+              <div className={s.parameter}>
+                <span className={s.caption}>{t.components.editor2.label.operation.actions.extra_swipe}</span>
                 {EXTRA_SWIPE_DIRECTIONS.map(({ value, direction, icon }) => {
                   const active = (action.extraSwipe ?? 0) === value
                   return (
@@ -712,10 +520,7 @@ export const ActionItem: FC<ActionItemProps> = memo(
                       key={value}
                       small
                       minimal
-                      className={clsx(
-                        '!px-1.5 !bg-transparent [&_.bp6-icon]:!text-current',
-                        active ? '!text-inherit drop-shadow' : '!text-gray-300 hover:!text-gray-400',
-                      )}
+                      className={s.extraArrow}
                       active={active}
                       title={
                         direction ? findOperatorDirection(direction).title() : t.components.editor2.ActionItem.disabled
@@ -743,15 +548,15 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 })}
               </div>
               {(['slopeIn', 'slopeOut'] as const).map((key) => (
-                <div className="flex items-center gap-1" key={key}>
-                  <span className="text-xs text-gray-500">
+                <div className={s.parameter} key={key}>
+                  <span className={s.caption}>
                     {t.components.editor2.label.operation.actions[key === 'slopeIn' ? 'slope_in' : 'slope_out']}
                   </span>
                   <NumericInput2
                     intOnly
                     min={0}
                     buttonPosition="none"
-                    inputClassName="!w-10 !p-0 !h-5 !leading-none !rounded-r-md text-center font-semibold !text-inherit"
+                    inputClassName={s.slope}
                     placeholder="10"
                     value={action[key] ?? ''}
                     wheelStepSize={1}
@@ -777,9 +582,9 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 </div>
               ))}
               <Switch
-                className="!mb-0"
+                className={s.toggle}
                 labelElement={
-                  <span className="text-xs font-normal">{t.components.editor2.label.operation.actions.with_pause}</span>
+                  <span className={s.switchLabel}>{t.components.editor2.label.operation.actions.with_pause}</span>
                 }
                 checked={action.withPause ?? false}
                 onChange={(e) => {
@@ -800,18 +605,18 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 }}
               />
               <Switch
-                className="!mb-0"
+                className={s.toggle}
                 labelElement={
-                  <span className="text-xs font-normal">
+                  <span className={s.switchLabel}>
                     {t.components.editor2.label.operation.actions.high_resolution_swipe_fix}
-                    <Tooltip
-                      className="!inline-block !mt-0"
-                      interactionKind={PopoverInteractionKind.HOVER}
-                      content={t.components.editor2.label.operation.actions.high_resolution_swipe_fix_tip}
-                    >
-                      <Icon className="ml-1 cursor-help" icon="help" />
-                    </Tooltip>
                   </span>
+                }
+                labelAction={
+                  <InfoTip
+                    iconClassName={s.helpIcon}
+                    className={s.help}
+                    content={t.components.editor2.label.operation.actions.high_resolution_swipe_fix_tip}
+                  />
                 }
                 checked={action.highResolutionSwipeFix ?? false}
                 onChange={(e) => {
@@ -834,20 +639,20 @@ export const ActionItem: FC<ActionItemProps> = memo(
             </div>
           ))}
           {(doc !== undefined || action.docColor !== undefined) && (
-            <div data-doc-section className="flex items-center bg-gray-200 text-gray-500">
+            <div data-doc-section className={s.doc}>
               <Select
                 filterable={false}
                 items={actionDocColors}
                 itemRenderer={(color, { index, handleClick, handleFocus, modifiers }) => (
                   <MenuItem
                     key={color.value}
-                    className={modifiers.active ? Classes.ACTIVE : undefined}
+                    active={modifiers.active}
                     style={{ color: color.value }}
                     onClick={handleClick}
                     onFocus={handleFocus}
                     text={
-                      <div className="flex items-center gap-2">
-                        <Icon icon="full-circle" />
+                      <div className={s.colorOption}>
+                        <Icon icon={Circle} filled />
                         {color.title()}
                       </div>
                     }
@@ -866,10 +671,10 @@ export const ActionItem: FC<ActionItemProps> = memo(
                   })
                 }}
               >
-                <Button minimal className="relative !p-1">
-                  <Icon icon="comment" className="!mr-0" />
+                <Button minimal className={s.colorButton}>
+                  <Icon icon={MessageSquare} className={s.docIcon} />
                   <span
-                    className="absolute bottom-0.5 right-0.5 w-2 h-2 rounded-full"
+                    className={s.colorDot}
                     style={{
                       backgroundColor: action.docColor ?? actionDocColors[0].value,
                     }}
@@ -877,8 +682,8 @@ export const ActionItem: FC<ActionItemProps> = memo(
                 </Button>
               </Select>
               <InputGroup
-                className="grow"
-                inputClassName="!px-1 !bg-transparent focus:!bg-gray-100 !border-0 !rounded-none !shadow-none text-xs"
+                className={s.docField}
+                inputClassName={s.note}
                 style={{
                   color: action.docColor ?? actionDocColors[0].value,
                 }}
@@ -989,7 +794,7 @@ const ActionTarget: FC<{
   return (
     <OperatorSelect
       showCandidates
-      className="shrink-0"
+      className={s.field}
       operatorId={operatorId}
       value={name}
       onSelect={(name, { role }) => {
@@ -1002,28 +807,28 @@ const ActionTarget: FC<{
         })
       }}
     >
-      <Button minimal className="my-1 !p-0 !border-0">
-        <div className="flex items-center">
+      <Button minimal className={s.targetButton}>
+        <div className={s.target}>
           <OperatorAvatar
-            className="w-16 h-16"
+            className={s.avatar}
             id={operatorId}
             name={isGroup ? undefined : name}
-            fallback={isGroup ? <Icon icon="people" size={32} /> : name}
+            fallback={isGroup ? <Icon icon={Users} size={32} /> : name}
             sourceSize={96}
           />
-          <div className="ml-1 w-[6.5em]">
+          <div className={s.identity}>
             <div
-              className={clsx('leading-4 tracking-tighter', displayName && displayName?.length > 6 && 'text-xs')}
+              className={clsx(s.targetName, displayName && displayName.length > 6 && s.longName)}
               title={displayName}
             >
               {displayName === undefined ? (
-                <span className="text-gray-500">{t.components.editor2.ActionItem.select_target}</span>
+                <span className={s.placeholder}>{t.components.editor2.ActionItem.select_target}</span>
               ) : (
                 displayName
               )}
             </div>
-            <Divider className="m-0 mr-1" />
-            <div className="text-gray-500 text-xs font-normal truncate">{subtitle}</div>
+            <Divider className={s.divider} />
+            <div className={s.subtitle}>{subtitle}</div>
           </div>
         </div>
       </Button>
@@ -1031,38 +836,66 @@ const ActionTarget: FC<{
   )
 }
 
-type Rect = NonNullable<EditorActionByType<CopilotDocV1.Type.Click>['rect']>
+interface CoordinateFieldProps {
+  id: string
+  name: CoordinateName
+  value?: (number | null | undefined)[]
+  inputProps?: NumericInput2Props
+  onChange: (index: number, next: number) => void
+}
 
-// 720p 基准像素矩形 [x, y, w, h] 的逐位输入，字号继承父容器。
-// 清空输入时 NumericInput2 回调 NaN，转成 undefined；全部清空时把整个字段置空以便 ｢未填｣ 与 ｢已填｣ 可区分
-const RectInput: FC<{
-  value: Rect | undefined
-  onChange: (value: Rect | undefined) => void
-}> = ({ value, onChange }) => (
-  <>
-    {[0, 1, 2, 3].map((index, i) => (
-      <Fragment key={index}>
-        {i > 0 && <span className="mt-1 -ml-px mr-px text-gray-300 dark:text-gray-600 text-xl font-serif">,</span>}
-        <NumericInput2
-          intOnly
-          buttonPosition="none"
-          inputClassName="!min-w-[2ch] mx-px mt-1 !p-0 !leading-3 hover:!bg-gray-100 focus:!bg-gray-100 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none !text-inherit font-semibold text-center"
-          style={{ width: String(value?.[index] ?? 0).length + 'ch' }}
-          value={value?.[index] ?? ''}
-          wheelStepSize={1}
-          onValueChange={(v) => onChange(updateCoordinate(value, index, v, 4))}
-        />
-      </Fragment>
-    ))}
-  </>
-)
+function CoordinateField({ id, name, value, inputProps, onChange }: CoordinateFieldProps) {
+  const t = useTranslation()
+  const edit = useEdit()
+  const labels = coordinateLabels(t, name)
+  const caption = t.components.editor2.label.operation.actions[name]
+  const point = labels.length === 2
+  const rect = name === 'rect'
+  return (
+    <div className={s.field}>
+      <div className={point ? s.point : rect ? s.rectangle : s.swipePoint}>
+        {(point || rect) && <span className={s.bracket}>{point ? '(' : '['}</span>}
+        {labels.map((label, i) => (
+          <Fragment key={i}>
+            {i > 0 && <span className={point ? s.comma : s.rectangleComma}>,</span>}
+            <NumericInput2
+              intOnly={name !== 'distance'}
+              buttonPosition="none"
+              wheelStepSize={1}
+              inputClassName={point ? s.coordinate : s.edge}
+              {...inputProps}
+              aria-label={point ? label : caption + ' ' + label}
+              data-coordinate={inputProps && i === 0 ? 'x' : undefined}
+              style={{ width: String(value?.[i] ?? 0).length + 'ch' }}
+              value={value?.[i] ?? ''}
+              onValueChange={(next) =>
+                edit(() => {
+                  onChange(i, next)
+                  // Point axes have independent undo groups; a whole pixel rectangle is one edit.
+                  return {
+                    action: 'set-action-' + name + (point ? (i === 0 ? '-x' : '-y') : ''),
+                    desc: t.actions.editor2[`set_action_${name}`],
+                    squashBy: id,
+                  }
+                })
+              }
+            />
+          </Fragment>
+        ))}
+        {(point || rect) && <span className={s.bracket}>{point ? ')' : ']'}</span>}
+      </div>
+      <div className={s.caption}>{caption}</div>
+    </div>
+  )
+}
+
 const ActionIssues: FC<{ id: string }> = ({ id }) => {
   const errors = useEntityErrors(id)
   const warnings = useEntityWarnings(id)
 
   return (
     <IssuesDisplay
-      className="!rounded-none"
+      className={s.issues}
       errors={errors?.map(({ message, fieldLabel }) => (fieldLabel ? fieldLabel + ': ' : '') + message)}
       warnings={warnings?.map(({ message, fieldLabel }) => (fieldLabel ? fieldLabel + ': ' : '') + message)}
     />

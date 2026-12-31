@@ -1,5 +1,5 @@
-import { MenuItem } from '@blueprintjs/core'
-
+import { MenuItem } from 'components/ui/Menu'
+import { FolderOpen } from 'lucide-react'
 import { ChangeEventHandler, FC, useRef } from 'react'
 
 import { useTranslation } from '../../../i18n/i18n'
@@ -30,13 +30,13 @@ export const FileImporter: FC<{ onImport: (content: string) => void }> = ({ onIm
   return (
     <>
       <MenuItem
-        icon="document-open"
+        icon={FolderOpen}
         shouldDismissPopover={false}
         onClick={() => inputRef.current?.click()}
         text={
           <>
             {t.components.editor.source.FileImporter.import_local_file}
-            <input className="hidden" type="file" accept="application/json" ref={inputRef} onChange={handleUpload} />
+            <input hidden type="file" accept="application/json" ref={inputRef} onChange={handleUpload} />
           </>
         }
       />

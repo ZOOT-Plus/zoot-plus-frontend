@@ -1,5 +1,4 @@
-import { NonIdealState } from '@blueprintjs/core'
-
+import { NonIdealState } from 'components/ui/Display'
 import { useTranslation } from '../../../../i18n/i18n'
 
 export const OperatorNoData = () => {

@@ -1,5 +1,5 @@
-import { Button } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Pencil, Plus, X } from 'lucide-react'
 import { useCallback, useEffect } from 'react'
 import { SubmitHandler, UseFormSetError, useForm } from 'react-hook-form'
 
@@ -10,12 +10,14 @@ import { FormSubmitButton } from 'components/editor/FormSubmitButton'
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
-import { FormField2 } from '../../FormField'
+import { FormField } from '../../FormField'
 import { EditorOperatorName } from './EditorOperator'
 import { EditorOperatorGroupSelect } from './EditorOperatorGroupSelect'
 import { EditorOperatorSkill } from './EditorOperatorSkill'
 import { EditorOperatorSkillTimes } from './EditorOperatorSkillTimes'
 import { EditorOperatorSkillUsage } from './EditorOperatorSkillUsage'
+import s from './EditorPerformer.module.css'
+import card from '../EditorCard.module.css'
 
 export interface EditorOperatorFormValues extends CopilotDocV1.Operator {
   groupName?: string
@@ -96,12 +98,12 @@ export const EditorPerformerOperator = ({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <div className="flex items-center mb-4">
-        <CardTitle className="mb-0" icon="add">
+      <div className={card.formHeader}>
+        <CardTitle className={card.formTitle} icon={Plus}>
           {categorySelector}
         </CardTitle>
 
-        <div className="flex-1" />
+        <div className={card.spacer} />
 
         <EditorResetButton<CopilotDocV1.Operator>
           reset={reset}
@@ -109,65 +111,63 @@ export const EditorPerformerOperator = ({
         />
       </div>
 
-      <FormField2
+      <FormField
         label={t.components.editor.operator.EditorPerformerOperator.operator_name}
         description={t.components.editor.operator.EditorPerformerOperator.operator_description}
         field="name"
         error={errors.name}
         asterisk
-        FormGroupProps={{
-          helperText: t.components.editor.operator.EditorPerformerOperator.search_hint,
-        }}
+        helperText={t.components.editor.operator.EditorPerformerOperator.search_hint}
       >
         <EditorOperatorName control={control} name="name" />
-      </FormField2>
+      </FormField>
 
-      <FormField2
+      <FormField
         label={t.components.editor.operator.EditorPerformerOperator.group_membership}
         description={t.components.editor.operator.EditorPerformerOperator.group_membership_description}
         field="groupName"
         error={errors.groupName}
       >
         <EditorOperatorGroupSelect groups={groups} control={control} name="groupName" />
-      </FormField2>
+      </FormField>
 
-      <div className="flex flex-col lg:flex-row gap-2 flex-wrap">
-        <FormField2
+      <div className={s.skillFields}>
+        <FormField
           label={t.components.editor.operator.EditorPerformerOperator.skill}
           field="skill"
           error={errors.skill}
         >
           <EditorOperatorSkill control={control} name="skill" />
-        </FormField2>
+        </FormField>
 
-        <FormField2
+        <FormField
           label={t.components.editor.operator.EditorPerformerOperator.skill_usage}
           field="skillUsage"
           error={errors.skillUsage}
         >
           <EditorOperatorSkillUsage control={control} name="skillUsage" />
-        </FormField2>
+        </FormField>
 
         {skillUsage === CopilotDocV1.SkillUsageType.ReadyToUseTimes && (
-          <FormField2
+          <FormField
             label={t.components.editor.operator.EditorPerformerOperator.skill_usage_count}
             field="skillTimes"
             error={errors.skillTimes}
           >
             <EditorOperatorSkillTimes control={control} name="skillTimes" />
-          </FormField2>
+          </FormField>
         )}
       </div>
 
-      <div className="flex">
-        <FormSubmitButton control={control} icon={isNew ? 'add' : 'edit'}>
+      <div className={s.submit}>
+        <FormSubmitButton control={control} icon={isNew ? Plus : Pencil}>
           {isNew
             ? t.components.editor.operator.EditorPerformerOperator.add
             : t.components.editor.operator.EditorPerformerOperator.save}
         </FormSubmitButton>
 
         {!isNew && (
-          <Button icon="cross" className="ml-2" onClick={onCancel}>
+          <Button icon={X} className={card.cancel} onClick={onCancel}>
             {t.components.editor.operator.EditorPerformerOperator.cancel_edit}
           </Button>
         )}

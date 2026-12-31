@@ -1,5 +1,6 @@
-import { Button } from '@blueprintjs/core'
-import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { Button } from 'components/ui/Button'
+import { Plus } from 'lucide-react'
+import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
 import { useAtomValue, useSetAtom } from 'jotai'
@@ -9,13 +10,14 @@ import { FC, useRef } from 'react'
 import { useTranslation } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import { findActionType } from '../../../../models/types'
-import { Sortable } from '../../../dnd'
+import { Sortable, useEditorDragSensors } from '../../../dnd'
 import { editorAtoms } from '../../core/editor-state'
 import { useActionDragEnd, useAddAction } from '../../core/models/action'
 import { AtomRenderer } from '../AtomRenderer'
 import { OperatorSelect } from '../operator/OperatorSelect'
 import { ActionItem } from './ActionItem'
 import { CreateActionMenu } from './CreateActionMenu'
+import s from './ActionEditor.module.css'
 
 interface ActionEditorProps {
   className?: string
@@ -31,14 +33,7 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
   const actionAtoms = useAtomValue(editorAtoms.actionAtoms)
   const actionIds = useAtomValue(actionIdsAtom)
   const t = useTranslation()
-  const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 5 },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 5 },
-    }),
-  )
+  const sensors = useEditorDragSensors()
   const { toggleSelectorPanel } = useAtomValue(editorAtoms.config)
   const setSelectorMode = useSetAtom(editorAtoms.selectorPanelMode)
 
@@ -51,15 +46,12 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
   }
 
   return (
-    <div
-      className={clsx('px-4 grow min-h-0 pb-4', className)}
-      onMouseDownCapture={() => toggleSelectorPanel && setSelectorMode('map')}
-    >
-      <header className="sticky top-14 z-10 flex flex-wrap items-center gap-2 bg-zinc-50 py-2 md:top-0 dark:bg-[#2f343c] [.high-contrast-theme_&]:!bg-[#18181c]">
-        <h3 className="text-lg font-bold">
+    <div className={clsx(s.editor, className)} onMouseDownCapture={() => toggleSelectorPanel && setSelectorMode('map')}>
+      <header className={s.header}>
+        <h3 className={s.title}>
           {t.components.editor2.ActionEditor.action_sequence} ({actionAtoms.length})
         </h3>
-        <div className="ml-auto flex flex-wrap justify-end gap-1 [&_.bp6-button]:!px-2 max-lg:[&_.bp6-icon]:hidden">
+        <div className={s.toolbar}>
           {[CopilotDocV1.Type.Deploy, CopilotDocV1.Type.Skill, CopilotDocV1.Type.Retreat].map((type) => {
             const info = findActionType(type)
             return (
@@ -81,7 +73,7 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
             )
           })}
           <CreateActionMenu>
-            <Button outlined icon="plus" intent="primary">
+            <Button outlined icon={Plus} intent="primary">
               {t.components.editor2.ActionEditor.add_action}
             </Button>
           </CreateActionMenu>
@@ -89,20 +81,21 @@ export const ActionEditor: FC<ActionEditorProps> = ({ className }) => {
       </header>
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext items={actionIds}>
-          <ul className="flex flex-col" ref={listRef}>
+          <ul className={s.sequence} ref={listRef}>
             {actionAtoms.map((actionAtom, index) => (
               <AtomRenderer
                 key={actionAtom.toString()}
                 atom={actionAtom}
                 render={(action) => (
                   <Sortable id={action.id} key={action.id}>
-                    {(attrs) => (
+                    {({ attributes, listeners }) => (
                       <ActionItem
                         actionAtom={actionAtom}
+                        attributes={attributes}
+                        listeners={listeners}
                         onNextDeploy={
                           index === actionAtoms.length - 1 ? () => deployButton.current?.click() : undefined
                         }
-                        {...attrs}
                       />
                     )}
                   </Sortable>

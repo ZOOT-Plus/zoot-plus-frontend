@@ -1,0 +1,220 @@
+{
+  "AuthFormShared": {
+    "email_required": {
+      "cn": "邮箱为必填项",
+      "en": "Email is required"
+    },
+    "email_invalid": {
+      "cn": "不合法的邮箱",
+      "en": "Invalid email format"
+    },
+    "password_required": {
+      "cn": "密码为必填项",
+      "en": "Password is required"
+    },
+    "password_min_length": {
+      "cn": "密码长度不能小于 8 位",
+      "en": "Password must be at least 8 characters"
+    },
+    "password_max_length": {
+      "cn": "密码长度不能大于 32 位",
+      "en": "Password cannot be longer than 32 characters"
+    },
+    "username_required": {
+      "cn": "用户名为必填项",
+      "en": "Username is required"
+    },
+    "username_min_length": {
+      "cn": "用户名长度不能小于 4 位",
+      "en": "Username must be at least 4 characters"
+    },
+    "username_max_length": {
+      "cn": "用户名长度不能大于 24 位",
+      "en": "Username cannot be longer than 24 characters"
+    },
+    "username_pattern": {
+      "cn": "用户名前后不能包含空格",
+      "en": "Username cannot start or end with spaces"
+    },
+    "token_required": {
+      "cn": "邮箱验证码为必填项",
+      "en": "Email verification code is required"
+    },
+    "token_length": {
+      "cn": "邮箱验证码长度为 6 位",
+      "en": "Email verification code must be 6 characters"
+    },
+    "email": {
+      "cn": "邮箱",
+      "en": "Email"
+    },
+    "email_verification_code": {
+      "cn": "邮箱验证码",
+      "en": "Email Verification Code"
+    },
+    "password": {
+      "cn": "密码",
+      "en": "Password"
+    },
+    "username": {
+      "cn": "用户名",
+      "en": "Username"
+    },
+    "email_verification_note": {
+      "cn": "将通过发送邮件输入验证码确认",
+      "en": "A verification code will be sent to your email"
+    },
+    "enter_email_code": {
+      "cn": "请输入邮件中的验证码",
+      "en": "Please enter the verification code from your email"
+    }
+  },
+  "EditDialog": {
+    "edit_account_info": {
+      "cn": "修改账户信息",
+      "en": "Edit Account Information"
+    },
+    "account_info": {
+      "cn": "账户信息",
+      "en": "Account Info"
+    },
+    "password": {
+      "cn": "密码",
+      "en": "Password"
+    },
+    "update_success": {
+      "cn": "更新成功",
+      "en": "Update successful"
+    },
+    "error": {
+      "cn": "错误",
+      "en": "Error"
+    },
+    "save": {
+      "cn": "保存",
+      "en": "Save"
+    },
+    "current_password": {
+      "cn": "当前密码",
+      "en": "Current Password"
+    },
+    "new_password": {
+      "cn": "新密码",
+      "en": "New Password"
+    },
+    "confirm_new_password": {
+      "cn": "确认新密码",
+      "en": "Confirm New Password"
+    },
+    "forgot_password": {
+      "cn": "忘记密码...",
+      "en": "Forgot Password..."
+    },
+    "passwords_dont_match": {
+      "cn": "两次输入的密码不一致",
+      "en": "The passwords don't match"
+    }
+  },
+  "LoginPanel": {
+    "login_failed": {
+      "cn": "登录失败：{{error}}",
+      "en": "Login failed: {{error}}"
+    },
+    "login_success": {
+      "cn": "登录成功。欢迎回来，{{name}}",
+      "en": "Login successful. Welcome back, {{name}}"
+    },
+    "forgot_password": {
+      "cn": "忘记密码...",
+      "en": "Forgot Password..."
+    },
+    "no_account": {
+      "cn": "还没有账号？",
+      "en": "Don't have an account?"
+    },
+    "go_register": {
+      "cn": "前往注册",
+      "en": "Register now"
+    },
+    "login": {
+      "cn": "登录",
+      "en": "Login"
+    }
+  },
+  "RegisterPanel": {
+    "registration_failed": {
+      "cn": "注册失败：{{error}}",
+      "en": "Registration failed: {{error}}"
+    },
+    "registration_success": {
+      "cn": "注册成功",
+      "en": "Registration successful"
+    },
+    "send_failed": {
+      "cn": "发送失败：{{error}}",
+      "en": "Sending failed: {{error}}"
+    },
+    "email_sent_success": {
+      "cn": "邮件发送成功",
+      "en": "Email sent successfully"
+    },
+    "retry_seconds": {
+      "cn": "{{seconds}} 秒再试",
+      "en": "Retry in {{seconds}} seconds"
+    },
+    "send_verification_code": {
+      "cn": "发送验证码",
+      "en": "Send Verification Code"
+    },
+    "register": {
+      "cn": "注册",
+      "en": "Register"
+    }
+  },
+  "ResetPasswordDialog": {
+    "reset_success": {
+      "cn": "重置成功，请重新登录",
+      "en": "Reset successful, please log in again"
+    },
+    "reset_password": {
+      "cn": "重置密码",
+      "en": "Reset Password"
+    },
+    "error": {
+      "cn": "错误",
+      "en": "Error"
+    },
+    "verification_code": {
+      "cn": "验证码",
+      "en": "Verification Code"
+    },
+    "code_required": {
+      "cn": "验证码为必填项",
+      "en": "Verification code is required"
+    },
+    "enter_email_code": {
+      "cn": "请填入邮件中的验证码",
+      "en": "Please enter the verification code from your email"
+    },
+    "save": {
+      "cn": "保存",
+      "en": "Save"
+    },
+    "get_code_failed": {
+      "cn": "获取验证码失败：{{error}}",
+      "en": "Failed to get verification code: {{error}}"
+    },
+    "code_sent": {
+      "cn": "验证码已发送至您的邮箱",
+      "en": "Verification code has been sent to your email"
+    },
+    "resend": {
+      "cn": "重新发送",
+      "en": "Resend"
+    },
+    "get_code": {
+      "cn": "获取验证码",
+      "en": "Get Code"
+    }
+  }
+}

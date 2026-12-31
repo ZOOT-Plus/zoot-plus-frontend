@@ -1,19 +1,19 @@
-import { Icon, IconName } from '@blueprintjs/core'
-
+import { Icon, IconValue } from 'components/ui/Icon'
 import clsx from 'clsx'
 import { ReactNode } from 'react'
 import { FCC } from 'types'
+import s from './FactItem.module.css'
 
 export const FactItem: FCC<{
-  icon?: IconName
+  icon?: IconValue
   title?: ReactNode
   dense?: boolean
   relaxed?: boolean
   className?: string
 }> = ({ icon, title, dense, className, relaxed, children }) => (
-  <div className={clsx('flex last:mb-0', !dense && 'mb-4', !relaxed && 'items-center', className)}>
-    {icon && <Icon icon={icon} className="mr-2 text-zinc-500 dark:text-slate-100" />}
-    <div className="text-sm mr-2 text-zinc-500 dark:text-slate-100">{title}</div>
+  <div className={clsx(s.fact, !dense && s.spaced, !relaxed && s.centered, className)}>
+    {icon && <Icon icon={icon} className={s.icon} />}
+    <div className={s.title}>{title}</div>
     {children}
   </div>
 )

@@ -1,5 +1,5 @@
-import { Alert, AlertProps } from '@blueprintjs/core'
-
+import { Alert, AlertProps } from 'components/ui/Dialog'
+import { CircleAlert, Info } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useTranslation } from '../i18n/i18n'
@@ -55,7 +55,7 @@ export const Confirm: FCC<ConfirmProps> = ({
       {trigger({ handleClick: () => setIsOpen(true) })}
       <Alert
         cancelButtonText={t.components.Confirm.cancel}
-        icon={intent === 'danger' || intent === 'warning' ? 'error' : 'info-sign'}
+        icon={intent === 'danger' || intent === 'warning' ? CircleAlert : Info}
         {...props}
         isOpen={isOpen}
         loading={confirming}

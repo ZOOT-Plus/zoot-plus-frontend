@@ -1,0 +1,20 @@
+.choice {
+  display: flex;
+  align-items: flex-start;
+}
+.icon {
+  padding-top: 0.125rem;
+  margin-right: 0.5rem;
+}
+.details {
+  display: flex;
+  flex-direction: column;
+}
+.title {
+  flex: 1;
+}
+.description {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  opacity: 0.75;
+}

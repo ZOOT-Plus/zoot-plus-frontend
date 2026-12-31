@@ -1,0 +1,10 @@
+.presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 0.5rem;
+  justify-content: start;
+  align-items: center;
+}
+.rarity {
+  text-align: right;
+}

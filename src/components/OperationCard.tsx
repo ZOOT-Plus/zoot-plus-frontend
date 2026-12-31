@@ -1,243 +1,98 @@
-import { Button, Card, Elevation, H4, H5, Icon, Tag, Tooltip } from '@blueprintjs/core'
-
+import s from './OperationCard.module.css'
+import { Button } from 'components/ui/Button'
+import { Tag } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Tooltip } from 'components/ui/Popover'
+import { Check, Clipboard, Download, Eye, Plus, Star } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import { CopilotSetStatus } from 'zoot-plus-client'
 import { copyShortCode, handleLazyDownloadJSON } from 'services/operation'
 
-import { RelativeTime } from 'components/RelativeTime'
-import { AddToOperationSetButton } from 'components/operation-set/AddToOperationSet'
+import { memo } from 'react'
 import { OperationRating } from 'components/viewer/OperationRating'
-import { CopilotType, OpDifficulty, Operation } from 'models/operation'
+import { CopilotType, type Level, type Operation } from 'models/operation'
 
-import { useLevels } from '../apis/level'
 import { languageAtom, useTranslation } from '../i18n/i18n'
 import { createCustomLevel, findLevelByStageName } from '../models/level'
 import { getLocalizedOperatorName } from '../models/operator'
-import { Paragraphs } from './Paragraphs'
-import { ReLinkRenderer } from './ReLink'
-import { UserName } from './UserName'
-import { EDifficulty } from './entity/EDifficulty'
-import { EDifficultyLevel, NeoELevel } from './entity/ELevel'
+import { PreviewCard } from './PreviewCard'
+import { EDifficultyLevel } from './entity/ELevel'
 
-export const NeoOperationCard = ({
-  operation,
-  selected,
-  selectable,
-  onSelect,
-}: {
+interface OperationCardProps {
   operation: Operation
   selectable?: boolean
   selected?: boolean
-  onSelect?: (operation: Operation, selected: boolean) => void
-}) => {
-  const t = useTranslation()
-  const { data: levels } = useLevels()
-
-  return (
-    <li className="relative">
-      <ReLinkRenderer
-        search={{ op: operation.id }}
-        render={({ onClick, onKeyDown }) => (
-          <Card
-            interactive
-            className="h-full flex flex-col gap-2"
-            elevation={Elevation.TWO}
-            tabIndex={0}
-            onClick={onClick}
-            onKeyDown={onKeyDown}
-          >
-            <Tooltip
-              content={operation.parsedContent.doc.title}
-              className="whitespace-nowrap overflow-hidden text-ellipsis"
-            >
-              <H4 className="p-0 m-0 mr-20 flex items-center overflow-hidden">
-                <span className="whitespace-nowrap overflow-hidden text-ellipsis">
-                  {operation.parsedContent.doc.title}
-                </span>
-                {operation.type === CopilotType.VIDEO && (
-                  <Tag minimal intent="success" className="ml-2 shrink-0 font-normal">
-                    {t.components.OperationCard.type_video}
-                  </Tag>
-                )}
-                {operation.type === CopilotType.PRTS && (
-                  <Tag minimal className="ml-2 shrink-0 font-normal opacity-75">
-                    {t.components.OperationCard.type_prts}
-                  </Tag>
-                )}
-                {operation.status === CopilotSetStatus.Private && (
-                  <Tag minimal className="ml-2 shrink-0 font-normal opacity-75">
-                    {t.components.OperationCard.private}
-                  </Tag>
-                )}
-              </H4>
-            </Tooltip>
-
-            <div className="flex items-center text-slate-900">
-              <NeoELevel
-                level={
-                  findLevelByStageName(levels, operation.parsedContent.stageName) ||
-                  createCustomLevel(operation.parsedContent.stageName)
-                }
-              />
-              <EDifficulty difficulty={operation.parsedContent.difficulty ?? OpDifficulty.UNKNOWN} />
-            </div>
-
-            <div className="grow text-gray-700 leading-normal">
-              <Paragraphs
-                content={operation.parsedContent.doc.details}
-                limitHeight={21 * 13.5} // 13 lines, 21px per line; the extra 0.5 line is intentional so the `mask` effect is obvious
-              />
-            </div>
-
-            <div className="text-sm text-zinc-600 dark:text-slate-100 font-bold">
-              {t.components.OperationCard.operators_and_groups}
-            </div>
-            <OperatorTags operation={operation} />
-
-            <div className="flex">
-              <div className="flex items-center gap-1.5">
-                <Icon icon="star" />
-                <OperationRating className="text-sm" operation={operation} layout="horizontal" />
-              </div>
-              <div className="flex-1" />
-
-              <Tooltip
-                placement="top"
-                content={t.components.OperationCard.views_count({
-                  count: operation.views,
-                })}
-              >
-                <div>
-                  <Icon icon="eye-open" className="mr-1.5" />
-                  <span>{operation.views}</span>
-                </div>
-              </Tooltip>
-            </div>
-
-            <div className="flex">
-              <div>
-                <Icon icon="time" className="mr-1.5" />
-                <RelativeTime TooltipProps={{ placement: 'top' }} moment={operation.uploadTime} />
-              </div>
-              <div className="flex-1" />
-              <div className="text-zinc-500">
-                <Icon icon="user" className="mr-1.5" />
-                <UserName userId={operation.uploaderId}>{operation.uploader}</UserName>
-              </div>
-            </div>
-          </Card>
-        )}
-      />
-
-      <CardActions
-        className="absolute top-4 right-4"
-        operation={operation}
-        selectable={selectable}
-        selected={selected}
-        onSelect={onSelect}
-      />
-    </li>
-  )
+  onAdd: (ids: number[]) => void
+  onSelect: (operation: Operation, selected: boolean) => void
 }
 
-export const OperationCard = ({ operation }: { operation: Operation }) => {
-  const t = useTranslation()
-  const { data: levels } = useLevels()
+type PreviewProps = { operation: Operation; grid: boolean; levels: Level[] }
 
+export const OperationCard = memo(({ operation, grid, levels, ...selection }: OperationCardProps & PreviewProps) => (
+  <li className={grid ? s.item : s.row}>
+    <OperationPreview operation={operation} grid={grid} levels={levels} />
+    <CardActions operation={operation} {...selection} />
+  </li>
+))
+OperationCard.displayName = 'OperationCard'
+
+const OperationPreview = memo(({ operation, grid, levels }: PreviewProps) => {
+  const t = useTranslation().components.OperationCard
+  const { doc, stageName, difficulty } = operation.parsedContent
+  const level = findLevelByStageName(levels, stageName) ?? createCustomLevel(stageName)
   return (
-    <li className="mb-4 sm:mb-2 last:mb-0 relative">
-      <ReLinkRenderer
-        search={{ op: operation.id }}
-        render={({ onClick, onKeyDown }) => (
-          <Card interactive elevation={Elevation.TWO} tabIndex={0} onClick={onClick} onKeyDown={onKeyDown}>
-            <div className="flex flex-wrap mb-4 sm:mb-2">
-              {/* title */}
-              <div className="flex flex-col gap-3">
-                <div className="flex gap-2">
-                  <H4 className="inline-block pb-1 border-b-2 border-zinc-200 border-solid mb-2">
-                    {operation.parsedContent.doc.title}
-                    {operation.type === CopilotType.VIDEO && (
-                      <Tag minimal intent="success" className="ml-2 font-normal">
-                        {t.components.OperationCard.type_video}
-                      </Tag>
-                    )}
-                    {operation.type === CopilotType.PRTS && (
-                      <Tag minimal className="ml-2 font-normal opacity-75">
-                        {t.components.OperationCard.type_prts}
-                      </Tag>
-                    )}
-                    {operation.status === CopilotSetStatus.Private && (
-                      <Tag minimal className="ml-2 font-normal opacity-75">
-                        {t.components.OperationCard.private}
-                      </Tag>
-                    )}
-                  </H4>
-                </div>
-                <H5 className="flex items-center text-slate-900 -mt-3">
-                  <EDifficultyLevel
-                    level={
-                      findLevelByStageName(levels, operation.parsedContent.stageName) ||
-                      createCustomLevel(operation.parsedContent.stageName)
-                    }
-                    difficulty={operation.parsedContent.difficulty}
-                  />
-                </H5>
-              </div>
-
-              <div className="grow basis-full xl:basis-0" />
-
-              {/* meta */}
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 text-zinc-500">
-                <div className="flex items-center gap-1.5">
-                  <Icon icon="star" />
-                  <OperationRating className="text-sm" operation={operation} layout="horizontal" />
-                </div>
-
-                <Tooltip
-                  placement="top"
-                  content={t.components.OperationCard.views_count({
-                    count: operation.views,
-                  })}
-                >
-                  <div>
-                    <Icon icon="eye-open" className="mr-1.5" />
-                    <span>{operation.views}</span>
-                  </div>
-                </Tooltip>
-
-                <div>
-                  <Icon icon="time" className="mr-1.5" />
-                  <RelativeTime TooltipProps={{ placement: 'top' }} moment={operation.uploadTime} />
-                </div>
-
-                <div>
-                  <Icon icon="user" className="mr-1.5" />
-                  <UserName userId={operation.uploaderId}>{operation.uploader}</UserName>
-                </div>
-              </div>
+    <PreviewCard
+      grid={grid}
+      search={{ op: operation.id }}
+      title={doc.title}
+      description={doc.details}
+      badges={
+        <>
+          {operation.type === CopilotType.VIDEO && (
+            <Tag minimal intent="success" className={s.badge}>
+              {t.type_video}
+            </Tag>
+          )}
+          {operation.type === CopilotType.PRTS && (
+            <Tag minimal className={s.status}>
+              {t.type_prts}
+            </Tag>
+          )}
+          {operation.status === CopilotSetStatus.Private && (
+            <Tag minimal className={s.status}>
+              {t.private}
+            </Tag>
+          )}
+        </>
+      }
+      level={<EDifficultyLevel level={level} difficulty={difficulty} compact={grid} />}
+      operators={
+        <div className={s.crew}>
+          <div className={s.operators}>{t.operators_and_groups}</div>
+          <OperatorTags operation={operation} />
+        </div>
+      }
+      stats={
+        <>
+          <div className={s.rating}>
+            <Icon icon={Star} filled />
+            <OperationRating className={s.score} operation={operation} layout="horizontal" />
+          </div>
+          <Tooltip content={t.views_count({ count: operation.views })}>
+            <div className={s.views}>
+              <Icon icon={Eye} className={s.metaIcon} />
+              {operation.views}
             </div>
-            <div className="flex md:flex-row flex-col gap-4">
-              <div className="text-gray-700 leading-normal md:w-1/2">
-                <Paragraphs
-                  content={operation.parsedContent.doc.details}
-                  limitHeight={21 * 13.5} // 13 lines, 21px per line; the extra 0.5 line is intentional so the `mask` effect is obvious
-                />
-              </div>
-              <div className="md:w-1/2">
-                <div className="text-sm text-zinc-600 dark:text-slate-100 mb-2 font-bold">
-                  {t.components.OperationCard.operators_and_groups}
-                </div>
-                <OperatorTags operation={operation} />
-              </div>
-            </div>
-          </Card>
-        )}
-      />
-      <CardActions className="absolute top-4 xl:top-12 right-[18px]" operation={operation} />
-    </li>
+          </Tooltip>
+        </>
+      }
+      time={operation.uploadTime}
+      author={{ userId: operation.uploaderId, children: operation.uploader }}
+    />
   )
-}
+})
+OperationPreview.displayName = 'OperationPreview'
 
 const OperatorTags = ({ operation }: { operation: Operation }) => {
   const t = useTranslation()
@@ -247,14 +102,14 @@ const OperatorTags = ({ operation }: { operation: Operation }) => {
   return opers?.length || groups?.length ? (
     <div>
       {opers?.map(({ name, skill }, index) => (
-        <Tag key={index} className="mr-2 last:mr-0 mb-1 last:mb-0">
+        <Tag key={index} className={s.operator}>
           {`${getLocalizedOperatorName(name, language)}${skill ? ' ' + skill : ''}`}
         </Tag>
       ))}
       {groups?.map(({ name, opers }, index) => (
         <Tooltip
           key={index}
-          className="mr-2 last:mr-0 mb-1 last:mb-0"
+          className={s.operator}
           placement="top"
           content={
             opers
@@ -270,57 +125,48 @@ const OperatorTags = ({ operation }: { operation: Operation }) => {
       ))}
     </div>
   ) : (
-    <div className="text-gray-500">{t.components.OperationCard.no_records}</div>
+    <div className={s.empty}>{t.components.OperationCard.no_records}</div>
   )
 }
 
-const CardActions = ({
-  className,
-  operation,
-  selected,
-  selectable,
-  onSelect,
-}: {
-  className?: string
-  operation: Operation
-  selectable?: boolean
-  selected?: boolean
-  onSelect?: (operation: Operation, selected: boolean) => void
-}) => {
+const CardActions = ({ onAdd, operation, selected, selectable, onSelect }: OperationCardProps) => {
   const t = useTranslation()
   return selectable ? (
     <Button
       small
-      minimal={!selected}
       outlined={!selected}
       intent="primary"
-      className="absolute top-4 right-4"
-      icon={selected ? 'tick' : 'blank'}
-      onClick={() => onSelect?.(operation, !selected)}
+      className={s.actions}
+      aria-label={t.components.OperationCard.select_job({ title: operation.parsedContent.doc.title })}
+      aria-pressed={!!selected}
+      icon={selected ? Check : <span data-icon="" className={s.emptyCheck} />}
+      onClick={() => onSelect(operation, !selected)}
     />
   ) : (
-    <div className={clsx('flex gap-1', className)}>
-      <Tooltip
-        placement="bottom"
-        content={<div className="max-w-sm dark:text-slate-900">{t.components.OperationCard.download_json}</div>}
-      >
+    <div className={clsx(s.buttons, s.actions)}>
+      <Tooltip placement="bottom" content={<div className={s.hint}>{t.components.OperationCard.download_json}</div>}>
         <Button
           small
-          icon="download"
+          icon={Download}
+          aria-label={t.components.OperationCard.download_json}
           onClick={() => handleLazyDownloadJSON(operation.id, operation.parsedContent.doc.title)}
         />
       </Tooltip>
-      <Tooltip
-        placement="bottom"
-        content={<div className="max-w-sm dark:text-slate-900">{t.components.OperationCard.copy_secret_code}</div>}
-      >
-        <Button small icon="clipboard" onClick={() => copyShortCode({ id: operation.id, type: 'operation' })} />
+      <Tooltip placement="bottom" content={<div className={s.hint}>{t.components.OperationCard.copy_secret_code}</div>}>
+        <Button
+          small
+          icon={Clipboard}
+          aria-label={t.components.OperationCard.copy_secret_code}
+          onClick={() => copyShortCode({ id: operation.id, type: 'operation' })}
+        />
       </Tooltip>
-      <Tooltip
-        placement="bottom"
-        content={<div className="max-w-sm dark:text-slate-900">{t.components.OperationCard.add_to_job_set}</div>}
-      >
-        <AddToOperationSetButton small icon="plus" operationIds={[operation.id]} />
+      <Tooltip placement="bottom" content={<div className={s.hint}>{t.components.OperationCard.add_to_job_set}</div>}>
+        <Button
+          small
+          icon={Plus}
+          aria-label={t.components.OperationCard.add_to_job_set}
+          onClick={() => onAdd([operation.id])}
+        />
       </Tooltip>
     </div>
   )

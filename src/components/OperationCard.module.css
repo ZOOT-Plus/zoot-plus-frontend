@@ -1,0 +1,170 @@
+.item,
+.row {
+  position: relative;
+  container-type: inline-size;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+}
+.ellipsis,
+.title,
+.title .link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link {
+  color: inherit;
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+.title {
+  display: flex;
+  align-items: center;
+  margin: 0 5rem 0 0;
+}
+.item:has(> .actions:not(.buttons)) .title {
+  margin-right: 2rem;
+}
+.badge,
+.status {
+  margin-left: 0.5rem;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+.status {
+  opacity: 0.75;
+}
+@container (width < 21rem) {
+  .title:has(> :nth-child(3)) {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    & > .link {
+      flex-basis: 100%;
+    }
+    & > :nth-child(2) {
+      margin-left: 0;
+    }
+  }
+}
+.description {
+  flex-grow: 1;
+}
+.summary {
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 13;
+  overflow: hidden;
+}
+.operators,
+.score {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.operators {
+  color: var(--ui-text);
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.operator:not(:last-child) {
+  margin: 0 0.5rem 0.25rem 0;
+}
+.footer,
+.metadata,
+.header {
+  display: flex;
+  gap: 0.25rem 1rem;
+  flex-wrap: wrap;
+}
+.footer {
+  justify-content: space-between;
+}
+.footer .score {
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+}
+.views {
+  white-space: nowrap;
+}
+.author,
+.metadata {
+  overflow-wrap: anywhere;
+}
+.rating,
+.setStats {
+  display: flex;
+  align-items: center;
+}
+.rating {
+  gap: 0.375rem;
+}
+.metaIcon {
+  margin-right: 0.375rem;
+}
+.author,
+.empty,
+.setStats,
+.metadata {
+  color: var(--ui-muted);
+}
+.actions {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+.emptyCheck {
+  width: 16px;
+  height: 16px;
+}
+.buttons {
+  display: flex;
+  gap: 0.25rem;
+}
+.hint {
+  max-width: 24rem;
+}
+.row:not(:last-child),
+.header {
+  margin-bottom: 1rem;
+}
+.header {
+  justify-content: space-between;
+  padding-right: 2rem;
+}
+.row:has(> .buttons) .header {
+  padding-right: 5.5rem;
+}
+.identity {
+  min-width: 0;
+}
+.rowTitle {
+  display: inline-block;
+  overflow-wrap: anywhere;
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid var(--ui-line);
+  margin-bottom: 0.5rem;
+}
+.columns {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .row:not(:last-child),
+  .header {
+    margin-bottom: 0.5rem;
+  }
+}
+@container (min-width: 44rem) {
+  .columns:has(> .crew) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

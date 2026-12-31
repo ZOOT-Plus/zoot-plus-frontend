@@ -1,6 +1,5 @@
-import { Tooltip, TooltipProps } from '@blueprintjs/core'
-
-import { FC, useEffect, useState } from 'react'
+import { Tooltip, TooltipProps } from 'components/ui/Popover'
+import { useSyncExternalStore } from 'react'
 
 import { formatDateTime, formatRelativeTime } from '../utils/times'
 
@@ -10,22 +9,38 @@ interface RelativeTimeProps {
   TooltipProps?: Omit<TooltipProps, 'content'>
 }
 
-export const RelativeTime: FC<RelativeTimeProps> = ({ moment, className, TooltipProps }) => {
-  // Convert to timestamp if needed
-  const timestamp = typeof moment === 'string' || moment instanceof Date ? new Date(moment).getTime() : moment
+const subscribers = new Set<() => void>()
+let timer: number
 
+function tick() {
+  if (!document.hidden) subscribers.forEach((update) => update())
+}
+
+function subscribe(update: () => void) {
+  if (!subscribers.size) {
+    timer = window.setInterval(tick, 5000)
+    document.addEventListener('visibilitychange', tick)
+  }
+  subscribers.add(update)
+  return () => {
+    subscribers.delete(update)
+    if (!subscribers.size) {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }
+}
+
+export function RelativeTime({ moment, className, TooltipProps }: RelativeTimeProps) {
+  const timestamp = new Date(moment).getTime()
   const formattedDate = formatDateTime(timestamp)
-  const [relativeTime, setRelativeTime] = useState(formatRelativeTime(timestamp))
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setRelativeTime(formatRelativeTime(timestamp))
-    }, 5000)
-    return () => clearInterval(interval)
-  }, [timestamp])
+  const relativeTime = useSyncExternalStore(subscribe, () => formatRelativeTime(timestamp))
 
   return (
     <Tooltip content={formattedDate} {...TooltipProps} disabled={!formattedDate}>
-      <span className={className}>{relativeTime}</span>
+      <time className={className} dateTime={Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined}>
+        {relativeTime}
+      </time>
     </Tooltip>
   )
 }

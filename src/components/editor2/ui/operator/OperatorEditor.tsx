@@ -1,22 +1,24 @@
-import { Button, NonIdealState } from '@blueprintjs/core'
-import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDndContext, useSensor, useSensors } from '@dnd-kit/core'
+import { Button } from 'components/ui/Button'
+import { NonIdealState } from 'components/ui/Display'
+import { Helicopter, Plus } from 'lucide-react'
+import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
+import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { selectAtom } from 'jotai/utils'
 import { FC, memo, useMemo } from 'react'
 
-import { i18n, languageAtom, useTranslation } from '../../../../i18n/i18n'
+import { languageAtom, useTranslation } from '../../../../i18n/i18n'
 import { getLocalizedOperatorName } from '../../../../models/operator'
-import { Droppable, Sortable } from '../../../dnd'
+import { Droppable, useEditorDragSensors } from '../../../dnd'
 import { EditorOperator, editorAtoms, traverseOperators, useEdit } from '../../core/editor-state'
 import { createGroup } from '../../core/models/group'
 import { globalOperatorContainerId, useOperatorControl, useOperatorDragEnd } from '../../core/models/operator'
 import { EntityIssue } from '../../core/validation'
-import { AtomRenderer } from '../AtomRenderer'
 import { IssuesDisplay } from '../Validator'
 import { GroupItem } from './GroupItem'
-import { OperatorItem } from './OperatorItem'
+import { OperatorItem, SortableOperator } from './OperatorItem'
 import { OperatorSelect } from './OperatorSelect'
+import s from './OperatorEditor.module.css'
 
 const operatorIdsAtom = selectAtom(
   editorAtoms.operators,
@@ -26,77 +28,42 @@ const operatorIdsAtom = selectAtom(
 
 export const OperatorEditor: FC = memo(() => {
   const operatorIds = useAtomValue(operatorIdsAtom)
-  const edit = useEdit()
   const t = useTranslation()
-  const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 5 },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 5 },
-    }),
-  )
-  const [operatorAtoms, dispatchOperators] = useAtom(editorAtoms.operatorAtoms)
-  const [baseGroupAtoms] = useAtom(editorAtoms.baseGroupAtoms)
+  const sensors = useEditorDragSensors()
+  const operatorAtoms = useAtomValue(editorAtoms.operatorAtoms)
+  const baseGroupAtoms = useAtomValue(editorAtoms.baseGroupAtoms)
   const { toggleSelectorPanel } = useAtomValue(editorAtoms.config)
   const setSelectorMode = useSetAtom(editorAtoms.selectorPanelMode)
 
   const handleDragEnd = useOperatorDragEnd()
 
   return (
-    <div className="h-full flex flex-col" onMouseDownCapture={() => toggleSelectorPanel && setSelectorMode('operator')}>
-      <div className="flex items-center border-b border-gray-200 dark:border-gray-600">
+    <div className={s.editor} onMouseDownCapture={() => toggleSelectorPanel && setSelectorMode('operator')}>
+      <div className={s.header}>
         <CreateGroupButton />
         <CreateOperatorButton />
       </div>
-      <div className="grow md:overflow-auto px-4 pt-4">
+      <div className={s.content}>
         <OperatorIssues />
         {operatorAtoms.length === 0 && baseGroupAtoms.length === 0 ? (
-          <NonIdealState icon="helicopter" title={t.components.editor2.OperatorEditor.no_operators} />
+          <NonIdealState icon={Helicopter} title={t.components.editor2.OperatorEditor.no_operators} />
         ) : (
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
             <Droppable id={globalOperatorContainerId} data={{ type: 'group' }}>
               <SortableContext items={operatorIds}>
-                <ul className="flex flex-wrap gap-4">
+                <ul className={s.operators}>
                   {operatorAtoms.map((operatorAtom) => (
-                    <AtomRenderer
-                      atom={operatorAtom}
+                    <SortableOperator
                       key={operatorAtom.toString()}
-                      render={(operator, { onChange }) => (
-                        <Sortable
-                          id={operator.id}
-                          data={{
-                            type: 'operator',
-                            container: globalOperatorContainerId,
-                          }}
-                        >
-                          {(attrs) => (
-                            <OperatorItem
-                              operator={operator}
-                              onChange={onChange}
-                              onRemove={() =>
-                                edit(() => {
-                                  dispatchOperators({
-                                    type: 'remove',
-                                    atom: operatorAtom,
-                                  })
-                                  return {
-                                    action: 'remove-operator',
-                                    desc: i18n.actions.editor2.delete_operator,
-                                  }
-                                })
-                              }
-                              {...attrs}
-                            />
-                          )}
-                        </Sortable>
-                      )}
+                      operatorAtom={operatorAtom}
+                      containerId={globalOperatorContainerId}
+                      collection={editorAtoms.operatorAtoms}
                     />
                   ))}
                 </ul>
               </SortableContext>
             </Droppable>
-            <ul className="mt-4 flex flex-wrap gap-2 md:pb-48">
+            <ul className={s.groups}>
               {baseGroupAtoms.map((baseGroupAtom) => (
                 <GroupItem key={baseGroupAtom.toString()} baseGroupAtom={baseGroupAtom} />
               ))}
@@ -124,7 +91,7 @@ const CreateOperatorButton: FC<{}> = () => {
         }
       }}
     >
-      <Button minimal intent="primary" className="!py-1.5" icon="plus">
+      <Button minimal intent="primary" className={s.create} icon={Plus}>
         {t.components.editor2.OperatorEditor.add_operator}
       </Button>
     </OperatorSelect>
@@ -140,8 +107,8 @@ const CreateGroupButton: FC<{}> = () => {
     <Button
       minimal
       intent="primary"
-      className="!py-1.5"
-      icon="plus"
+      className={s.create}
+      icon={Plus}
       onClick={() => {
         const newGroup = createGroup()
         edit(() => {
@@ -219,5 +186,5 @@ const OperatorIssues: FC = () => {
   const errors = issues.flatMap(({ operator, errors }) => errors.map((e) => getIssueMessage(operator, e)))
   const warnings = issues.flatMap(({ operator, warnings }) => warnings.map((w) => getIssueMessage(operator, w)))
 
-  return <IssuesDisplay className="mb-4" errors={errors} warnings={warnings} />
+  return <IssuesDisplay className={s.issues} errors={errors} warnings={warnings} />
 }

@@ -1,0 +1,82 @@
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+}
+.selection {
+  container-type: inline-size;
+  margin-bottom: 1rem;
+  padding: 0;
+  user-select: none;
+}
+.summary {
+  padding: 1rem 0.5rem;
+  cursor: pointer;
+  &:hover {
+    background: var(--ui-tint);
+  }
+}
+.selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem;
+}
+.actions {
+  display: flex;
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+.add {
+  margin-left: 0.5rem;
+}
+@container (width < 35rem) {
+  .summary {
+    padding-block: 0.75rem;
+  }
+  .actions {
+    position: static;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding: 0 0.25rem 0.25rem;
+    & button {
+      padding-inline: 0.5rem;
+    }
+  }
+  .add {
+    margin-left: 0;
+  }
+}
+@container (width < 20rem) {
+  .actions button {
+    padding-inline: 0.25rem;
+  }
+}
+.matchLimit {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ui-muted);
+}
+.loading,
+.retry {
+  display: flex;
+  justify-content: center;
+  padding-block: 1.5rem;
+}
+.retry {
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 1rem;
+}
+.end {
+  margin-top: 2rem;
+  width: 100%;
+  letter-spacing: 0.05em;
+  text-align: center;
+  user-select: none;
+  color: var(--ui-muted);
+}
+.more {
+  margin-top: 0.5rem;
+}

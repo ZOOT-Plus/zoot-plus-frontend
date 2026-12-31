@@ -1,8 +1,6 @@
-import { Button, PopoverNext } from '@blueprintjs/core'
-
 import { useAtomValue } from 'jotai'
 import { uniqWith } from 'lodash-es'
-import { FC, useCallback, useEffect, useRef } from 'react'
+import { FC, useCallback, useRef } from 'react'
 
 import { OperatorBackToTop } from 'components/editor/operator/sheet/sheetOperator/toolBox/OperatorBackToTop'
 import { OperatorRaritySelect } from 'components/editor/operator/sheet/sheetOperator/toolBox/OperatorRaritySelect'
@@ -13,15 +11,15 @@ import { favGroupAtom } from '../../../../../store/useFavGroups'
 import { OperatorNoData } from '../../../../editor/operator/sheet/SheetNoneData'
 import {
   DEFAULTPROFID,
-  defaultPagination,
   useOperatorFilterProvider,
 } from '../../../../editor/operator/sheet/sheetOperator/SheetOperatorFilterProvider'
-import { ShowMore } from '../../../../editor/operator/sheet/sheetOperator/ShowMore'
+import { OperatorGrid } from '../../../../editor/operator/sheet/sheetOperator/OperatorGrid'
 import { FavGroupList } from './FavGroupList'
 import { OperatorFilterSummary } from './OperatorFilterSummary'
 import { ProfClassification } from './ProfClassification'
 import { SheetOperatorItem } from './SheetOperatorItem'
-import { OperatorMutipleSelect } from './toolBox/OperatorMutipleSelect'
+import { BulkSelection } from 'components/editor/operator/sheet/sheetOperator/toolBox/BulkSelection'
+import s from './SheetList.module.css'
 
 interface SheetListProps {
   getSelection: (
@@ -35,27 +33,14 @@ interface SheetListProps {
 export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, removeOperators }) => {
   const operatorScrollRef = useRef<HTMLDivElement>(null)
 
-  const toTop = useCallback(
-    () =>
-      operatorScrollRef?.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-        inline: 'nearest',
-      }),
-    [operatorScrollRef],
-  )
+  const toTop = useCallback(() => {
+    operatorScrollRef.current?.scrollTo({ top: 0 })
+  }, [])
 
   const {
     operatorFiltered: { data: operatorFilteredData },
     useProfFilterState: [{ selectedProf }],
-    useRarityFilterState: [{ selectedRarity, reverse }],
-    usePaginationFilterState: [_, setPaginationFilter],
   } = useOperatorFilterProvider()
-
-  useEffect(() => {
-    toTop()
-    setPaginationFilter(defaultPagination)
-  }, [reverse, selectedProf, selectedRarity, setPaginationFilter, toTop])
 
   const favGroups = useAtomValue(favGroupAtom)
   const fromFavorites = selectedProf[0] === DEFAULTPROFID.FAV
@@ -69,50 +54,35 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
   const missing = items.filter((item) => !item.id).map((item) => item.operator)
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex h-full w-full overflow-hidden">
-        <div className="grow min-w-0 overflow-auto px-1 py-4">
-          <div ref={operatorScrollRef} />
+    <div className={s.sheet}>
+      <div className={s.body}>
+        <div className={s.scroll} ref={operatorScrollRef}>
           <OperatorFilterSummary />
           {operatorFilteredData.length ? (
-            <>
-              <div
-                key="operatorContainer"
-                className="grid auto-rows-auto grid-cols-[repeat(auto-fill,minmax(128px,128px))] gap-[1px]"
-              >
-                {items.map(({ operator, selected, grouped, id, favoriteId }, index) => (
-                  <div className="flex items-center flex-0 w-full h-32" key={favoriteId ?? index}>
-                    <SheetOperatorItem
-                      operator={operator}
-                      favoriteId={favoriteId}
-                      selected={selected}
-                      grouped={grouped}
-                      onSelect={() => {
-                        if (!fromFavorites && id) removeOperators([id])
-                        else submitOperators([operator], fromFavorites)
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-              <ShowMore {...{ toTop }} />
-            </>
+            <OperatorGrid toTop={toTop} className={s.grid}>
+              {items.map(({ operator, selected, grouped, id, favoriteId }, index) => (
+                <div className={s.cell} key={favoriteId ?? index}>
+                  <SheetOperatorItem
+                    operator={operator}
+                    favoriteId={favoriteId}
+                    selected={selected}
+                    grouped={grouped}
+                    onSelect={() => {
+                      if (!fromFavorites && id) removeOperators([id])
+                      else submitOperators([operator], fromFavorites)
+                    }}
+                  />
+                </div>
+              ))}
+            </OperatorGrid>
           ) : (
             !showGroups && <OperatorNoData />
           )}
           {showGroups && <FavGroupList />}
         </div>
-        <div className="h-full self-start shrink-0 z-10 flex flex-col items-center justify-center">
-          <PopoverNext
-            content={
-              <div className="min-w-52">
-                <OperatorRaritySelect />
-              </div>
-            }
-          >
-            <Button minimal icon="filter-list" />
-          </PopoverNext>
-          <OperatorMutipleSelect
+        <div className={s.tools}>
+          <OperatorRaritySelect className={s.rarity} />
+          <BulkSelection
             count={items.length}
             selectedCount={selectedIds.length}
             selectAllDisabled={!missing.length}
@@ -121,10 +91,10 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
             }
             onDeselectAll={fromFavorites ? undefined : () => removeOperators(selectedIds)}
           />
-          <OperatorBackToTop {...{ toTop }} />
+          <OperatorBackToTop toTop={toTop} scrollRef={operatorScrollRef} />
         </div>
       </div>
-      <ProfClassification />
+      <ProfClassification toTop={toTop} />
     </div>
   )
 }

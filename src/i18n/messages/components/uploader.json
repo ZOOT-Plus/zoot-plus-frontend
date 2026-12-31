@@ -1,0 +1,126 @@
+{
+  "OperationUploader": {
+    "wait_upload": {
+      "cn": "正在上传，请等待",
+      "en": "Uploading, please wait"
+    },
+    "wait_parsing": {
+      "cn": "正在解析文件，请等待",
+      "en": "Parsing files, please wait"
+    },
+    "select_files": {
+      "cn": "请选择文件",
+      "en": "Please select files"
+    },
+    "contains_uploaded": {
+      "cn": "全部文件已上传",
+      "en": "All files uploaded"
+    },
+    "retry_failed": {
+      "cn": "重试失败项",
+      "en": "Retry failed uploads"
+    },
+    "file_errors": {
+      "cn": "文件存在错误，请修改内容",
+      "en": "Files have errors, please fix content"
+    },
+    "errors_exist": {
+      "cn": "存在错误，请排查问题",
+      "en": "Errors exist, please check issues"
+    },
+    "upload_failed": {
+      "cn": "上传失败：{{error}}",
+      "en": "Upload failed: {{error}}"
+    },
+    "upload_complete": {
+      "cn": "作业上传完成：成功 {{successCount}} 个，失败 {{errorCount}} 个",
+      "en": "Job upload complete: {{successCount}} successful, {{errorCount}} failed"
+    },
+    "upload_local_jobs": {
+      "cn": "上传本地作业",
+      "en": "Upload local jobs"
+    },
+    "edit_before_upload_message": {
+      "cn": "若需要在上传前进行编辑，请在作业编辑器的",
+      "en": "If you need to edit before uploading, use"
+    },
+    "edit_json": {
+      "cn": "编辑 JSON",
+      "en": "Edit JSON"
+    },
+    "import_job": {
+      "cn": "处导入作业",
+      "en": "in the Job editor to import"
+    },
+    "select_job_files": {
+      "cn": "选择作业文件",
+      "en": "Select Job Files"
+    },
+    "json_files_only": {
+      "cn": "仅支持 .json 文件，可多选",
+      "en": "Only .json files supported, multiple selection allowed"
+    },
+    "browse": {
+      "cn": "浏览",
+      "en": "Browse"
+    },
+    "file_count": {
+      "cn": "{{count}} 个文件",
+      "en": "{{count}} files"
+    },
+    "choose_files": {
+      "cn": "选择文件...",
+      "en": "Choose files..."
+    },
+    "upload": {
+      "cn": "上传",
+      "en": "Upload"
+    },
+    "error": {
+      "cn": "错误",
+      "en": "Error"
+    },
+    "file_details": {
+      "cn": "文件详情",
+      "en": "File Details"
+    },
+    "untitled": {
+      "cn": "无标题",
+      "en": "Untitled"
+    }
+  },
+  "utils": {
+    "invalid_object": {
+      "cn": "不是有效的对象",
+      "en": "Not a valid object"
+    },
+    "select_json_file": {
+      "cn": "请选择 JSON 文件",
+      "en": "Please select a JSON file"
+    },
+    "json_parse_failed": {
+      "cn": "请选择合法的 JSON 文件：JSON 解析失败：",
+      "en": "Please select a valid JSON file: JSON parsing failed: "
+    },
+    "job_with_stage_name": {
+      "cn": "作业 {{stageName}}",
+      "en": "Job {{stageName}}"
+    },
+    "stage_not_unique": {
+      "cn": "匹配到的关卡不唯一",
+      "en": "Stage match is not unique"
+    },
+    "stage_not_found": {
+      "cn": "未找到对应关卡",
+      "en": "Corresponding stage not found"
+    },
+    "auto_fix_failed": {
+      "cn": "自动修正失败：",
+      "en": "Auto-correction failed: "
+    },
+    "validation_failed": {
+      "cn": "验证失败：",
+      "en": "Validation failed: "
+    }
+  }
+}

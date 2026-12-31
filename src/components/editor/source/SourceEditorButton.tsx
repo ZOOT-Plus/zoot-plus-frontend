@@ -1,8 +1,9 @@
-import { Button, Drawer } from '@blueprintjs/core'
-
-import { FC, useState } from 'react'
+import { Button } from 'components/ui/Button'
+import { SquarePen } from 'lucide-react'
+import { FC, useRef, useState } from 'react'
 
 import { useTranslation } from '../../../i18n/i18n'
+import { SourceDrawer } from './SourceDrawer'
 import { SourceEditor, SourceEditorProps } from './SourceEditor'
 
 interface SourceEditorButtonProps extends SourceEditorProps {
@@ -12,12 +13,13 @@ interface SourceEditorButtonProps extends SourceEditorProps {
 export const SourceEditorButton: FC<SourceEditorButtonProps> = ({ className, triggerValidation, ...editorProps }) => {
   const t = useTranslation()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const flushRef = useRef<() => boolean>(null)
 
   return (
     <>
       <Button
         className={className}
-        icon="manually-entered-data"
+        icon={SquarePen}
         text={t.components.editor.source.SourceEditorButton.edit_json}
         onClick={() => {
           // trigger validation on open
@@ -25,9 +27,14 @@ export const SourceEditorButton: FC<SourceEditorButtonProps> = ({ className, tri
           setDrawerOpen(true)
         }}
       />
-      <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        {drawerOpen && <SourceEditor triggerValidation={triggerValidation} {...editorProps} />}
-      </Drawer>
+      <SourceDrawer
+        open={drawerOpen}
+        size="clamp(50%, 28rem, 90%)"
+        flush={() => flushRef.current?.() !== false}
+        close={() => setDrawerOpen(false)}
+      >
+        <SourceEditor flushRef={flushRef} triggerValidation={triggerValidation} {...editorProps} />
+      </SourceDrawer>
     </>
   )
 }

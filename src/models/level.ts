@@ -71,7 +71,7 @@ export function getStageIdWithDifficulty(stageId: string, difficulty: OpDifficul
 }
 
 export function findLevelByStageName(levels: Level[], stageName: string) {
-  return levels.find((level) => matchLevelByStageName(level, stageName))
+  return stageName ? levels.find((level) => matchLevelByStageName(level, stageName)) : undefined
 }
 
 export function hasHardMode(levels: Level[], stageName: string) {
@@ -105,12 +105,14 @@ export function hasHardMode(levels: Level[], stageName: string) {
 }
 
 export function matchLevelByStageName(level: Level, stageName: string) {
+  // Some real stages have neither a display name nor a stage code.
+  if (!stageName) return false
   return (
     matchStageIdIgnoringDifficulty(level.stageId, stageName) || level.levelId === stageName || level.name === stageName
   )
 }
 
-export function matchStageIdIgnoringDifficulty(id1: string, id2: string) {
+function matchStageIdIgnoringDifficulty(id1: string, id2: string) {
   return (
     id1 === id2 ||
     id1 === id2 + HARD_MODE_SUFFIX ||

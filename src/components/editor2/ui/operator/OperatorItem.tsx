@@ -1,7 +1,11 @@
-import { Button, Card, Classes, Icon, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Card } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
+import { Ban, Square, Star, Trash2, UsersRound } from 'lucide-react'
 import clsx from 'clsx'
-import { useAtomValue } from 'jotai'
+import { PrimitiveAtom, useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { clamp, uniq } from 'lodash-es'
 import { FC, memo } from 'react'
 
@@ -25,15 +29,55 @@ import {
 import { MasteryIcon } from '../../../MasteryIcon'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
-import { SortableItemProps } from '../../../dnd'
-import { DetailedSelect } from '../../../editor/DetailedSelect'
-import { NumericInput2 } from '../../../editor/NumericInput2'
+import { Sortable, SortableItemProps } from '../../../dnd'
+import { DetailedSelect } from '../../../editor-shared/DetailedSelect'
+import { NumericInput2 } from '../../../editor-shared/NumericInput2'
 import { EditorOperator, editorAtoms, useEdit } from '../../core/editor-state'
 import { editorFavOperatorsAtom, useFavoriteOperatorControls } from '../../core/models/favorite'
 import { recallSkillLevel, switchSkillLevel, warnDuplicateOperator } from '../../core/models/operator'
 import { SkillTimesInput } from './SkillTimesInput'
+import s from './OperatorItem.module.css'
 
-interface OperatorItemProps extends Partial<SortableItemProps> {
+// Subscribe to one member, not its siblings. dnd-kit updates the wrapper's
+// transform on every drag step; only drag state and handle props affect the card.
+export const SortableOperator = memo(function SortableOperator({
+  operatorAtom,
+  collection,
+  containerId,
+}: {
+  operatorAtom: PrimitiveAtom<EditorOperator>
+  collection: typeof editorAtoms.operatorAtoms
+  containerId: string
+}) {
+  const [operator, onChange] = useAtom(operatorAtom)
+  const dispatch = useSetAtom(collection)
+  const edit = useEdit()
+  const remove = () =>
+    edit(() => {
+      dispatch({ type: 'remove', atom: operatorAtom })
+      return { action: 'remove-operator', desc: i18n.actions.editor2.delete_operator }
+    })
+
+  return (
+    <Sortable id={operator.id} data={{ type: 'operator', container: containerId }}>
+      {({ attributes, listeners, isDragging, isSorting }) => (
+        <OperatorItem
+          operator={operator}
+          onChange={onChange}
+          onRemove={remove}
+          attributes={attributes}
+          listeners={listeners}
+          isDragging={isDragging}
+          isSorting={isSorting}
+        />
+      )}
+    </Sortable>
+  )
+})
+
+interface OperatorItemProps extends Partial<
+  Pick<SortableItemProps, 'attributes' | 'listeners' | 'isDragging' | 'isSorting'>
+> {
   operator: EditorOperator
   onOverlay?: boolean
   onChange?: (operator: EditorOperator) => void
@@ -41,10 +85,10 @@ interface OperatorItemProps extends Partial<SortableItemProps> {
 }
 
 const skillUsageClasses: Record<CopilotDocV1.SkillUsageType, string> = {
-  0: '!text-slate-500 dark:!text-slate-400',
-  1: '!text-emerald-500',
-  2: '!text-indigo-500',
-  3: '!text-rose-500',
+  0: s.manual,
+  1: s.ready,
+  2: s.limited,
+  3: s.automatic,
 }
 
 export const OperatorItem: FC<OperatorItemProps> = memo(
@@ -54,50 +98,50 @@ export const OperatorItem: FC<OperatorItemProps> = memo(
     const controlsEnabled = !onOverlay && !isDragging && !isSorting
 
     return (
-      <div className={clsx('relative flex items-start', isDragging && 'invisible')}>
-        <div className="relative">
-          <PopoverNext
+      <div className={clsx(s.item, isDragging && s.dragging)}>
+        <div className={s.portrait}>
+          <Popover
             placement="top"
             content={<OperatorMenu operator={operator} onChange={onChange} onRemove={onRemove} />}
           >
             <Card
               interactive
-              className="card-shadow-subtle relative w-24 p-0 !py-0 flex flex-col overflow-hidden select-none pointer-events-auto"
+              className={clsx('card-shadow-subtle', s.card)}
               {...attributes}
               {...listeners}
+              onKeyDown={(event) => {
+                // Enter opens the operator menu. Space starts and ends a keyboard drag.
+                if (event.key === 'Enter') {
+                  if (isSorting) event.preventDefault()
+                  return
+                }
+                listeners?.onKeyDown?.(event)
+              }}
+              onKeyUp={(event) => {
+                if (event.key === ' ') event.preventDefault()
+              }}
             >
               <OperatorAvatar
                 id={info?.id}
                 rarity={info?.rarity}
-                className="w-24 h-24 rounded-b-none"
+                className={s.avatar}
                 fallback={displayName}
                 sourceSize={96}
               />
-              <h4
-                className={clsx(
-                  'm-1 leading-4 font-semibold tracking-tighter pointer-events-none',
-                  displayName.length >= 12 && 'text-xs',
-                )}
-              >
-                {displayName}
-              </h4>
+              <h4 className={clsx(s.name, displayName.length >= 12 && s.longName)}>{displayName}</h4>
               {info && info.prof !== 'TOKEN' && (
-                <img
-                  className="absolute top-0 right-0 w-5 h-5 p-px bg-gray-600 pointer-events-none"
-                  src={'/assets/prof-icons/' + info.prof + '.png'}
-                  alt={info.prof}
-                />
+                <img className={s.profession} src={'/assets/prof-icons/' + info.prof + '.png'} alt={info.prof} />
               )}
             </Card>
-          </PopoverNext>
+          </Popover>
 
           {info?.prof !== 'TOKEN' && <OperatorLevel operator={operator} onChange={onChange} />}
-          <div className="flex h-6">
+          <div className={s.usageRow}>
             {controlsEnabled && <OperatorSkillUsage operator={operator} onChange={onChange} />}
           </div>
         </div>
 
-        <ul className="w-8 grid grid-rows-4 gap-1 ml-1 mt-1">
+        <ul className={s.skills}>
           {controlsEnabled && <OperatorSkill operator={operator} onChange={onChange} />}
           {controlsEnabled && info?.modules && <OperatorModule operator={operator} info={info} onChange={onChange} />}
         </ul>
@@ -135,7 +179,7 @@ const OperatorMenu: FC<{
   return (
     <Menu>
       <MenuItem
-        icon={favorite ? 'star-empty' : 'star'}
+        icon={favorite ? Star : <Icon icon={Star} filled />}
         text={
           favorite
             ? t.components.editor2.OperatorItem.remove_from_favorites
@@ -144,7 +188,7 @@ const OperatorMenu: FC<{
         onClick={() => (favorite ? removeFavoriteOperator(favorite.id) : addFavoriteOperator(operator))}
       />
       {(roles.length > 1 || operator.role !== undefined) && (
-        <MenuItem icon="team" text={t.components.editor2.OperatorItem.select_role}>
+        <MenuItem icon={UsersRound} text={t.components.editor2.OperatorItem.select_role}>
           {roles.map((role) => (
             <MenuItem
               key={role}
@@ -163,7 +207,7 @@ const OperatorMenu: FC<{
           />
         </MenuItem>
       )}
-      <MenuItem icon="trash" text={t.common.delete} intent="danger" onClick={onRemove} />
+      <MenuItem icon={Trash2} text={t.common.delete} intent="danger" onClick={onRemove} />
     </Menu>
   )
 })
@@ -178,7 +222,7 @@ const OperatorLevel: FC<{
   const requirements = operator.requirements
 
   return (
-    <div className="absolute -top-2 [left:-1.15rem] pointer-events-none">
+    <div className={s.badge}>
       <OperatorLevelEdit
         rarity={info?.rarity}
         level={requirements?.level}
@@ -226,19 +270,13 @@ export const OperatorLevelEdit: FC<{
   const validLevel = elite !== undefined && level !== undefined ? { level, elite } : undefined
 
   return (
-    <div className={clsx('flex items-center', horizontal ? 'gap-2' : 'flex-col-reverse')}>
-      <div
-        className={clsx(
-          horizontal
-            ? 'w-8 h-6'
-            : 'mt-[-1.1rem] w-14 h-14 px-3 py-4 rounded-full bg-[radial-gradient(rgba(0,0,0,0.6)_10%,rgba(0,0,0,0.08)_35%,rgba(0,0,0,0)_50%)]',
-        )}
-      >
+    <div className={horizontal ? s.preset : s.levelEdit}>
+      <div className={s.elite}>
         {validLevel && (
           <Button
             small
             minimal
-            className="size-full !p-0 !border-0 pointer-events-auto hover:opacity-80"
+            className={s.eliteButton}
             title={t.components.editor2.OperatorItem.elite({
               level: validLevel.elite,
             })}
@@ -250,7 +288,7 @@ export const OperatorLevelEdit: FC<{
             }}
           >
             <img
-              className="size-full object-contain"
+              className={s.eliteIcon}
               src={getEliteIconUrl(validLevel.elite)}
               alt={t.components.editor2.OperatorItem.elite({
                 level: validLevel.elite,
@@ -264,10 +302,10 @@ export const OperatorLevelEdit: FC<{
         emitNaNString
         allowNumericCharactersOnly={false}
         buttonPosition="none"
-        className="pointer-events-auto"
+        className={s.levelControl}
         title={validLevel ? t.components.editor2.OperatorItem.level : t.components.editor2.OperatorItem.level_unset}
         value={validLevel ? validLevel.level : LEVEL_PLACEHOLDER}
-        inputClassName="!w-9 h-9 !p-0 !leading-9 !rounded-full !border-2 !border-yellow-300 !bg-black/50 text-lg text-white font-semibold text-center !shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+        inputClassName={s.level}
         onValueChange={(value, valueStr) => {
           if (Number.isNaN(value)) {
             // 我们在等级缺失的时候使用 ? 作为占位符，所以这里尝试把 ? 替换掉以处理用户在这种情况下的输入
@@ -321,7 +359,7 @@ const OperatorSkillUsage: FC<{
               description: (
                 <>
                   <div>{typeof item.description === 'function' ? item.description() : item.description}</div>
-                  <span className="mr-2 text-lg">x</span>
+                  <span className={s.multiplier}>x</span>
                   <SkillTimesInput
                     value={operator.skillTimes}
                     onChange={(skillTimes) => {
@@ -355,14 +393,7 @@ const OperatorSkillUsage: FC<{
         })
       }}
     >
-      <Button
-        small
-        minimal
-        className={clsx(
-          '!px-0 h-full !border-none !text-[.7rem] !leading-3 !font-normal !underline underline-offset-2',
-          skillUsageClasses[normalizedSkillUsage],
-        )}
-      >
+      <Button small minimal className={clsx(s.usage, skillUsageClasses[normalizedSkillUsage])}>
         {getSkillUsageAltTitle(normalizedSkillUsage, operator.skillTimes ?? 1)}
       </Button>
     </DetailedSelect>
@@ -407,17 +438,7 @@ const OperatorSkill: FC<{
     }
 
     return (
-      <li
-        key={index}
-        className={clsx(
-          'relative',
-          selected
-            ? available
-              ? '!bg-purple-100 dark:!bg-purple-900 dark:text-purple-200 text-purple-800'
-              : '!bg-red-100 dark:!bg-red-900 dark:text-red-200 text-red-800'
-            : '!bg-gray-300 dark:!bg-gray-600 opacity-15 dark:opacity-25 hover:opacity-30 dark:hover:opacity-50',
-        )}
-      >
+      <li key={index} className={clsx(s.skill, selected ? (available ? s.selected : s.unavailable) : s.unselected)}>
         <NumericInput2
           intOnly
           title={
@@ -435,11 +456,7 @@ const OperatorSkill: FC<{
           placeholder={skillLevel === undefined ? levelText : undefined}
           aria-valuetext={levelText}
           aria-description={skillLevel === undefined || mastered ? levelText : undefined}
-          inputClassName={clsx(
-            '!w-8 h-8 !p-0 !leading-8 !bg-transparent text-center font-bold text-xl !text-inherit !rounded-none !border-2 !border-current [&:not(:focus)]:cursor-pointer',
-            'placeholder:!text-[9px] placeholder:!not-italic placeholder:!text-current',
-            mastered && '!pl-4',
-          )}
+          inputClassName={clsx(s.skillLevel, mastered && s.mastered)}
           onClick={selectSkill}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -490,15 +507,8 @@ const OperatorSkill: FC<{
             })
           }}
         />
-        {mastered && (
-          <MasteryIcon
-            className="absolute top-0 left-0 w-full h-full p-2 pointer-events-none"
-            mastery={skillLevel - 7}
-          />
-        )}
-        {!available && (
-          <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-current rotate-45 -translate-y-px pointer-events-none" />
-        )}
+        {mastered && <MasteryIcon className={s.mastery} mastery={skillLevel - 7} />}
+        {!available && <div className={s.unavailableMark} />}
       </li>
     )
   })
@@ -518,7 +528,7 @@ const OperatorModule: FC<{
   if (!info.modules) return null
   return (
     <Select
-      className="row-start-4"
+      className={s.moduleSlot}
       filterable={false}
       items={[
         CopilotDocV1.Module.Default,
@@ -530,15 +540,12 @@ const OperatorModule: FC<{
         <MenuItem
           roleStructure="listoption"
           key={value}
-          className={clsx(
-            'min-w-12 !rounded-none text-base font-serif font-bold text-center text-slate-600 dark:text-slate-300',
-            modifiers.active && Classes.ACTIVE,
-          )}
+          className={s.moduleOption}
           text={
             value === CopilotDocV1.Module.Default ? (
-              <Icon icon="disable" />
+              <Icon icon={Ban} />
             ) : value === CopilotDocV1.Module.Original ? (
-              <Icon icon="small-square" />
+              <Icon icon={Square} filled />
             ) : (
               getModuleName(value)
             )
@@ -571,7 +578,7 @@ const OperatorModule: FC<{
       }}
       popoverProps={{
         placement: 'top',
-        popoverClassName: '!rounded-none [&_.bp6-popover-content]:!p-0 [&_.bp6-menu]:min-w-0 [&_li]:!mb-0',
+        popoverClassName: s.moduleMenu,
       }}
     >
       <Button
@@ -585,15 +592,10 @@ const OperatorModule: FC<{
             name: getModuleName(normalizedModule),
           })
         }
-        className={clsx(
-          'w-4 h-4 !p-0 flex items-center justify-center font-serif !font-bold !text-base !rounded-none !border-2 !border-current',
-          normalizedModule !== CopilotDocV1.Module.Default
-            ? '!bg-purple-100 dark:!bg-purple-900 dark:!text-purple-200 !text-purple-800'
-            : '!bg-gray-300 dark:!bg-gray-600 opacity-15 dark:opacity-25 hover:opacity-30 dark:hover:opacity-50',
-        )}
+        className={clsx(s.moduleButton, normalizedModule !== CopilotDocV1.Module.Default ? s.selected : s.unselected)}
       >
         {normalizedModule === CopilotDocV1.Module.Default ? null : normalizedModule === CopilotDocV1.Module.Original ? (
-          <Icon icon="small-square" />
+          <Icon icon={Square} filled />
         ) : (
           getModuleName(normalizedModule)
         )}

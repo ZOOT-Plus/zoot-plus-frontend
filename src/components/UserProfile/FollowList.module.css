@@ -1,0 +1,69 @@
+.dialog {
+  width: 600px;
+  max-width: 90vw;
+}
+
+.body {
+  padding: 1rem;
+}
+
+.viewport {
+  display: grid;
+  gap: 1rem;
+  max-height: min(600px, 60dvh);
+  overflow: auto;
+  padding: 0.25rem;
+  scroll-padding: 0.25rem;
+}
+
+.endMessage {
+  margin-top: 2rem;
+  width: 100%;
+  letter-spacing: 0.05em;
+  text-align: center;
+  user-select: none;
+  color: var(--ui-muted);
+}
+
+.loadMore {
+  margin-top: 1rem;
+}
+
+.placeholders > * + * {
+  margin-top: 1rem;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.avatarPlaceholder {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.detailsPlaceholder {
+  flex: 1;
+}
+
+.namePlaceholder {
+  width: 8rem;
+  max-width: 100%;
+  height: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.statsPlaceholder {
+  width: 6rem;
+  max-width: 100%;
+  height: 0.75rem;
+}
+
+.buttonPlaceholder {
+  flex-shrink: 0;
+  width: 5rem;
+  height: 2rem;
+}

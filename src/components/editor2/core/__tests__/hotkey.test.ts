@@ -23,7 +23,10 @@ function addHistoryEntry(store: ReturnType<typeof createStore>) {
 }
 
 describe('useEditorHistoryKeyboard', () => {
-  it('handles undo and redo keyboard shortcuts and prevents native history input', () => {
+  it.each([
+    { code: 'KeyZ', shiftKey: true },
+    { code: 'KeyY', shiftKey: false },
+  ])('handles undo and redo ($code) and prevents native history input', ({ code, shiftKey }) => {
     const store = createStore()
     const { previousState, nextState } = addHistoryEntry(store)
     renderHook(() => useEditorHistoryKeyboard(), {
@@ -41,9 +44,9 @@ describe('useEditorHistoryKeyboard', () => {
     expect(store.get(editorAtoms.editor)).toEqual(previousState)
 
     const redoEvent = new KeyboardEvent('keydown', {
-      code: 'KeyZ',
+      code,
       ctrlKey: true,
-      shiftKey: true,
+      shiftKey,
       cancelable: true,
     })
     act(() => document.dispatchEvent(redoEvent))
@@ -77,6 +80,9 @@ describe('useEditorHistoryKeyboard', () => {
       document.dispatchEvent(beforeInput)
     })
 
+    const redo = new KeyboardEvent('keydown', { code: 'KeyY', ctrlKey: true, cancelable: true })
+    document.dispatchEvent(redo)
+    expect(redo.defaultPrevented).toBe(false)
     expect(keyEvent.defaultPrevented).toBe(false)
     expect(beforeInput.defaultPrevented).toBe(false)
     expect(store.get(editorAtoms.editor)).toEqual(nextState)

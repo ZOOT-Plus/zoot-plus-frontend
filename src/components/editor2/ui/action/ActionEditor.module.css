@@ -1,0 +1,118 @@
+.editor {
+  flex-grow: 1;
+  min-height: 0;
+  padding: 0 1rem 1rem;
+
+  @media (width < 768px) {
+    /* Let the last action scroll clear of the fixed back-to-top button. */
+    padding-bottom: 4.5rem;
+  }
+}
+.header {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  /* 吸顶时盖住卡片两侧的阴影，标题和工具栏仍与卡片对齐。 */
+  margin-inline: -0.5rem;
+  padding: 0.5rem;
+  background: var(--ui-page);
+  @media (min-width: 768px) {
+    top: 0;
+  }
+}
+.title {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+.toolbar {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  & [data-button] {
+    padding-inline: 0.5rem;
+  }
+  @media (width < 1024px) {
+    & [data-icon] {
+      display: none;
+    }
+  }
+}
+.sequence {
+  display: flex;
+  flex-direction: column;
+}
+.info {
+  color: #d1d5db;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    color: #6b7280;
+  }
+}
+.linker,
+.insert,
+.chain {
+  display: flex;
+  align-items: center;
+}
+.linker {
+  color: var(--ui-muted);
+}
+.sequence > [data-sorting] .insert {
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .linker:not(:hover) .revealOnHover:not(:focus) {
+    opacity: 0;
+  }
+}
+.add {
+  color: inherit;
+  height: 2rem;
+}
+.chain {
+  margin-left: 1rem;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.connector {
+  height: 2rem;
+}
+.condition {
+  display: flex;
+  align-items: baseline;
+}
+.conditionTitle {
+  padding: 0.25rem 0;
+  min-height: 0;
+  font-weight: 400;
+  color: inherit;
+}
+.value {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  line-height: 1;
+  font-weight: 600;
+  text-align: center;
+  &:not(:focus) {
+    box-shadow: none;
+  }
+  &:hover,
+  &:focus {
+    background: #e5e7eb;
+    :global(html[data-theme]:not([data-theme='light'])) & {
+      background: #4b5563;
+    }
+  }
+}

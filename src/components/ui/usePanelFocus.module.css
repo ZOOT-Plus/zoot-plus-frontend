@@ -1,0 +1,17 @@
+@layer ui {
+  /* Tabbing back to a scrolled panel must not pull it to the top. */
+  .stop {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 0;
+
+    /* The browser reveals the whole floating panel when Tab enters it. */
+    [data-popover] > & {
+      position: absolute;
+      inset: 0;
+      height: auto;
+      pointer-events: none;
+    }
+  }
+}

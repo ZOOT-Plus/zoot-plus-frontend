@@ -1,0 +1,122 @@
+.copyButton {
+  &[data-intent='success'] {
+    --intent-bg: #008070;
+    --intent-hover: #007968;
+    --intent-pressed: #00695b;
+  }
+
+  & [data-label] {
+    display: grid;
+    place-items: center;
+
+    & > span {
+      grid-area: 1 / 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      &.copied {
+        gap: 7px;
+      }
+    }
+
+    /* Keep the original label in the grid so the toolbar never shifts. */
+    & > [aria-hidden='true'] {
+      visibility: hidden;
+    }
+  }
+}
+
+:global(html[data-theme='dark']) .copyButton {
+  &[data-intent='primary'] {
+    --intent-bg: #8057ed;
+    --intent-hover: #764cdc;
+    --intent-pressed: #653bc5;
+    border-color: #a185f8;
+  }
+
+  &[data-intent='success'] {
+    --intent-bg: #008474;
+    --intent-hover: #007b6b;
+    --intent-pressed: #006b5b;
+    border-color: #43b39f;
+  }
+}
+
+:global(html[data-theme='high-contrast']) .copyButton {
+  &[data-intent='primary'] {
+    --intent-bg: #5e3aba;
+    --intent-hover: #5531ab;
+    --intent-pressed: #462997;
+    border-color: #c8b7ff;
+  }
+
+  &[data-intent='success'] {
+    --intent-bg: #006455;
+    --intent-hover: #00594b;
+    --intent-pressed: #004e40;
+    border-color: #84ead7;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .copyButton {
+    transition:
+      background-color 160ms ease-out,
+      border-color 160ms ease;
+
+    &:active {
+      scale: 0.98;
+    }
+  }
+
+  .copied {
+    animation: land 260ms cubic-bezier(0.18, 0.7, 0.2, 1);
+
+    & svg {
+      animation: pop 380ms cubic-bezier(0.24, 0.72, 0.3, 1);
+    }
+
+    & path {
+      stroke-dasharray: 1;
+      animation: draw 235ms 55ms cubic-bezier(0.25, 0.6, 0.4, 1) both;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copyButton {
+    transition: none;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0.15;
+    transform: translateY(4px);
+  }
+  65% {
+    transform: translateY(-0.7px);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: rotate(-12deg) scale(0.76);
+  }
+  55% {
+    transform: rotate(3deg) scale(1.18);
+  }
+  82% {
+    transform: rotate(-1deg) scale(0.97);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

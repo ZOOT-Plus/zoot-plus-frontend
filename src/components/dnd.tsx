@@ -1,10 +1,42 @@
-import { UniqueIdentifier, useDroppable } from '@dnd-kit/core'
-import { AnimateLayoutChanges, defaultAnimateLayoutChanges, useSortable } from '@dnd-kit/sortable'
+import {
+  KeyboardSensor,
+  MouseSensor,
+  PointerSensor,
+  TouchSensor,
+  UniqueIdentifier,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  AnimateLayoutChanges,
+  defaultAnimateLayoutChanges,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
 import clsx from 'clsx'
 import { isEqual } from 'lodash-es'
 import { FC, ReactNode, useRef } from 'react'
+
+import s from './dnd.module.css'
+
+// dnd-kit keys activator listeners by options identity. A new options object
+// would invalidate every memoized card after a reorder.
+const mouseOptions = { activationConstraint: { distance: 5 } }
+const touchOptions = { activationConstraint: { delay: 250, tolerance: 5 } }
+
+const keyboardOptions = { coordinateGetter: sortableKeyboardCoordinates }
+
+export function useEditorDragSensors(mode: 'card' | 'handle' = 'card') {
+  const mouse = useSensor(MouseSensor, mouseOptions)
+  const touch = useSensor(TouchSensor, touchOptions)
+  const pointer = useSensor(PointerSensor)
+  const keyboard = useSensor(KeyboardSensor, keyboardOptions)
+  // Handles already own their pointer gestures. Keep long-press activation on scrollable cards.
+  return useSensors(...(mode === 'handle' ? [pointer, keyboard] : [mouse, touch, keyboard]))
+}
 
 export type SortableItemProps = ReturnType<typeof useSortable>
 
@@ -41,11 +73,11 @@ export const Sortable: FC<SortableProps> = ({ id, data, noSortAnimation, classNa
     transition,
   }
 
-  className = clsx('touch-manipulation', className)
+  className = clsx(s.sortable, className)
 
   if (typeof children === 'function') {
     return (
-      <li ref={setNodeRef} style={style} className={className}>
+      <li ref={setNodeRef} style={style} className={className} data-sorting={isSorting || undefined}>
         {children(sortable)}
       </li>
     )
@@ -72,13 +104,7 @@ export const Droppable: FC<DroppableProps> = ({ id, data, className, children })
   const { active, over, isOver, setNodeRef } = droppable
   const isOverAsContainer = isOver || over?.data.current?.container === id
 
-  className = clsx(
-    'relative touch-manipulation',
-    active &&
-      "before:content-[''] before:absolute before:inset-0 before:border-2 before:border-dashed before:border-blue-400 before:pointer-events-none",
-    isOverAsContainer && 'before:bg-blue-500/10',
-    className,
-  )
+  className = clsx(s.dropZone, active && s.dragging, isOverAsContainer && s.over, className)
 
   if (typeof children === 'function') {
     return (

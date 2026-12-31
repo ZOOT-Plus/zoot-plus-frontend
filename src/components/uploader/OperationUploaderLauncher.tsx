@@ -1,6 +1,8 @@
-import { Button, Drawer } from '@blueprintjs/core'
-
-import { FC, lazy, useState } from 'react'
+import { Button } from 'components/ui/Button'
+import { Drawer } from 'components/ui/Dialog'
+import { MenuItem } from 'components/ui/Menu'
+import { CloudUpload } from 'lucide-react'
+import { lazy, useState } from 'react'
 
 import { withSuspensable } from 'components/Suspensable'
 
@@ -10,19 +12,17 @@ const OperationUploader = withSuspensable(
   lazy(() => import('./OperationUploader').then((m) => ({ default: m.OperationUploader }))),
 )
 
-export const OperationUploaderLauncher: FC = () => {
-  const t = useTranslation()
-  const [uploaderActive, setUploaderActive] = useState(false)
+export function OperationUploaderLauncher({ menuClassName }: { menuClassName?: string }) {
+  const title = useTranslation().components.uploader.OperationUploader.upload_local_jobs
+  const [open, setOpen] = useState(false)
+  const trigger = { icon: CloudUpload, text: title, onClick: () => setOpen(true) }
 
   return (
     <>
-      <Drawer size="560px" isOpen={uploaderActive} onClose={() => setUploaderActive(false)}>
+      {menuClassName ? <MenuItem className={menuClassName} {...trigger} /> : <Button large fill {...trigger} />}
+      <Drawer size="min(100%, 560px)" title={title} icon={CloudUpload} isOpen={open} onClose={() => setOpen(false)}>
         <OperationUploader />
       </Drawer>
-
-      <Button large fill icon="cloud-upload" onClick={() => setUploaderActive(true)}>
-        {t.components.uploader.OperationUploaderLauncher.upload_local_jobs}
-      </Button>
     </>
   )
 }

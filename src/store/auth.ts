@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { MaaLoginRsp } from 'zoot-plus-client'
 
@@ -16,6 +17,11 @@ export interface AuthState {
 export const authAtom = atomWithStorage<AuthState>('zoot-plus-auth', {}, undefined, {
   getOnInit: true,
 })
+
+// Scope account-dependent reads by identity, never by a token that can rotate.
+export function useViewerId() {
+  return useAtomValue(authAtom).userId
+}
 
 export function fromCredentials(credentials: MaaLoginRsp): AuthState {
   return {

@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { i18n } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { toMaaOperation } from '../converter'
-import { FloatingMapContext } from '../floatingMap/FloatingMapContext'
+import { FloatingMapContext } from 'components/editor-shared/floatingMap/FloatingMapContext'
 import { EditorActions } from './EditorActions'
 
 vi.mock('../../../apis/level', () => ({ useLevels: () => ({ data: [] }) }))
@@ -28,6 +28,37 @@ function renderActions(actions: CopilotDocV1.Action[]) {
     exportActions: () => toMaaOperation(result.current.getValues()).actions,
   }
 }
+
+it('allows clearing a grid location without converting an empty field to a zero coordinate', async () => {
+  const { edit, exportActions } = renderActions([
+    { type: CopilotDocV1.Type.Click, location: [1, 0], rect: [4, 5, 6, 7] },
+  ])
+  edit(0)
+  const { x_coordinate, y_coordinate } = t.action.EditorActionOperatorLocation
+  const x = screen.getByPlaceholderText(x_coordinate) as HTMLInputElement
+  const y = screen.getByPlaceholderText(y_coordinate) as HTMLInputElement
+  await waitFor(() => expect(x.value).toBe('1'))
+  fireEvent.change(x, { target: { value: '' } })
+  expect([x.value, y.value]).toEqual(['', '0'])
+  fireEvent.change(y, { target: { value: '' } })
+  fireEvent.submit(y.form!)
+  await waitFor(() => expect(exportActions()).toEqual([{ type: CopilotDocV1.Type.Click, rect: [4, 5, 6, 7] }]))
+})
+
+it('keeps condition values when an action section is collapsed and saved', async () => {
+  const { edit, pre, exportActions } = renderActions([{ type: speed }])
+  edit(0)
+  const change = (name: string, value: string) =>
+    fireEvent.change(pre.form!.querySelector(`[name="${name}"]`)!, { target: { value } })
+  change('kills', '12')
+  change('costChanges', '-5')
+  change('preDelay', '100')
+  const details = pre.closest('details')!
+  fireEvent.click(details.querySelector('summary')!)
+  expect(details.open).toBe(false)
+  fireEvent.submit(pre.form!)
+  await waitFor(() => expect(exportActions()).toEqual([{ type: speed, kills: 12, cost_changes: -5, pre_delay: 100 }]))
+})
 
 it('replaces a v2 post delay with zero without exporting conflicting delays', async () => {
   const { edit, post, exportActions } = renderActions([{ type: speed, postDelay: 6000 }])

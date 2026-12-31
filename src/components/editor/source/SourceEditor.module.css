@@ -1,0 +1,73 @@
+.title {
+  margin-left: 0.5rem;
+}
+
+.spacer,
+.result {
+  flex: 1;
+}
+
+.importButton {
+  margin-right: 1rem;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem 2rem;
+  background-color: var(--ui-page);
+
+  @media (width < 768px) {
+    padding-inline: 1rem;
+  }
+}
+
+.validation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.code {
+  flex-grow: 1;
+  min-height: 8rem;
+  margin-top: 1rem;
+  padding: 0.25rem;
+  background-color: var(--ui-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  resize: none;
+  color: var(--ui-text);
+
+  &:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: 0;
+  }
+}
+
+:global(html[data-theme='dark']) .editor,
+:global(html[data-theme='dark']) .code {
+  background-color: #0f172a;
+  color: var(--ui-on-primary);
+}
+
+:global(html[data-theme='high-contrast']) .editor,
+:global(html[data-theme='high-contrast']) .code {
+  background-color: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-hover);
+  color: var(--ui-muted);
+}
+
+.importDialog {
+  width: 100%;
+  max-width: 36rem;
+}
+
+.importForm {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1rem 1.5rem;
+}

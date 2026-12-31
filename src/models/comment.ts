@@ -1,8 +1,11 @@
 import { CommentsInfo, SubCommentsInfo } from 'zoot-plus-client'
 
+import type { OpRatingType } from './operation'
+
+type ViewerRating = { ratingType?: OpRatingType }
 export type CommentInfo = MainCommentInfo | SubCommentInfo
-export type MainCommentInfo = CommentsInfo
-export type SubCommentInfo = SubCommentsInfo
+export type MainCommentInfo = CommentsInfo & ViewerRating
+export type SubCommentInfo = SubCommentsInfo & ViewerRating
 
 export const enum CommentRating {
   None = 'None',

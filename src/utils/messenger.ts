@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { type RefObject, useEffect } from 'react'
 
 import { useEffectEvent } from './react'
 
@@ -16,11 +16,16 @@ export function sendMessage<M extends Message>(target: Pick<Window, 'postMessage
   }
 }
 
-export function useMessage<M extends Message>(origin: string, type: M['type'], listener: (message: M) => void) {
+export function useMessage<M extends Message>(
+  origin: string,
+  type: M['type'],
+  listener: (message: M) => void,
+  frame?: RefObject<HTMLIFrameElement>,
+) {
   const onMessage = useEffectEvent(listener)
   useEffect(() => {
     const handler = ({ origin: sender, source, data }: MessageEvent) => {
-      if (sender !== origin || data?.type !== type) return
+      if (sender !== origin || data?.type !== type || (frame && source !== frame.current?.contentWindow)) return
       if (source && (typeof data.id === 'string' || typeof data.id === 'number')) {
         sendMessage(source as Window, origin, { type: `ack:${data.id}` })
       }
@@ -32,5 +37,5 @@ export function useMessage<M extends Message>(origin: string, type: M['type'], l
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
-  }, [origin, type])
+  }, [origin, type, frame])
 }

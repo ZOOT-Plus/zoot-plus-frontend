@@ -1,23 +1,19 @@
-import { Button } from '@blueprintjs/core'
-
-import { register, sendRegistrationEmail } from 'apis/auth'
-import { FC, useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import s from './Account.module.css'
+import { Button } from 'components/ui/Button'
+import { Mail } from 'lucide-react'
+import { register } from 'apis/auth'
+import { FC } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 
 import { AppToaster } from 'components/Toaster'
 import { formatError } from 'utils/error'
-import { REGEX_EMAIL } from 'utils/regexes'
 import { wrapErrorMessage } from 'utils/wrapErrorMessage'
 
 import { useTranslation } from '../../i18n/i18n'
-import {
-  AuthFormEmailField,
-  AuthFormPasswordField,
-  AuthFormUsernameField,
-  AuthRegistrationTokenField,
-} from './AuthFormShared'
+import { AuthField } from './AuthFormShared'
+import { EmailCodeButton } from './EmailCodeButton'
 
-export interface RegisterFormValues {
+interface RegisterFormValues {
   email: string
   password: string
   username: string
@@ -28,15 +24,15 @@ export const RegisterPanel: FC<{
   onComplete: () => void
 }> = ({ onComplete }) => {
   const t = useTranslation()
+  const fields = t.components.account.AuthFormShared
 
   const {
     control,
     handleSubmit,
-    formState: { errors, isValid, isSubmitting },
-    getValues,
+    formState: { isValid, isSubmitting },
   } = useForm<RegisterFormValues>({ mode: 'onChange' })
-  const [isSendEmailButtonDisabled, setSendEmailButtonDisabled] = useState(false)
-  const [countdown, setCountdown] = useState(60)
+  const email = useWatch({ control, name: 'email' })
+
   const onSubmit = async (val: RegisterFormValues) => {
     try {
       await wrapErrorMessage(
@@ -44,12 +40,7 @@ export const RegisterPanel: FC<{
           t.components.account.RegisterPanel.registration_failed({
             error: formatError(e),
           }),
-        register({
-          email: val.email,
-          registrationToken: val.registrationToken,
-          username: val.username,
-          password: val.password,
-        }),
+        register(val),
       )
       AppToaster.show({
         intent: 'success',
@@ -60,84 +51,24 @@ export const RegisterPanel: FC<{
       // Error handled by wrapErrorMessage (toast shown), prevent isSubmitting from getting stuck
     }
   }
-  const handleCountdownTick = () => {
-    setCountdown((prevCountdown) => prevCountdown - 1)
-  }
-  useEffect(() => {
-    let countdownInterval
-    if (countdown <= 0) {
-      setCountdown(60)
-      setSendEmailButtonDisabled(false)
-    } else if (isSendEmailButtonDisabled) {
-      countdownInterval = setInterval(handleCountdownTick, 1000)
-    }
-    return () => clearInterval(countdownInterval)
-  }, [isSendEmailButtonDisabled, countdown])
 
-  const onEmailSubmit = async () => {
-    try {
-      const val = getValues()
-      if (!REGEX_EMAIL.test(val.email)) {
-        AppToaster.show({
-          intent: 'danger',
-          message: t.components.account.RegisterPanel.invalid_email,
-        })
-        return
-      }
-      await wrapErrorMessage(
-        (e) =>
-          t.components.account.RegisterPanel.send_failed({
-            error: formatError(e),
-          }),
-        sendRegistrationEmail({ email: val.email }),
-      )
-      AppToaster.show({
-        intent: 'success',
-        message: t.components.account.RegisterPanel.email_sent_success,
-      })
-      setSendEmailButtonDisabled(true)
-    } catch (e) {
-      console.warn(e)
-    }
-  }
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <AuthFormEmailField register control={control} error={errors.email} field="email" />
-      <div className="mt-6 flex justify-end">
-        <Button
-          disabled={!!errors.email || isSubmitting || isSendEmailButtonDisabled}
-          intent="primary"
-          type="button"
-          icon="envelope"
-          className="self-stretch"
-          onClick={onEmailSubmit}
-        >
-          {isSendEmailButtonDisabled
-            ? t.components.account.RegisterPanel.retry_seconds({
-                seconds: countdown,
-              })
-            : t.components.account.RegisterPanel.send_verification_code}
-        </Button>
+      <AuthField name="email" control={control} helperText={fields.email_verification_note} />
+      <div className={s.actions}>
+        <EmailCodeButton purpose="register" email={email} disabled={isSubmitting} />
       </div>
-      <AuthRegistrationTokenField
-        register
-        control={control}
-        error={errors.registrationToken}
-        field="registrationToken"
-      />
-
-      <AuthFormUsernameField control={control} error={errors.username} field="username" />
-
-      <AuthFormPasswordField control={control} error={errors.password} field="password" />
-
-      <div className="mt-6 flex justify-end">
+      <AuthField name="registrationToken" control={control} helperText={fields.enter_email_code} />
+      <AuthField name="username" control={control} />
+      <AuthField name="password" control={control} />
+      <div className={s.actions}>
         <Button
           disabled={!isValid || isSubmitting}
           intent="primary"
           loading={isSubmitting}
           type="submit"
-          icon="envelope"
-          className="self-stretch"
+          icon={Mail}
+          className={s.submit}
         >
           {t.components.account.RegisterPanel.register}
         </Button>

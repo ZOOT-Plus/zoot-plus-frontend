@@ -1,0 +1,188 @@
+.editor {
+  height: 100%;
+  min-height: 0;
+}
+.scroll {
+  height: 100%;
+  overflow-y: auto;
+}
+.divider {
+  margin: 1rem 2rem;
+  height: 1px;
+  background: #e5e7eb;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    background: #4b5563;
+  }
+}
+.performers {
+  padding: 0 2rem 1rem;
+}
+.actions {
+  padding: 0 2rem 2rem;
+}
+.heading {
+  margin-bottom: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+.performerColumns,
+.actionColumns {
+  display: flex;
+  flex-wrap: wrap;
+  @media (min-width: 768px) {
+    flex-wrap: nowrap;
+  }
+}
+.performerColumns {
+  padding-inline: 2rem;
+}
+.actionColumns {
+  min-height: calc(100vh - 6rem);
+}
+.performerForm,
+.roster,
+.actionForm,
+.actionList {
+  width: 100%;
+}
+.performerForm {
+  display: flex;
+  flex-direction: column;
+}
+.performerForm,
+.roster {
+  padding-bottom: 2rem;
+}
+@media (min-width: 768px) {
+  .performerForm {
+    width: 33.333333%;
+  }
+  .roster {
+    width: 66.666667%;
+  }
+  .actionForm,
+  .actionList {
+    width: 50%;
+  }
+  .performerForm,
+  .actionForm {
+    margin-right: 2rem;
+  }
+}
+.performerCard {
+  margin-bottom: 2rem;
+}
+.actionCard {
+  margin-bottom: 0.5rem;
+  overflow: auto;
+}
+.formHeader {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.formTitle,
+.sectionTitle,
+.noticeTitle {
+  font-weight: 700;
+}
+.sectionTitle,
+.hint {
+  margin-bottom: 0.5rem;
+}
+.spacer {
+  flex: 1 1 0%;
+}
+.fields,
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.options {
+  gap: 1rem;
+}
+.help {
+  display: inline-block;
+  margin-top: 0;
+}
+.description {
+  max-width: 24rem;
+}
+.helpIcon {
+  margin-left: 0.25rem;
+  color: #475569;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    color: #f1f5f9;
+  }
+}
+.separator {
+  height: 1px;
+  width: 100%;
+  margin: 1rem 0 1.5rem;
+  background: #e5e7eb;
+}
+.colorIcon {
+  margin-right: 0.5rem;
+}
+.actionButtons,
+.performerButtons {
+  display: flex;
+  gap: 0.5rem;
+}
+.actionButtons {
+  margin-top: 1rem;
+}
+.performerButtons {
+  padding-bottom: 1rem;
+}
+.actionList {
+  overflow: auto;
+  height: calc(100vh - 6rem);
+  padding: 0 0.5rem 2rem;
+  margin-inline: -0.5rem;
+}
+.action {
+  margin-top: 0.5rem;
+}
+.notice {
+  margin: 0 1rem 1rem;
+}
+.noticeTitle {
+  margin-bottom: 0.25rem;
+}
+.ungrouped {
+  display: flex;
+  align-items: center;
+  padding-block: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.infoIcon {
+  margin-right: 0.25rem;
+}
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+}
+.operator {
+  max-width: calc(100% - 0.5rem);
+  margin: 0.5rem 0.5rem 0 0;
+}
+.groupsHeading {
+  margin-top: 2rem;
+}
+.emptyGroups {
+  position: relative;
+}
+.group {
+  max-width: calc(100% - 1rem);
+  margin: 1rem 1rem 0 0;
+}
+@media (width < 480px) {
+  .operator,
+  .group {
+    max-width: 100%;
+    margin-right: 0;
+  }
+}

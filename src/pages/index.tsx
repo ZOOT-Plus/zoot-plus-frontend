@@ -1,6 +1,7 @@
-import { Card } from '@blueprintjs/core'
-
-import { useLinks } from 'hooks/useLinks'
+import s from './index.module.css'
+import { ExternalLinks } from '../links'
+import { Card } from 'components/ui/Display'
+import { Plus } from 'lucide-react'
 import { ComponentType } from 'react'
 
 import { CardTitle } from 'components/CardTitle'
@@ -17,76 +18,30 @@ import { useCurrentSize } from '../utils/useCurrenSize'
 
 export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
   const { isMD } = useCurrentSize()
-  const t = useTranslation()
-  const { SOCIAL_LINKS, FRIENDLY_LINKS } = useLinks()
+  const { pages } = useTranslation()
   return (
-    <div className="flex flex-col md:flex-row px-4 pb-16 mt-4 md:px-8 md:mt-8 max-w-[96rem] mx-auto">
+    <div className={s.page}>
       {isMD && <Ad />}
-      <div className="md:w-2/3 order-2 md:order-1 mr-0 md:mr-8 mt-4 md:mt-0">
+      <div className={s.results}>
         <Operations />
       </div>
       {!isMD && (
-        <div className="md:w-1/3 order-1 md:order-2">
-          <div className="top-20">
-            <Card className="flex flex-col mb-4 space-y-2">
-              <CardTitle icon="add" className="mb-4">
-                {t.pages.index.create_new_task}
-              </CardTitle>
+        <div className={s.sidebar}>
+          <Card className={s.launchers}>
+            <CardTitle icon={Plus} className={s.section}>
+              {pages.index.create_new_task}
+            </CardTitle>
 
-              <OperationEditorLauncher />
-              <OperationUploaderLauncher />
-              <OperationSetEditorLauncher />
-            </Card>
+            <OperationEditorLauncher />
+            <OperationUploaderLauncher />
+            <OperationSetEditorLauncher />
+          </Card>
 
-            <AnnPanel className="mb-4" />
+          <AnnPanel className={s.section} />
 
-            <div className="flex flex-wrap leading-relaxed mb-4 section-social-links">
-              {SOCIAL_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center text-zinc-600 dark:text-slate-100 no-underline"
-                >
-                  {link.icon}
-                  <span>{link.label}</span>
-                </a>
-              )).reduce((prev, curr) => (
-                <>
-                  {prev}
-                  <div className="mx-2 opacity-50">·</div>
-                  {curr}
-                </>
-              ))}
-            </div>
+          <ExternalLinks className={s.section} />
 
-            <div className="mb-4">
-              <div className="text-sm font-medium text-zinc-600 dark:text-slate-100 mb-2">{t.links.friendly_links}</div>
-              <div className="flex flex-wrap leading-relaxed mb-2 section-social-links">
-                {FRIENDLY_LINKS.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center text-zinc-600 dark:text-slate-100 no-underline"
-                  >
-                    {link.icon}
-                    <span>{link.label}</span>
-                  </a>
-                )).reduce((prev, curr) => (
-                  <>
-                    {prev}
-                    <div className="mx-2 opacity-50">·</div>
-                    {curr}
-                  </>
-                ))}
-              </div>
-            </div>
-
-            <Ad />
-          </div>
+          <Ad />
         </div>
       )}
 
@@ -96,22 +51,20 @@ export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
 })
 
 const Ad = () => {
-  const t = useTranslation()
+  const t = useTranslation().pages.index
   const sendEvent = () => {
     window.gtag('event', 'click_ad', { ad_type: 'mirrorchyan' })
   }
   return (
     <a
-      className="block relative dark:brightness-[85%]"
+      className={s.ad}
       href="https://mirrorchyan.com/zh/projects?source=prts_plus_1"
       target="_blank"
       rel="noopener noreferrer"
       onClick={sendEvent}
     >
       <img src="/ad_mirrorchyan.webp" alt="Mirror酱" />
-      <div className="absolute bottom-2 right-2 border border-current rounded text-[10px] text-zinc-500 px-1">
-        {t.pages.index.advertisement}
-      </div>
+      <div className={s.adLabel}>{t.advertisement}</div>
     </a>
   )
 }

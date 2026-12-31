@@ -1,37 +1,16 @@
 import { atom, useSetAtom } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
-import { first, noop } from 'lodash-es'
-import { useEffect } from 'react'
+import { type Draft, draftArchive, useDraftTimer } from '../../editor/drafts'
 
-import { i18n } from '../../../i18n/i18n'
-import { formatError } from '../../../utils/error'
-import { AppToaster } from '../../Toaster'
 import { EditorState, defaultEditorState, editorAtoms } from './editor-state'
 import { dehydrateOperation } from './reconciliation'
-
-type Archive = Record[]
-
-interface Record {
-  /** Value */
-  v: EditorState
-  /** Time */
-  t: number
-}
 
 export const AUTO_SAVE_INTERVAL = 1000 * 60 * 5 // 5 minute
 export const AUTO_SAVE_LIMIT = 10
 
-export class NotChangedError extends Error {
-  constructor() {
-    super('Editor state has not changed since last save')
-    this.name = 'NotChangedError'
-  }
-}
-
 const defaultEditorStateStringified = JSON.stringify(defaultEditorState)
 
-export const editorArchiveAtom = atomWithStorage('zoot-plus-editor2-autosave', [] as Archive)
-export const editorSaveAtom = atom(noop, (get, set) => {
+export const editorArchiveAtom = draftArchive<Draft<EditorState>>('zoot-plus-editor2-autosave')
+export const editorSaveAtom = atom(null, (get, set) => {
   const state = get(editorAtoms.editor)
   const dehydratedState = {
     ...state,
@@ -41,64 +20,17 @@ export const editorSaveAtom = atom(noop, (get, set) => {
   // this will drop undefined properties but we don't care
   const stringifiedState = JSON.stringify(dehydratedState)
 
-  if (stringifiedState === defaultEditorStateStringified) {
-    throw new NotChangedError()
-  }
-
   const records = get(editorArchiveAtom)
-  const latestRecord = first(records)
-
-  if (latestRecord && JSON.stringify(latestRecord.v) === stringifiedState) {
-    throw new NotChangedError()
+  if (stringifiedState === defaultEditorStateStringified || JSON.stringify(records[0]?.v) === stringifiedState) {
+    return false
   }
 
-  const finalState: EditorState = JSON.parse(stringifiedState)
-  const record: Record = {
-    v: finalState,
-    t: Date.now(),
-  }
-  const newArchive = [record, ...records].slice(0, AUTO_SAVE_LIMIT)
-
-  while (newArchive.length > 0) {
-    try {
-      set(editorArchiveAtom, newArchive)
-      break
-    } catch (e) {
-      // drop oldest record in case of reaching localStorage capacity
-      newArchive.pop()
-
-      if (newArchive.length === 0) {
-        throw e
-      }
-    }
-  }
+  const record = { v: JSON.parse(stringifiedState) as EditorState, t: Date.now() }
+  set(editorArchiveAtom, [record, ...records].slice(0, AUTO_SAVE_LIMIT))
+  return true
 })
 
 export function useAutosave() {
   const save = useSetAtom(editorSaveAtom)
-
-  useEffect(() => {
-    const autosave = () => {
-      try {
-        save()
-      } catch (e) {
-        if (!(e instanceof NotChangedError)) {
-          AppToaster.show({
-            intent: 'danger',
-            message: i18n.components.editor2.misc.autosave_error({
-              error: formatError(e),
-            }),
-          })
-        }
-      }
-    }
-    window.addEventListener('beforeunload', autosave)
-    const timer = setInterval(autosave, AUTO_SAVE_INTERVAL)
-
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('beforeunload', autosave)
-      autosave()
-    }
-  }, [save])
+  useDraftTimer(AUTO_SAVE_INTERVAL, save)
 }

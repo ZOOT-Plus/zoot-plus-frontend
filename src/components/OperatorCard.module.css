@@ -1,0 +1,140 @@
+.card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+.identity {
+  position: relative;
+  width: 5rem;
+}
+.portrait {
+  position: relative;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow:
+    0 4px 6px -1px #0002,
+    0 2px 4px -2px #0001;
+}
+.avatar {
+  width: 5rem;
+  height: 5rem;
+}
+.modules {
+  position: absolute;
+  bottom: -0.25rem;
+  right: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  font:
+    700 1.125rem/1.75rem ui-serif,
+    Georgia,
+    serif;
+  color: white;
+  text-shadow:
+    0 0 3px #a855f7,
+    0 0 5px #a855f7;
+}
+.module {
+  display: inline-flex;
+  align-items: center;
+}
+.name {
+  margin: 0.25rem -0.5rem 0;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  text-align: center;
+}
+.profession {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 1px;
+  background: #4b5563;
+  border-top-right-radius: 0.375rem;
+}
+.training {
+  position: absolute;
+  top: -0.5rem;
+  left: -1rem;
+  display: flex;
+  align-items: center;
+  flex-direction: column-reverse;
+}
+.eliteFrame {
+  margin-top: -1.25rem;
+  padding: 1rem 0.75rem;
+  border-radius: 50%;
+  background: radial-gradient(#0009 10%, #0001 35%, transparent 50%);
+  pointer-events: none;
+}
+.elite {
+  width: 1.75rem;
+  height: 1.5rem;
+  object-fit: contain;
+  pointer-events: auto;
+}
+.level {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid #fde047;
+  background: #0008;
+  color: white;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 1px 2px #000e;
+}
+.skills {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+  & > li {
+    position: relative;
+    background: #d1d5db;
+    opacity: 0.15;
+  }
+  & > [data-selected] {
+    background: #f3e8ff;
+    color: #6b21a8;
+    opacity: 1;
+  }
+}
+.skill {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  border: 2px solid currentColor;
+}
+.mastery {
+  width: 1rem;
+  height: 1rem;
+}
+.inactive {
+  fill: #d1d5db;
+}
+:global(html[data-theme]:not([data-theme='light'])) {
+  .skills > li {
+    background: #4b5563;
+    opacity: 0.25;
+  }
+  .skills > [data-selected] {
+    background: #581c87;
+    color: #e9d5ff;
+    opacity: 1;
+  }
+  .inactive {
+    fill: #6b7280;
+  }
+}

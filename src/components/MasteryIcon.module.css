@@ -1,0 +1,9 @@
+.active {
+  fill: currentColor;
+}
+.inactive {
+  fill: #d1d5db;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    fill: #4b5563;
+  }
+}

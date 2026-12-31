@@ -1,11 +1,33 @@
-import { CommentsAreaInfo, QueriesCommentsAreaRequest } from 'zoot-plus-client'
+import {
+  CommentsAreaInfo,
+  JSONApiResponse,
+  MaaResultCommentsAreaInfoFromJSON,
+  QueriesCommentsAreaRequest,
+} from 'zoot-plus-client'
 import useSWRInfinite from 'swr/infinite'
 
 import { CommentApi } from 'utils/zoot-plus-client'
 
 import { i18n } from '../i18n/i18n'
-import { CommentRating } from '../models/comment'
-import { Operation } from '../models/operation'
+import { CommentRating, MainCommentInfo, SubCommentInfo } from '../models/comment'
+import { Operation, OpRatingType } from '../models/operation'
+import { useViewerId } from '../store/auth'
+
+// 2.1.0 的客户端会丢弃 rating_type。升级到包含该字段的版本后可直接用 queriesCommentsArea。
+type WireVote = { rating_type?: OpRatingType }
+function parseComments(json: { data?: { data: (WireVote & { sub_comments_infos: WireVote[] })[] } }) {
+  const result = MaaResultCommentsAreaInfoFromJSON(json)
+  const rows = json.data?.data
+  if (!rows) return result
+  result.data?.data.forEach((comment: MainCommentInfo, index) => {
+    const raw = rows[index]
+    comment.ratingType = raw.rating_type
+    comment.subCommentsInfos.forEach((reply: SubCommentInfo, i) => {
+      reply.ratingType = raw.sub_comments_infos[i].rating_type
+    })
+  })
+  return result
+}
 
 export interface UseCommentsParams {
   operationId: Operation['id']
@@ -16,6 +38,7 @@ export interface UseCommentsParams {
 }
 
 export function useComments({ operationId, descending = true, orderBy, suspense }: UseCommentsParams) {
+  const viewer = useViewerId()
   const {
     data: pages,
     setSize,
@@ -40,13 +63,15 @@ export function useComments({ operationId, descending = true, orderBy, suspense 
           desc: descending,
           orderBy,
         } satisfies QueriesCommentsAreaRequest,
+        viewer,
       ]
     },
-    async ([, req]) => {
-      const res = await new CommentApi({
-        sendToken: 'never',
+    async ([, req, viewer]) => {
+      const { raw } = await new CommentApi({
+        sendToken: viewer ? 'always' : 'never',
         requireData: true,
-      }).queriesCommentsArea(req)
+      }).queriesCommentsAreaRaw(req)
+      const res = await new JSONApiResponse(raw, parseComments).value()
       return res.data!
     },
     {
@@ -86,8 +111,8 @@ export async function deleteComment(req: { commentId: number }) {
   await new CommentApi().deleteComments({ commentsDeleteDTO: req })
 }
 
-export async function rateComment(req: { commentId: number; rating: CommentRating }) {
-  await new CommentApi().ratesComments({ commentsRatingDTO: req })
+export async function rateComment(req: { commentId: number; rating: CommentRating }, viewer: string | undefined) {
+  await new CommentApi({ sendToken: viewer ? 'always' : 'never' }).ratesComments({ commentsRatingDTO: req })
 }
 
 export async function topComment(req: { commentId: number; topping: boolean }) {

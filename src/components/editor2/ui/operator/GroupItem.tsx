@@ -1,7 +1,26 @@
-import { Button, Card, Classes, Dialog, Icon, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
+import { Button } from 'components/ui/Button'
+import { Card } from 'components/ui/Display'
+import { Dialog } from 'components/ui/Dialog'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Crosshair,
+  Ellipsis,
+  Info,
+  Plus,
+  Star,
+  Trash2,
+  User as UserIcon,
+} from 'lucide-react'
+import dialog from 'components/ui/Dialog.module.css'
+
 import { SortableContext } from '@dnd-kit/sortable'
 import clsx from 'clsx'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { PrimitiveAtom, useAtom, useAtomValue } from 'jotai'
 import { useAtomCallback } from 'jotai/utils'
 import { FC, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -11,7 +30,7 @@ import { getLocalizedOperatorName, isSameGroupConfig } from '../../../../models/
 import { FavGroup } from '../../../../store/useFavGroups'
 import { useDebouncedQuery } from '../../../../utils/useDebouncedQuery'
 import { Suggest } from '../../../Suggest'
-import { Droppable, Sortable, useStableArray } from '../../../dnd'
+import { Droppable, useStableArray } from '../../../dnd'
 import { BaseEditorGroup, editorAtoms, useActiveState, useEdit } from '../../core/editor-state'
 import {
   FavoriteGroupOperatorsConflictError,
@@ -23,10 +42,10 @@ import { availableGroupName } from '../../core/models/group'
 import { useOperatorControl } from '../../core/models/operator'
 import { WithId } from '../../core/reconciliation'
 import { useEntityErrors, useEntityWarnings } from '../../core/validation'
-import { AtomRenderer } from '../AtomRenderer'
 import { IssuesDisplay } from '../Validator'
-import { OperatorItem } from './OperatorItem'
+import { SortableOperator } from './OperatorItem'
 import { OperatorSelect } from './OperatorSelect'
+import s from './OperatorEditor.module.css'
 
 interface GroupItemProps {
   baseGroupAtom: PrimitiveAtom<BaseEditorGroup>
@@ -36,7 +55,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
   const edit = useEdit()
   const baseGroup = useAtomValue(baseGroupAtom)
   const [baseGroupAtoms, dispatchBaseGroups] = useAtom(editorAtoms.baseGroupAtoms)
-  const [operatorAtoms, dispatchOperators] = useAtom(baseGroup.operAtomsAtom)
+  const operatorAtoms = useAtomValue(baseGroup.operAtomsAtom)
   const groupOperators = useAtomValue(baseGroup.opersAtom)
   const operatorIds = useStableArray(groupOperators.map((op) => op.id))
   const { addFavoriteGroup, removeFavoriteGroup } = useFavoriteGroupControls()
@@ -59,20 +78,15 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
   }
 
   return (
-    <Card
-      className={clsx(
-        'card-shadow-subtle !p-0 flex flex-col overflow-hidden',
-        active ? 'ring ring-purple-500 !border-0 !shadow-none' : '',
-      )}
-    >
-      <div className="flex">
+    <Card className={clsx(s.group, active ? s.editing : 'card-shadow-subtle')}>
+      <div className={s.groupHeading}>
         <GroupTitle baseGroupAtom={baseGroupAtom} />
-        <PopoverNext
+        <Popover
           placement="bottom"
           content={
             <Menu>
               <MenuItem
-                icon={favorite ? 'star-empty' : 'star'}
+                icon={favorite ? Star : <Icon icon={Star} filled />}
                 text={
                   favorite
                     ? t.components.editor2.OperatorItem.remove_from_favorites
@@ -81,7 +95,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
                 onClick={toggleFavorite}
               />
               <MenuItem
-                icon="arrow-left"
+                icon={ArrowLeft}
                 text={t.components.editor2.GroupItem.move_left}
                 disabled={baseGroupAtoms.indexOf(baseGroupAtom) === 0}
                 onClick={() => {
@@ -99,7 +113,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
                 }}
               />
               <MenuItem
-                icon="arrow-right"
+                icon={ArrowRight}
                 text={t.components.editor2.GroupItem.move_right}
                 disabled={baseGroupAtoms.indexOf(baseGroupAtom) === baseGroupAtoms.length - 1}
                 onClick={() => {
@@ -117,7 +131,7 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
                 }}
               />
               <MenuItem
-                icon="trash"
+                icon={Trash2}
                 text={t.common.delete}
                 intent="danger"
                 onClick={() => {
@@ -139,17 +153,17 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
           <Button
             aria-label={t.components.editor2.GroupItem.group_actions}
             minimal
-            icon={<Icon icon="more" className="rotate-90" />}
-            className="h-full !p-0 !border-0"
+            icon={<Icon icon={Ellipsis} className={s.menuIcon} />}
+            className={s.groupMenu}
           />
-        </PopoverNext>
+        </Popover>
       </div>
-      <Dialog isOpen={confirmingFavorite} className={Classes.ALERT} onClose={() => setConfirmingFavorite(false)}>
-        <div className={Classes.ALERT_BODY}>
-          <Icon icon="info-sign" size={40} />
-          <div className={Classes.ALERT_CONTENTS}>{t.components.editor2.GroupItem.replace_existing_favorite_group}</div>
+      <Dialog isOpen={confirmingFavorite} className={dialog.alert} onClose={() => setConfirmingFavorite(false)}>
+        <div className={dialog.alertBody}>
+          <Icon icon={Info} size={40} />
+          <div className={dialog.alertContents}>{t.components.editor2.GroupItem.replace_existing_favorite_group}</div>
         </div>
-        <div className="flex flex-col gap-2">
+        <div className={s.confirmChoices}>
           {sameName.map((group, index) => (
             <Button
               key={group.id}
@@ -188,53 +202,25 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
         </div>
       </Dialog>
       <GroupIssues id={baseGroup.id} />
-      <Droppable className="grow px-4 py-2" id={baseGroup.id} data={{ type: 'group' }}>
+      <Droppable className={s.dropArea} id={baseGroup.id} data={{ type: 'group' }}>
         <SortableContext items={operatorIds}>
-          <ul className="flex flex-wrap gap-4">
+          <ul className={s.operators}>
             {operatorAtoms.map((operatorAtom) => (
-              <AtomRenderer
-                atom={operatorAtom}
+              <SortableOperator
                 key={operatorAtom.toString()}
-                render={(operator, { onChange }) => (
-                  <Sortable
-                    id={operator.id}
-                    key={operator.id}
-                    data={{
-                      type: 'operator',
-                      container: baseGroup.id,
-                    }}
-                  >
-                    {(attrs) => (
-                      <OperatorItem
-                        operator={operator}
-                        onChange={onChange}
-                        onRemove={() =>
-                          edit(() => {
-                            dispatchOperators({
-                              type: 'remove',
-                              atom: operatorAtom,
-                            })
-                            return {
-                              action: 'remove-operator',
-                              desc: i18n.actions.editor2.delete_operator,
-                            }
-                          })
-                        }
-                        {...attrs}
-                      />
-                    )}
-                  </Sortable>
-                )}
+                operatorAtom={operatorAtom}
+                containerId={baseGroup.id}
+                collection={baseGroup.operAtomsAtom}
               />
             ))}
           </ul>
         </SortableContext>
         {operatorAtoms.length === 0 && (
-          <div className="min-h-36 flex flex-col items-center justify-center text-xs text-zinc-500">
+          <div className={s.empty}>
             {active ? (
               t.components.editor2.GroupItem.select_operator_from_list
             ) : (
-              <ul className="list-[square]">
+              <ul className={s.guide}>
                 {t.components.editor2.GroupItem.guide.split('|').map((item, index) => (
                   <li key={index}>{item}</li>
                 ))}
@@ -243,16 +229,9 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
           </div>
         )}
       </Droppable>
-      <div
-        className={clsx(
-          'flex',
-          active
-            ? '!bg-purple-500 hover:!bg-purple-600 dark:!bg-purple-900 !text-white'
-            : '!bg-gray-200 dark:!bg-gray-600',
-        )}
-      >
+      <div className={s.footer}>
         <div
-          className={clsx('flex items-center', active && 'grow')}
+          className={s.actions}
           ref={actionContainerRef}
           style={{
             minWidth: active ? actionContainerInitialWidthRef.current : undefined,
@@ -260,8 +239,8 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
         >
           <Button
             minimal
-            icon={<Icon icon={active ? 'tick' : 'aimpoints-target'} className="!text-inherit" />}
-            className={clsx('!rounded-none !text-inherit', active && 'grow !justify-start')}
+            icon={<Icon icon={active ? Check : Crosshair} />}
+            className={s.groupAction}
             onClick={() => {
               // 进入编辑模式时会少一个按钮，所以要把宽度固定住，防止布局突然变化
               if (!active && actionContainerRef.current) {
@@ -286,8 +265,8 @@ export const GroupItem: FC<GroupItemProps> = memo(({ baseGroupAtom }) => {
             >
               <Button
                 minimal
-                className="!rounded-none !text-inherit"
-                icon={<Icon icon="plus" />}
+                className={s.groupAction}
+                icon={<Icon icon={Plus} />}
                 text={t.components.editor2.GroupItem.add_operator}
               />
             </OperatorSelect>
@@ -325,7 +304,7 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
     }
   }, [isNewlyAdded, setIsNewlyAdded])
 
-  const { debouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery({
+  const { debouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery({
     query: baseGroup.name,
     onQueryChange(query) {
       edit(() => {
@@ -370,7 +349,7 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
   return (
     <>
       <Suggest<(typeof favGroups)[0]>
-        className="grow"
+        className={s.title}
         items={favGroups}
         itemListPredicate={() => filteredItems}
         resetOnQuery={false}
@@ -380,11 +359,11 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
           <MenuItem
             roleStructure="listoption"
             key={item.id}
-            className={clsx(modifiers.active && Classes.ACTIVE)}
+            active={modifiers.active}
             text={item.name}
             labelElement={
-              <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
-                <Icon icon="person" size={12} />
+              <div className={s.count}>
+                <Icon icon={UserIcon} size={12} />
                 {item.opers?.length ?? 0}
               </div>
             }
@@ -409,8 +388,8 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
           />
         }
         inputProps={{
-          inputClassName:
-            '!p-4 !pr-0 !border-0 hover:bg-gray-100 focus:bg-gray-100 dark:hover:bg-gray-600 dark:focus:bg-gray-600 !shadow-none font-bold text-gray-800',
+          onKeyDown: onSearchKeyDown,
+          inputClassName: s.name,
           placeholder: t.components.editor2.GroupItem.group_name + '*',
           inputRef: titleInputRef,
         }}
@@ -418,12 +397,12 @@ const GroupTitle = memo(({ baseGroupAtom }: GroupItemProps) => {
           minimal: true,
         }}
       />
-      <Dialog isOpen={confirming} className={Classes.ALERT} onClose={() => setConfirming(false)}>
-        <div className={Classes.ALERT_BODY}>
-          <Icon icon="info-sign" size={40} />
-          <div className={Classes.ALERT_CONTENTS}>{t.components.editor2.GroupItem.replace_existing_operators}</div>
+      <Dialog isOpen={confirming} className={dialog.alert} onClose={() => setConfirming(false)}>
+        <div className={dialog.alertBody}>
+          <Icon icon={Info} size={40} />
+          <div className={dialog.alertContents}>{t.components.editor2.GroupItem.replace_existing_operators}</div>
         </div>
-        <div className={Classes.ALERT_FOOTER}>
+        <div className={dialog.alertFooter}>
           <Button
             intent="primary"
             text={t.components.editor2.GroupItem.append}
@@ -454,7 +433,7 @@ const GroupIssues: FC<{ id: string }> = ({ id }) => {
 
   return (
     <IssuesDisplay
-      className="!rounded-none"
+      className={s.groupIssues}
       errors={errors?.map(({ message, fieldLabel }) => (fieldLabel ? fieldLabel + ': ' : '') + message)}
       warnings={warnings?.map(({ message, fieldLabel }) => (fieldLabel ? fieldLabel + ': ' : '') + message)}
     />

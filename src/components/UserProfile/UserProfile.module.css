@@ -1,0 +1,56 @@
+.header,
+.stats {
+  display: flex;
+  margin-bottom: 1rem;
+}
+
+.header {
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.loginHint {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.stats {
+  align-items: stretch;
+  padding-inline: 0;
+}
+
+.stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  & + & {
+    border-left: 1px solid var(--ui-line);
+  }
+}
+
+.statValue {
+  margin-bottom: 0;
+}
+
+.statLabel {
+  color: #6b7280;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+:global(html:is([data-theme='dark'], [data-theme='high-contrast'])) :is(.loginHint, .statLabel) {
+  color: var(--ui-text);
+}

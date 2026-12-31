@@ -1,11 +1,17 @@
 import SemVer from 'semver/classes/semver'
 
-import { ArkLevelInfo, CopilotInfo } from 'zoot-plus-client'
+import { ArkLevelInfo, CopilotInfo, type CopilotSetStatus } from 'zoot-plus-client'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 export type Operation = CopilotInfo & {
   parsedContent: CopilotDocV1.Operation
+}
+
+export interface PublicationSettings {
+  type: CopilotType
+  videoUrl: string
+  status: CopilotSetStatus
 }
 
 export type Level = ArkLevelInfo
@@ -35,9 +41,8 @@ export const CopilotType = {
 } as const
 export type CopilotType = (typeof CopilotType)[keyof typeof CopilotType]
 
-export enum MinimumRequired {
-  V4_0_0 = 'v6.0.0',
-}
+// 与 copilot.schema.json 的默认值保持一致，列表页无需加载完整 Schema。
+export const DEFAULT_MINIMUM_REQUIRED = 'v6.0.0'
 
 /** 比较两个 `vX.Y.Z(-prerelease)` 版本串，返回 -1/0/1；格式不合法按相等处理 */
 export function compareVersions(a: string, b: string): number {

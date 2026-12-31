@@ -1,3 +1,114 @@
+@layer reset {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border: 0 solid var(--ui-line);
+  }
+  html {
+    --header-height: 3.5rem;
+    scroll-padding-top: var(--header-height);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: 14px;
+    color: var(--ui-text);
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  blockquote,
+  figure,
+  pre,
+  dl,
+  dd,
+  ol,
+  ul,
+  menu,
+  hr,
+  fieldset,
+  legend {
+    margin: 0;
+    padding: 0;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font: inherit;
+  }
+  ol,
+  ul,
+  menu {
+    list-style: none;
+  }
+  table {
+    border-collapse: collapse;
+    border-color: inherit;
+    text-indent: 0;
+  }
+  button,
+  input,
+  select,
+  optgroup,
+  textarea {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    letter-spacing: inherit;
+  }
+  button {
+    background: none;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  a {
+    color: var(--ui-link);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  textarea {
+    resize: vertical;
+  }
+  img,
+  svg,
+  video,
+  iframe,
+  canvas {
+    display: block;
+    vertical-align: middle;
+  }
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+  hr {
+    height: 0;
+    border-top-width: 1px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+  }
+}
+
+[hidden]:not([hidden='until-found']) {
+  display: none;
+}
+
 body {
   margin: 0;
   font-family:
@@ -11,7 +122,21 @@ html,
 body,
 #root {
   min-height: 100vh;
-  background-color: rgb(250, 250, 250);
+  background-color: var(--ui-page);
+}
+
+.muted {
+  color: var(--ui-muted);
+}
+.skeleton {
+  background: var(--ui-line);
+  color: transparent;
+  border-radius: 6px;
+  pointer-events: none;
+  user-select: none;
+  & > * {
+    visibility: hidden;
+  }
 }
 
 .platform--windows ::-webkit-scrollbar {
@@ -31,13 +156,6 @@ body,
 
 *:focus:not(:focus-visible) {
   outline: none;
-}
-
-.markdown-body {
-  ul,
-  ol {
-    list-style: initial;
-  }
 }
 
 .panel-shadow {
@@ -63,49 +181,19 @@ body,
     0 0 3px 1px #0001,
     0 2px 3px #0001;
 
-  &.bp6-interactive:hover {
+  &[data-interactive]:hover {
     box-shadow:
       0 2px 4px #0002,
       0 8px 24px #0003;
   }
 
-  &.bp6-interactive:active {
+  &[data-interactive]:active {
     box-shadow:
       0 0 3px 1px #0001,
       0 2px 3px #0001;
   }
 
-  .dark & {
+  [data-theme]:not([data-theme='light']) & {
     box-shadow: 0 0px 3px #fff9;
-  }
-}
-
-.bg-rainbow {
-  background: linear-gradient(
-    90deg,
-    hsl(0, 100%, 50%),
-    hsl(60, 100%, 50%),
-    hsl(120, 100%, 50%),
-    hsl(180, 100%, 50%),
-    hsl(240, 100%, 50%),
-    hsl(300, 100%, 50%),
-    hsl(0, 100%, 50%),
-    hsl(60, 100%, 50%),
-    hsl(120, 100%, 50%),
-    hsl(180, 100%, 50%),
-    hsl(240, 100%, 50%),
-    hsl(300, 100%, 50%),
-    hsl(0, 100%, 50%)
-  );
-  background-size: 200% 100%;
-  animation: rainbow 4s linear infinite;
-}
-
-@keyframes rainbow {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: -200% 50%;
   }
 }

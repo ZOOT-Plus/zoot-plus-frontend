@@ -1,16 +1,15 @@
-import { Classes, MenuItem } from '@blueprintjs/core'
-import { MultiSelect } from '@blueprintjs/select'
-
-import clsx from 'clsx'
-import Fuse from 'fuse.js'
+import Fuse from 'fuse.js/basic'
 import { useAtomValue } from 'jotai'
 import { compact } from 'lodash-es'
-import { FC, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { languageAtom, useTranslation } from '../i18n/i18n'
 import { OPERATORS } from '../models/operator'
 import { useDebouncedQuery } from '../utils/useDebouncedQuery'
 import { OperatorAvatar } from './OperatorAvatar'
+import { MenuItem } from './ui/Menu'
+import { MultiSelect } from './ui/Select'
+import styles from './ui/Select.module.css'
 
 interface OperatorSelectProps {
   className?: string
@@ -20,10 +19,10 @@ interface OperatorSelectProps {
 
 type OperatorInfo = (typeof OPERATORS)[number]
 
-export const OperatorSelect: FC<OperatorSelectProps> = ({ className, operators, onChange }) => {
+export function OperatorSelect({ className, operators, onChange }: OperatorSelectProps) {
   const t = useTranslation()
   const language = useAtomValue(languageAtom)
-  const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery()
+  const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery()
 
   const fuse = useMemo(
     () =>
@@ -38,90 +37,51 @@ export const OperatorSelect: FC<OperatorSelectProps> = ({ className, operators, 
     () => compact(operators.map((name) => OPERATORS.find((item) => item.name === name))),
     [operators],
   )
-
-  const select = (operator: OperatorInfo) => {
-    if (!operators.includes(operator.name)) {
-      onChange([...operators, operator.name])
-    }
-  }
-
-  const remove = (operator: OperatorInfo) => {
-    onChange(operators.filter((name) => name !== operator.name))
-  }
-
-  const clear = () => {
-    onChange([])
-  }
+  const matches = useMemo(
+    () => (trimmedDebouncedQuery ? fuse.search(trimmedDebouncedQuery).map(({ item }) => item) : []),
+    [fuse, trimmedDebouncedQuery],
+  )
+  const renderOperator = (item: OperatorInfo) => (
+    <span className={styles.operator}>
+      <OperatorAvatar size="large" id={item.id} rarity={item.rarity} />
+      {language === 'en' ? item.name_en : item.name}
+    </span>
+  )
 
   return (
     <MultiSelect<OperatorInfo>
-      className={clsx('', className)}
+      className={className}
       query={query}
-      onQueryChange={(query) => updateQuery(query, false)}
-      items={OPERATORS}
+      onQueryChange={(value) => updateQuery(value, false)}
+      items={matches}
       itemRenderer={(item, { handleClick, handleFocus, modifiers }) => (
         <MenuItem
           roleStructure="listoption"
-          className={clsx(
-            'py-0 items-center',
-            modifiers.active && Classes.ACTIVE,
-            selectedItems.includes(item) && Classes.SELECTED,
-          )}
+          className={styles.operatorOption}
           key={item.id}
-          text={
-            <div className="flex items-center gap-2">
-              <OperatorAvatar className="w-8 h-8" id={item.id} rarity={item.rarity} />
-              {language === 'en' ? item.name_en : item.name}
-            </div>
-          }
+          text={renderOperator(item)}
           onClick={handleClick}
           onFocus={handleFocus}
           onMouseDown={onOptionMouseDown}
+          active={modifiers.active}
           selected={selectedItems.includes(item)}
-          disabled={modifiers.disabled}
         />
       )}
-      itemListPredicate={() => {
-        // 如果没有输入则不显示下拉框，配合空的 noResults 来实现（不能使用 initialContent，因为它检查的是 query 而不是 debouncedQuery）
-        if (!trimmedDebouncedQuery) {
-          return []
-        }
-        return fuse.search(trimmedDebouncedQuery).map((el) => el.item)
-      }}
       selectedItems={selectedItems}
-      placeholder=""
+      inputProps={{ 'aria-label': t.components.OperatorFilter.select_operators, onKeyDown: onSearchKeyDown }}
       noResults={
-        trimmedDebouncedQuery ? (
+        trimmedDebouncedQuery && (
           <MenuItem roleStructure="listoption" disabled text={t.components.OperatorSelect.no_matching_operators} />
-        ) : undefined
+        )
       }
-      tagInputProps={{
-        className: '!flex !p-0 !pl-[5px]',
-        large: true,
-        tagProps: {
-          minimal: true,
-          className: '!py-0 !pl-0',
-        },
-        inputProps: {
-          className: '!leading-8',
-        },
+      resetOnSelect
+      tagRenderer={renderOperator}
+      tagKey={(item) => item.id}
+      onItemSelect={(item) => {
+        if (!operators.includes(item.name)) onChange([...operators, item.name])
       }}
-      resetOnSelect={true}
-      tagRenderer={(item) => (
-        <div className="flex items-center gap-2">
-          <OperatorAvatar className="w-8 h-8" id={item.id} rarity={item.rarity} />
-          {language === 'en' ? item.name_en : item.name}
-        </div>
-      )}
-      popoverProps={{
-        popoverClassName: trimmedDebouncedQuery ? undefined : '[&_.bp6-popover-content]:!p-0',
-        placement: 'bottom-start',
-        minimal: true,
-        matchTargetWidth: true,
-      }}
-      onItemSelect={select}
-      onRemove={remove}
-      onClear={clear}
+      onRemove={(item) => onChange(operators.filter((name) => name !== item.name))}
+      onClear={() => onChange([])}
     />
   )
 }

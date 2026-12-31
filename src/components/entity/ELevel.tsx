@@ -1,80 +1,44 @@
-import { H4, Tag } from '@blueprintjs/core'
-
-import { FC } from 'react'
+import { Tag } from 'components/ui/Display'
 
 import { EDifficulty } from 'components/entity/EDifficulty'
 import { Level, OpDifficulty } from 'models/operation'
 
 import { useTranslation } from '../../i18n/i18n'
 import { isCustomLevel } from '../../models/level'
+import s from './Level.module.css'
 
-export const NeoELevel: FC<{
-  className?: string
+interface DifficultyLevelProps {
   level: Level
-}> = ({ level }) => {
-  const t = useTranslation()
-  let { catOne, catTwo, catThree } = level
-
-  if (isCustomLevel(level)) {
-    catOne = t.components.entity.ELevel.custom_level
-    catTwo = ''
-    catThree = level.name
-  }
-
-  return (
-    <Tag className="transition border border-solid !text-xs tracking-tight !px-2 !py-1 !my-1 leading-none !min-h-0 bg-slate-200 border-slate-300 text-slate-700 dark:bg-slate-900 dark:text-slate-100">
-      <div className="flex items-center">
-        <div className="flex whitespace-pre">
-          <span className="inline-block font-bold my-auto">{catThree}</span>
-          {catTwo && (
-            <>
-              {' | '}
-              <span className="text-xs">{catTwo}</span>
-            </>
-          )}
-          {' | '}
-          <span className="text-xs">{catOne}</span>
-        </div>
-      </div>
-    </Tag>
-  )
-}
-
-export const ELevel: FC<{
-  className?: string
-  level: Level
-}> = ({ level }) => {
-  const t = useTranslation()
-  let { catOne, catTwo, catThree } = level
-
-  if (isCustomLevel(level)) {
-    catOne = t.components.entity.ELevel.custom_level
-    catTwo = ''
-    catThree = level.name
-  }
-
-  return (
-    <Tag className="transition border border-solid !text-xs tracking-tight !p-1 leading-none !min-h-0 dark:bg-slate-900 dark:text-slate-100">
-      <div className="flex items-center mx-1">
-        <div className="flex flex-col mr-2">
-          <H4 className="inline-block font-bold my-auto">{catThree}</H4>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-xs font-light">{catOne}</span>
-          <span className="text-xs">{catTwo}</span>
-        </div>
-      </div>
-    </Tag>
-  )
-}
-
-export const EDifficultyLevel: FC<{
-  level: Level
+  compact?: boolean
   difficulty?: OpDifficulty
-}> = ({ level, difficulty = OpDifficulty.UNKNOWN }) => {
+}
+
+export function EDifficultyLevel({ level, compact, difficulty = OpDifficulty.UNKNOWN }: DifficultyLevelProps) {
+  const t = useTranslation().components.entity.ELevel
+  const custom = isCustomLevel(level)
+  const stage = custom ? level.name : level.catThree || level.stageId
+  const category = custom ? t.custom_level : level.catOne
+  const event = custom ? '' : level.catTwo
   return (
-    <div className="flex flex-wrap">
-      <ELevel level={level} />
+    <div className={s.badges}>
+      {compact ? (
+        <Tag className={s.compact}>
+          <span className={s.summaryText}>
+            <strong>{stage}</strong> | {event && event + ' | '}
+            {category}
+          </span>
+        </Tag>
+      ) : (
+        <Tag className={s.level}>
+          <div className={s.details}>
+            <strong className={s.stage}>{stage}</strong>
+            <div className={s.categories}>
+              <span className={s.category}>{category}</span>
+              <span>{event}</span>
+            </div>
+          </div>
+        </Tag>
+      )}
       <EDifficulty difficulty={difficulty} />
     </div>
   )

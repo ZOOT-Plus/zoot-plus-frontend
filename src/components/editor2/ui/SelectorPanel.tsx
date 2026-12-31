@@ -1,42 +1,45 @@
-import { Button, Icon } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Icon } from 'components/ui/Icon'
+import { MapPinned, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
 
+import { useTranslation } from '../../../i18n/i18n'
 import { editorAtoms } from '../core/editor-state'
 import { LevelMap } from './action/LevelMap'
 import { OperatorSheet } from './operator/sheet/OperatorSheet'
+import s from './SelectorPanel.module.css'
 
 export const SelectorPanel = () => {
+  const labels = useTranslation().components.editor2.SelectorPanel
   const [mode, setMode] = useAtom(editorAtoms.selectorPanelMode)
 
   return (
     <>
-      <div
-        className={clsx(
-          'absolute z-30 left-0 top-0 flex rounded-lg shadow text-gray-200 transition-[background-position] [background-size:150%] bg-[linear-gradient(90deg,currentColor_0%,currentColor_33%,#a855f7_33%,#a855f7_66%,currentColor_66%,currentColor_100%)]',
-          mode === 'operator' && '[background-position:100%]',
-        )}
-      >
+      <div className={s.switcher}>
         <Button
           minimal
-          icon={<Icon icon="people" size={14} className={clsx(mode === 'operator' && '!text-white')} />}
-          className="!p-0 min-w-6 min-h-6"
+          aria-label={labels.operator}
+          aria-pressed={mode === 'operator'}
+          icon={<Icon icon={Users} size={14} />}
+          className={s.modeButton}
           onClick={() => setMode('operator')}
         />
         <Button
           minimal
-          icon={<Icon icon="area-of-interest" size={14} className={clsx(mode === 'map' && '!text-white')} />}
-          className="!p-0 min-w-6 min-h-6"
+          aria-label={labels.map}
+          aria-pressed={mode === 'map'}
+          icon={<Icon icon={MapPinned} size={14} />}
+          className={s.modeButton}
           onClick={() => setMode('map')}
         />
       </div>
 
-      <div className={clsx('absolute inset-0', mode !== 'operator' && 'invisible')}>
+      <div className={clsx(s.panel, mode !== 'operator' && s.inactive)}>
         <OperatorSheet />
       </div>
-      <div className={clsx('absolute inset-0', mode !== 'map' && 'invisible')}>
-        <LevelMap className="h-full" />
+      <div className={clsx(s.panel, mode !== 'map' && s.inactive)}>
+        <LevelMap />
       </div>
     </>
   )

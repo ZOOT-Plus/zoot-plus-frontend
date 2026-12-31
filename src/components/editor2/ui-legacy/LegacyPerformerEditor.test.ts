@@ -1,4 +1,3 @@
-import { Classes } from '@blueprintjs/core'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { getDefaultStore } from 'jotai'
 import { createElement } from 'react'
@@ -161,7 +160,8 @@ it('highlights the first match and follows arrow keys through operators and the 
   act(() => input.focus())
   fireEvent.change(input, { target: { value: 'Mon3tr' } })
   const list = await screen.findByRole('listbox')
-  const highlighted = () => Array.from(list.querySelectorAll('.' + Classes.ACTIVE), (item) => item.textContent)
+  const highlighted = () =>
+    Array.from(list.querySelectorAll('[role=option][data-highlighted]'), (item) => item.textContent)
   await waitFor(() => expect(highlighted()).toEqual(['Mon3tr (' + i18n.models.operator.role.Medic + ')']))
   fireEvent.keyDown(input, { key: 'ArrowDown' })
   expect(highlighted()).toEqual([tokenLabel])

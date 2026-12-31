@@ -158,10 +158,6 @@ export function useEditorValidation() {
   }, [operation, type, translations, debouncedValidate])
 
   useEffect(() => {
-    const onLanguageChange = () => debouncedValidate()
-    languageChangeEmitter.on('localeLoadedForZod', onLanguageChange)
-    return () => {
-      languageChangeEmitter.off('localeLoadedForZod', onLanguageChange)
-    }
+    return languageChangeEmitter.on('localeLoadedForZod', () => debouncedValidate())
   }, [debouncedValidate])
 }

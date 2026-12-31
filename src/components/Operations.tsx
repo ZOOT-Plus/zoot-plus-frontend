@@ -1,11 +1,13 @@
-import { Button, ButtonGroup, Card, Divider, H6, InputGroup, Tab, Tabs } from '@blueprintjs/core'
-
-import { UseOperationsParams } from 'apis/operation'
-import clsx from 'clsx'
+import s from './Operations.module.css'
+import { Button, ButtonGroup } from 'components/ui/Button'
+import { Card, Divider, H6 } from 'components/ui/Display'
+import { InputGroup } from 'components/ui/Forms'
+import { Tab, TabList, Tabs } from 'components/ui/Tabs'
+import { Clock, Eye, Flame, LayoutGrid, List, ListChecks, ListFilter, Search } from 'lucide-react'
+import type { OrderBy } from 'apis/operation'
 import { useAtom } from 'jotai'
 import { debounce } from 'lodash-es'
-import { MaaUserInfo } from 'zoot-plus-client'
-import { ComponentType, useMemo, useState } from 'react'
+import { ComponentType, useEffect, useRef, useState } from 'react'
 
 import { CardTitle } from 'components/CardTitle'
 import { OperationList } from 'components/OperationList'
@@ -18,233 +20,179 @@ import { LevelSelect } from './LevelSelect'
 import { OperatorFilter, useOperatorFilter } from './OperatorFilter'
 import { OperatorMatcher } from './OperatorMatcher'
 import { withSuspensable } from './Suspensable'
-import { UserFilter } from './UserFilter'
+import { type AuthorFilter, UserFilter } from './UserFilter'
 import { OperatorMatcherFilter } from '../models/operatorMatcher'
 
 export const Operations: ComponentType = withSuspensable(() => {
-  const t = useTranslation()
-  const [queryParams, setQueryParams] = useState<Omit<UseOperationsParams, 'operator'>>({
-    limit: 10,
-    orderBy: 'hot',
-  })
-  const debouncedSetQueryParams = useMemo(() => debounce(setQueryParams, 500), [])
-
-  const { operatorFilter, setOperatorFilter } = useOperatorFilter()
-  const [selectedUser, setSelectedUser] = useState<MaaUserInfo>()
-  const [neoLayout, setNeoLayout] = useAtom(neoLayoutAtom)
+  const t = useTranslation().components.Operations
   const [tab, setTab] = useState<'operation' | 'operationSet'>('operation')
+  const jobs = tab === 'operation'
+  const [neoLayout, setNeoLayout] = useAtom(neoLayoutAtom)
   const [multiselect, setMultiselect] = useState(false)
+  const [keyword, setKeyword] = useState<string>()
+  const [level, setLevel] = useState('')
+  const [author, setAuthor] = useState<AuthorFilter>()
+  const [type, setType] = useState<CopilotType>()
+  const [orderBy, setOrderBy] = useState<OrderBy>('hot')
+  const { operatorFilter, setOperatorFilter } = useOperatorFilter()
   const [operatorMatcher, setOperatorMatcher] = useState<OperatorMatcherFilter>()
+
+  const onlyFollowing = author === 'following'
+  const authorId = author === 'me' ? 'me' : onlyFollowing ? undefined : author?.id
+  const filters = { keyword, onlyFollowing: onlyFollowing || undefined, operatorMatcher }
+  const [search] = useState(() => debounce((value: string) => setKeyword(value.trim() || undefined), 500))
+  const composing = useRef(false)
+  useEffect(() => () => search.cancel(), [search])
+
+  const authorFilter = <UserFilter value={author} onChange={setAuthor} />
 
   return (
     <>
-      <Card className="flex flex-col mb-4">
-        <CardTitle className="mb-6 flex" icon="properties">
+      <Card className={s.filters}>
+        <CardTitle className={s.heading} icon={ListFilter}>
           <Tabs
-            className="pl-2 [&>div]:space-x-2 [&>div]:space-x-reverse"
+            className={s.tabs}
             id="operation-tabs"
             large
-            selectedTabId={tab}
-            onChange={(newTab) => setTab(newTab as 'operation' | 'operationSet')}
+            value={tab}
+            onValueChange={(value) => setTab(value as typeof tab)}
           >
-            <Tab
-              className={clsx('text-inherit', tab !== 'operation' && 'opacity-75')}
-              id="operation"
-              title={t.components.Operations.operations}
-            />
-            <Divider className="self-center h-[1em]" />
-            <Tab
-              className={clsx('text-inherit', tab !== 'operationSet' && 'opacity-75')}
-              id="operationSet"
-              title={t.components.Operations.operation_sets}
-            />
+            <TabList>
+              <Tab value="operation">{t.operations}</Tab>
+              <Divider className={s.separator} />
+              <Tab value="operationSet">{t.operation_sets}</Tab>
+            </TabList>
           </Tabs>
           <Button
             minimal
-            icon="multi-select"
-            title={t.components.Operations.enable_multi_select}
-            className="ml-auto mr-2"
-            active={multiselect}
+            icon={ListChecks}
+            title={t.enable_multi_select}
+            className={s.multiSelect}
+            disabled={!jobs}
+            active={jobs && multiselect}
+            aria-pressed={jobs && multiselect}
             onClick={() => setMultiselect((v) => !v)}
           />
           <ButtonGroup>
-            <Button icon="grid-view" active={neoLayout} onClick={() => setNeoLayout(true)} />
-            <Button icon="list" active={!neoLayout} onClick={() => setNeoLayout(false)} />
+            <Button
+              icon={LayoutGrid}
+              aria-label={t.grid_view}
+              aria-pressed={neoLayout}
+              active={neoLayout}
+              onClick={() => setNeoLayout(true)}
+            />
+            <Button
+              icon={List}
+              aria-label={t.list_view}
+              aria-pressed={!neoLayout}
+              active={!neoLayout}
+              onClick={() => setNeoLayout(false)}
+            />
           </ButtonGroup>
         </CardTitle>
-        {tab === 'operation' && (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <InputGroup
-                className="max-w-md [&>input]:!rounded-md"
-                placeholder={t.components.Operations.search_placeholder}
-                leftIcon="search"
-                large
-                type="search"
-                enterKeyHint="search"
-                defaultValue={queryParams.keyword}
-                onChange={(e) =>
-                  debouncedSetQueryParams((old) => ({
-                    ...old,
-                    keyword: e.target.value.trim(),
-                  }))
-                }
-                onBlur={() => debouncedSetQueryParams.flush()}
-              />
-              <div className="flex flex-wrap gap-1">
-                <LevelSelect
-                  value={queryParams.levelKeyword ?? ''}
-                  onChange={(level) =>
-                    setQueryParams((old) => ({
-                      ...old,
-                      levelKeyword: level,
-                    }))
-                  }
-                />
-                <UserFilter
-                  user={selectedUser}
-                  onlyFollowing={queryParams.onlyFollowing}
-                  onChange={(user) => {
-                    setSelectedUser(user)
-                    setQueryParams((old) => ({
-                      ...old,
-                      uploaderId: user?.id,
-                      onlyFollowing: undefined,
-                    }))
-                  }}
-                  onOnlyFollowingChange={(following) => {
-                    setQueryParams((old) => ({
-                      ...old,
-                      onlyFollowing: following || undefined,
-                      uploaderId: undefined,
-                    }))
-                  }}
-                />
-                <ButtonGroup className="flex-wrap">
-                  {(
-                    [
-                      { type: undefined, text: t.components.Operations.type_all },
-                      { type: CopilotType.PRTS, text: t.components.Operations.type_prts },
-                      { type: CopilotType.VIDEO, text: t.components.Operations.type_video },
-                    ] as const
-                  ).map(({ type, text }) => (
-                    <Button
-                      key={type ?? 'all'}
-                      active={queryParams.type === type}
-                      intent={queryParams.type === type ? 'primary' : 'none'}
-                      onClick={() => setQueryParams((old) => ({ ...old, type }))}
-                    >
-                      {text}
-                    </Button>
-                  ))}
-                </ButtonGroup>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-4 mt-2">
-              <OperatorFilter className="" filter={operatorFilter} onChange={setOperatorFilter} />
-              <div className="flex flex-wrap items-center ml-auto">
-                <H6 className="mb-0 mr-1 opacity-75">{t.components.Operations.sort_by}</H6>
-                <ButtonGroup minimal className="flex-wrap">
-                  {(
-                    [
-                      {
-                        icon: 'flame',
-                        text: t.components.Operations.popularity,
-                        orderBy: 'hot',
-                        active: queryParams.orderBy === 'hot',
-                      },
-                      {
-                        icon: 'time',
-                        text: t.components.Operations.newest,
-                        orderBy: 'id',
-                        active: queryParams.orderBy === 'id',
-                      },
-                      {
-                        icon: 'eye-open',
-                        text: t.components.Operations.views,
-                        orderBy: 'views',
-                        active: queryParams.orderBy === 'views',
-                      },
-                    ] as const
-                  ).map(({ icon, text, orderBy, active }) => (
-                    <Button
-                      key={orderBy}
-                      className={clsx(
-                        '!px-2 !py-1 !border-none [&>.bp6-icon]:!mr-1',
-                        !active && 'opacity-75 !font-normal',
-                      )}
-                      icon={icon}
-                      intent={active ? 'primary' : 'none'}
-                      onClick={() => {
-                        setQueryParams((old) => ({ ...old, orderBy }))
-                      }}
-                    >
-                      {text}
-                    </Button>
-                  ))}
-                </ButtonGroup>
-              </div>
-            </div>
-          </>
-        )}
 
-        {tab === 'operationSet' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <InputGroup
-              className="max-w-md [&>input]:!rounded-md"
-              placeholder={t.components.Operations.search_placeholder}
-              leftIcon="search"
-              large
-              type="search"
-              enterKeyHint="search"
-              defaultValue={queryParams.keyword}
-              onChange={(e) =>
-                debouncedSetQueryParams((old) => ({
-                  ...old,
-                  keyword: e.target.value.trim(),
-                }))
-              }
-              onBlur={() => debouncedSetQueryParams.flush()}
-            />
-            <UserFilter
-              user={selectedUser}
-              onlyFollowing={queryParams.onlyFollowing}
-              onChange={(user) => {
-                setSelectedUser(user)
-                setQueryParams((old) => ({
-                  ...old,
-                  uploaderId: user?.id,
-                  onlyFollowing: undefined,
-                }))
-              }}
-              onOnlyFollowingChange={(following) => {
-                setQueryParams((old) => ({
-                  ...old,
-                  onlyFollowing: following || undefined,
-                  uploaderId: undefined,
-                }))
-              }}
-            />
+        <div className={s.searchRow}>
+          <InputGroup
+            className={s.search}
+            placeholder={t.search_placeholder}
+            leftIcon={Search}
+            large
+            type="search"
+            enterKeyHint="search"
+            onCompositionStart={() => {
+              composing.current = true
+              search.cancel()
+            }}
+            onCompositionEnd={(event) => {
+              composing.current = false
+              search(event.currentTarget.value)
+            }}
+            onChange={({ currentTarget }) => {
+              if (composing.current) return
+              search(currentTarget.value)
+              if (!currentTarget.value) search.flush()
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229)
+                search.flush()
+            }}
+            onBlur={() => search.flush()}
+          />
+          {jobs ? (
+            <div className={s.facets}>
+              <LevelSelect value={level} onChange={setLevel} />
+              {authorFilter}
+              <ButtonGroup className={s.options}>
+                {(
+                  [
+                    [undefined, t.type_all],
+                    [CopilotType.PRTS, t.type_prts],
+                    [CopilotType.VIDEO, t.type_video],
+                  ] as const
+                ).map(([value, text]) => (
+                  <Button
+                    key={value ?? 'all'}
+                    active={type === value}
+                    aria-pressed={type === value}
+                    intent={type === value ? 'primary' : 'none'}
+                    onClick={() => setType(value)}
+                  >
+                    {text}
+                  </Button>
+                ))}
+              </ButtonGroup>
+            </div>
+          ) : (
+            authorFilter
+          )}
+        </div>
+        {jobs && (
+          <div className={s.sortRow}>
+            <OperatorFilter filter={operatorFilter} onChange={setOperatorFilter} />
+            <div className={s.sort}>
+              <H6 className={s.sortLabel}>{t.sort_by}</H6>
+              <ButtonGroup minimal className={s.options}>
+                {(
+                  [
+                    ['hot', Flame, t.popularity],
+                    ['id', Clock, t.newest],
+                    ['views', Eye, t.views],
+                  ] as const
+                ).map(([value, icon, text]) => (
+                  <Button
+                    key={value}
+                    className={s.sortOption}
+                    intent={orderBy === value ? 'primary' : 'none'}
+                    aria-pressed={orderBy === value}
+                    icon={icon}
+                    onClick={() => setOrderBy(value)}
+                  >
+                    {text}
+                  </Button>
+                ))}
+              </ButtonGroup>
+            </div>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2 mt-2">
+        <div className={s.matcherRow}>
           <OperatorMatcher onChange={setOperatorMatcher} />
         </div>
       </Card>
 
-      <div className="tabular-nums">
-        {tab === 'operation' && (
+      <div className={s.results}>
+        {jobs ? (
           <OperationList
-            {...queryParams}
+            {...filters}
+            uploaderId={authorId}
+            limit={10}
+            type={type}
+            levelKeyword={level || undefined}
+            orderBy={orderBy}
             multiselect={multiselect}
             operator={operatorFilter.enabled ? operatorFilter : undefined}
-            operatorMatcher={operatorMatcher}
-            // 按热度排序时列表前几页的变化不会太频繁，可以不刷新第一页，节省点流量
-            revalidateFirstPage={queryParams.orderBy !== 'hot'}
           />
-        )}
-        {tab === 'operationSet' && (
-          <OperationSetList {...queryParams} creatorId={queryParams.uploaderId} operatorMatcher={operatorMatcher} />
+        ) : (
+          <OperationSetList {...filters} creatorId={authorId} />
         )}
       </div>
     </>

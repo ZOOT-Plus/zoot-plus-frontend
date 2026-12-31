@@ -1,29 +1,28 @@
+import { Alert } from 'components/ui/Dialog'
+import { Button } from 'components/ui/Button'
+import { Callout, Card, H3, H4, H5, H6, NonIdealState, Spinner } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
 import {
-  Alert,
-  Button,
-  Callout,
-  Card,
-  Collapse,
-  Elevation,
-  H3,
-  H4,
-  H5,
-  H6,
-  Icon,
-  Menu,
-  MenuItem,
-  NonIdealState,
-  PopoverNext,
-  Spinner,
-} from '@blueprintjs/core'
+  ChevronDown,
+  CircleAlert,
+  Clock,
+  FileText,
+  LogOut,
+  Pencil,
+  Slash,
+  Trash2,
+  UserRound,
+  Wrench,
+} from 'lucide-react'
 import { ErrorBoundary } from '@sentry/react'
 
 import { useOperations, type OperationsData } from 'apis/operation'
 import { deleteOperationSet, useOperationSet, useRefreshOperationSets } from 'apis/operation-set'
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
-import { ComponentType, FC, Suspense, useEffect, useState, useId } from 'react'
-import { copyShortCode } from 'services/operation'
+import { ComponentType, FC, Suspense, useEffect, useState } from 'react'
 
 import { FactItem } from 'components/FactItem'
 import { OperationListView } from 'components/OperationList'
@@ -34,7 +33,6 @@ import { withSuspensable } from 'components/Suspensable'
 import { AppToaster } from 'components/Toaster'
 import { DrawerLayout } from 'components/drawer/DrawerLayout'
 import { OperationSetEditorDialog } from 'components/operation-set/OperationSetEditor'
-import { OperatorsAndGroupsHelpNote } from 'components/viewer/OperatorsAndGroupsHelpNote'
 import { CopilotDocV1 } from 'models/copilot.schema'
 import { Operation } from 'models/operation'
 import { OPERATORS } from 'models/operator'
@@ -45,6 +43,9 @@ import { wrapErrorMessage } from 'utils/wrapErrorMessage'
 import { i18nDefer, useTranslation } from '../../i18n/i18n'
 import { formatError } from '../../utils/error'
 import { UserName } from '../UserName'
+import { CopyShortCodeButton } from './CopyShortCodeButton'
+import { ViewerSection } from './ViewerSection'
+import s from './Viewer.module.css'
 
 const ManageMenu: FC<{
   operationSet: OperationSet
@@ -89,7 +90,7 @@ const ManageMenu: FC<{
         isOpen={deleteDialogOpen}
         cancelButtonText={t.components.viewer.OperationSetViewer.cancel}
         confirmButtonText={t.components.viewer.OperationSetViewer.delete}
-        icon="log-out"
+        icon={LogOut}
         intent="danger"
         canOutsideClickCancel
         loading={loading}
@@ -104,13 +105,13 @@ const ManageMenu: FC<{
 
       <Menu>
         <MenuItem
-          icon="edit"
+          icon={Pencil}
           text={t.components.viewer.OperationSetViewer.edit_task_set}
           shouldDismissPopover={false}
           onClick={() => setEditorOpen(true)}
         />
         <MenuItem
-          icon="delete"
+          icon={Trash2}
           intent="danger"
           text={t.components.viewer.OperationSetViewer.delete_task_set}
           shouldDismissPopover={false}
@@ -132,19 +133,6 @@ export const OperationSetViewer: ComponentType<{
       suspense: true,
     })
 
-    useEffect(() => {
-      // on finished loading, scroll to #fragment if any
-      if (operationSet) {
-        const fragment = window.location.hash
-        if (fragment) {
-          const el = document.querySelector(fragment)
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth' })
-          }
-        }
-      }
-    }, [operationSet])
-
     const [auth] = useAtom(authAtom)
 
     // make eslint happy: we got Suspense out there
@@ -165,24 +153,19 @@ export const OperationSetViewer: ComponentType<{
       <DrawerLayout
         title={
           <>
-            <Icon icon="document" />
-            <span className="ml-2">{t.components.viewer.OperationSetViewer.task_set}</span>
+            <Icon icon={FileText} />
+            <span className={s.title}>{t.components.viewer.OperationSetViewer.task_set}</span>
 
-            <div className="flex-1" />
+            <div className={s.spacer} />
 
-            <div className="flex flex-wrap items-center gap-2 md:gap-4">
+            <div className={s.toolbar}>
               {operationSet.creatorId === auth.userId && (
-                <PopoverNext content={<ManageMenu operationSet={operationSet} onUpdate={() => onCloseDrawer()} />}>
-                  <Button icon="wrench" text={t.components.viewer.OperationSetViewer.manage} rightIcon="caret-down" />
-                </PopoverNext>
+                <Popover content={<ManageMenu operationSet={operationSet} onUpdate={() => onCloseDrawer()} />}>
+                  <Button icon={Wrench} text={t.components.viewer.OperationSetViewer.manage} rightIcon={ChevronDown} />
+                </Popover>
               )}
 
-              <Button
-                icon="clipboard"
-                text={t.components.viewer.OperationSetViewer.copy_secret_code}
-                intent="primary"
-                onClick={() => copyShortCode({ id: operationSet.id, type: 'operation-set' })}
-              />
+              <CopyShortCodeButton key={operationSet.id} id={operationSet.id} type="operation-set" />
             </div>
           </>
         }
@@ -190,7 +173,7 @@ export const OperationSetViewer: ComponentType<{
         <ErrorBoundary
           fallback={
             <NonIdealState
-              icon="issue"
+              icon={CircleAlert}
               title={t.components.viewer.OperationSetViewer.render_error}
               description={t.components.viewer.OperationSetViewer.render_problem}
             />
@@ -208,7 +191,7 @@ export const OperationSetViewer: ComponentType<{
 
 function OperationSetViewerInner({ operationSet }: { operationSet: OperationSet }) {
   return (
-    <div className="h-full overflow-auto p-4 md:p-8">
+    <div className={s.body}>
       <H3>{operationSet.name}</H3>
 
       <OperationSetViewerBody operationSet={operationSet} />
@@ -221,25 +204,19 @@ function OperationSetViewerBody({ operationSet }: { operationSet: OperationSet }
 
   return (
     <>
-      <div className="flex flex-col gap-2 md:grid md:grid-cols-3 md:gap-x-8">
-        <div
-          className={
-            hasDescription
-              ? 'flex flex-wrap items-start gap-x-4 select-none tabular-nums md:col-start-3 md:row-start-1'
-              : 'flex flex-wrap items-start gap-x-4 select-none tabular-nums md:col-start-1 md:row-start-1'
-          }
-        >
+      <div className={s.setSummary}>
+        <div className={clsx(s.setMetadata, hasDescription && s.withDescription)}>
           <OperationSetMetadata operationSet={operationSet} />
         </div>
 
         {hasDescription && (
-          <div className="flex flex-col md:col-span-2 md:col-start-1 md:row-start-1">
-            <Paragraphs content={operationSet.description} linkify />
+          <div className={s.setDescription}>
+            <Paragraphs content={operationSet.description} />
           </div>
         )}
       </div>
 
-      <div className="h-[1px] w-full bg-gray-200 mt-4 mb-6" />
+      <div className={s.divider} />
 
       <OperationSetViewerOperatorsSection operationSet={operationSet} />
 
@@ -253,14 +230,14 @@ function OperationSetMetadata({ operationSet }: { operationSet: OperationSet }) 
 
   return (
     <>
-      <FactItem title={t.components.viewer.OperationSetViewer.published_at} icon="time">
-        <span className="text-gray-800 dark:text-slate-100 font-bold">
+      <FactItem title={t.components.viewer.OperationSetViewer.published_at} icon={Clock}>
+        <span className={s.factValue}>
           <RelativeTime moment={operationSet.createTime} />
         </span>
       </FactItem>
 
-      <FactItem title={t.components.viewer.OperationSetViewer.author} icon="user">
-        <UserName className="text-gray-800 dark:text-slate-100 font-bold" userId={operationSet.creatorId}>
+      <FactItem title={t.components.viewer.OperationSetViewer.author} icon={UserRound}>
+        <UserName className={s.factValue} userId={operationSet.creatorId}>
           {operationSet.creator}
         </UserName>
       </FactItem>
@@ -277,58 +254,40 @@ function useOperationSetOperations(operationSet: OperationSet) {
 
 function OperationSetViewerOperatorsSection({ operationSet }: { operationSet: OperationSet }) {
   const t = useTranslation()
-  const [showOperators, setShowOperators] = useState(true)
-  const operatorsContentId = useId()
   const exceedsAggregationLimit = operationSet.copilotIds.length > 50
 
   return (
-    <div className="mb-6">
-      <H4 className="inline-flex">
-        <button
-          type="button"
-          className="inline-flex items-center cursor-pointer border-0 bg-transparent p-0 hover:opacity-80"
-          aria-expanded={showOperators}
-          aria-controls={operatorsContentId}
-          onClick={() => setShowOperators((visible) => !visible)}
-        >
-          {t.components.viewer.OperationSetViewer.operators_and_groups}
-          <Icon icon="chevron-down" className={clsx('ml-1 transition-transform', showOperators && 'rotate-180')} />
-        </button>
-      </H4>
-      <OperatorsAndGroupsHelpNote />
-
-      <div id={operatorsContentId}>
-        <Collapse isOpen={showOperators}>
-          {exceedsAggregationLimit ? (
-            <Callout intent="warning" className="mt-2">
-              {t.components.viewer.OperationSetViewer.operations_over_limit}
-            </Callout>
-          ) : (
-            <ErrorBoundary
-              key={operationSet.id}
-              fallback={({ error }) => (
-                <NonIdealState
-                  icon="issue"
-                  title={t.components.Suspensable.loadFailed}
-                  description={formatError(error)}
-                  className="py-4"
-                />
-              )}
+    <div className={s.section}>
+      <ViewerSection kind="operators" title={t.components.viewer.OperationSetViewer.operators_and_groups}>
+        {exceedsAggregationLimit ? (
+          <Callout intent="warning" className={s.limitNotice}>
+            {t.components.viewer.OperationSetViewer.operations_over_limit}
+          </Callout>
+        ) : (
+          <ErrorBoundary
+            key={operationSet.id}
+            fallback={({ error }) => (
+              <NonIdealState
+                icon={CircleAlert}
+                title={t.components.Suspensable.loadFailed}
+                description={formatError(error)}
+                className={s.loadError}
+              />
+            )}
+          >
+            <Suspense
+              fallback={
+                <div className={s.loading}>
+                  <Spinner size={20} />
+                  <span>{t.components.viewer.OperationSetViewer.loading_task_set}</span>
+                </div>
+              }
             >
-              <Suspense
-                fallback={
-                  <div className="flex items-center gap-2 py-4 text-slate-500">
-                    <Spinner size={20} />
-                    <span>{t.components.viewer.OperationSetViewer.loading_task_set}</span>
-                  </div>
-                }
-              >
-                <OperationSetViewerOperatorsLoader operationSet={operationSet} />
-              </Suspense>
-            </ErrorBoundary>
-          )}
-        </Collapse>
-      </div>
+              <OperationSetViewerOperatorsLoader operationSet={operationSet} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </ViewerSection>
     </div>
   )
 }
@@ -560,19 +519,19 @@ function OperationSetViewerOperators({
   const missingOperationCount = Array.from(expectedOperationIds).filter((id) => !loadedOperationIds.has(id)).length
 
   return (
-    <div className="mt-2 select-none tabular-nums">
+    <div className={s.setOperators}>
       {missingOperationCount > 0 && (
-        <Callout intent="warning" className="mb-4">
+        <Callout intent="warning" className={s.incompleteNotice}>
           {t.components.viewer.OperationSetViewer.operations_incomplete({ count: missingOperationCount })}
         </Callout>
       )}
 
-      <div className="flex flex-wrap gap-6">
+      <div className={s.operators}>
         {operators.length === 0 && groups.length === 0 ? (
           <NonIdealState
-            className="my-2"
+            className={s.empty}
             title={t.components.viewer.OperationSetViewer.no_explicit_operators}
-            icon="slash"
+            icon={Slash}
             layout="horizontal"
           />
         ) : (
@@ -583,13 +542,13 @@ function OperationSetViewerOperators({
       </div>
 
       {groups.length > 0 && (
-        <div className="flex flex-wrap gap-4 mt-4">
+        <div className={s.groups}>
           {groups.map((group) => (
-            <Card elevation={Elevation.ONE} className="!p-2 flex flex-col items-center" key={group.key}>
-              <H6 className="mb-3 text-gray-800">
+            <Card elevation={1} className={s.group} key={group.key}>
+              <H6 className={s.groupTitle}>
                 {formatAggregatedOperatorGroupTitle(group.titleSegments, groupNameFingerprintCounts)}
               </H6>
-              <div className="flex flex-wrap px-2 gap-6">
+              <div className={s.groupMembers}>
                 {group.operators.map(({ operator, skills, modules }) => (
                   <OperatorCard key={operator.name} operator={operator} skills={skills} modules={modules} />
                 ))}
@@ -612,10 +571,10 @@ const OperationSetViewerDetails = withSuspensable(
         key={operationSet.id}
         fallback={
           <NonIdealState
-            icon="issue"
+            icon={CircleAlert}
             title={t.components.viewer.OperationSetViewer.render_error}
             description={t.components.viewer.OperationSetViewer.render_preview_problem}
-            className="h-96 bg-stripe rounded"
+            className={s.previewError}
           />
         }
       >
@@ -633,11 +592,11 @@ function OperationSetViewerInnerDetails({ operationSet, data }: { operationSet: 
   const t = useTranslation()
 
   return (
-    <div className="flex flex-col">
-      <H5 className="mb-4 text-slate-600">
+    <div className={s.column}>
+      <H5 className={s.listHeading}>
         {t.components.viewer.OperationSetViewer.task_list}({operationSet.copilotIds.length})
       </H5>
-      <div className="flex flex-col mb-4 max-w-screen-2xl">
+      <div className={s.operationList}>
         <OperationListView data={data} />
       </div>
     </div>

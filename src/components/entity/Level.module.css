@@ -1,0 +1,116 @@
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.level,
+.compact,
+.difficulty {
+  min-height: 0;
+  padding: 0.25rem;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: -0.025em;
+  transition:
+    color 150ms,
+    background-color 150ms,
+    border-color 150ms,
+    opacity 150ms;
+}
+
+.compact,
+.difficulty {
+  margin-block: 0.25rem;
+  padding-inline: 0.5rem;
+  border-color: #cbd5e1;
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.details {
+  display: flex;
+  align-items: center;
+  margin-inline: 0.25rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.summaryText {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.stage {
+  margin-right: 0.5rem;
+  font-size: 18px;
+  line-height: 21px;
+}
+
+.categories {
+  display: flex;
+  flex-direction: column;
+}
+
+.category {
+  font-weight: 300;
+}
+
+.tooltip {
+  max-width: 24rem;
+}
+
+.difficulties {
+  margin-left: 0.25rem;
+}
+
+.difficulty {
+  margin-inline: 0.25rem;
+  cursor: help;
+}
+
+.hard {
+  border-color: #b91c1c;
+  background-color: #f87171;
+  color: #7f1d1d;
+}
+
+.difficulty:hover {
+  background-color: #cbd5e1;
+}
+
+.hard:hover {
+  background-color: #ef4444;
+}
+
+:global(html[data-theme='dark']) .level,
+:global(html[data-theme='dark']) .compact,
+:global(html[data-theme='dark']) .difficulty {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+:global(html[data-theme='dark']) .hard {
+  color: #e2e8f0;
+}
+
+:global(html[data-theme='dark']) .hard:hover {
+  background-color: #ef4444;
+}
+
+:global(html[data-theme='high-contrast']) .level,
+:global(html[data-theme='high-contrast']) .compact,
+:global(html[data-theme='high-contrast']) .difficulty {
+  background-color: #333;
+  border-color: #444;
+  color: var(--ui-muted);
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+:global(html[data-theme='high-contrast']) .hard {
+  background-color: #4a1e1e;
+  border-color: #7f1d1d;
+  color: #fca5a5;
+}

@@ -1,5 +1,4 @@
-import { InputGroup } from '@blueprintjs/core'
-
+import { NumericInput2 } from 'components/editor-shared/NumericInput2'
 import { useEffect } from 'react'
 import { useController } from 'react-hook-form'
 
@@ -9,10 +8,13 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { useTranslation } from '../../../i18n/i18n'
 import { Level } from '../../../models/operation'
 import { useMessage } from '../../../utils/messenger'
+import { useCurrentSize } from '../../../utils/useCurrenSize'
+import { coordinateLabels, updateCoordinate } from '../../../models/coordinates'
 import { FieldResetButton } from '../../FieldResetButton'
-import { FormField2 } from '../../FormField'
-import { useFloatingMap } from '../floatingMap/FloatingMapContext'
-import { MAP_ORIGIN, TileClickMessage } from '../floatingMap/connection'
+import { FormField } from '../../FormField'
+import { useFloatingMap } from 'components/editor-shared/floatingMap/FloatingMapContext'
+import { MAP_ORIGIN, TileClickMessage } from 'components/editor-shared/floatingMap/connection'
+import s from './EditorActions.module.css'
 
 interface EditorActionOperatorLocationProps extends EditorFieldProps<CopilotDocV1.Action, [number, number]> {
   actionType: CopilotDocV1.Type
@@ -28,29 +30,31 @@ export const EditorActionOperatorLocation = ({
   ...controllerProps
 }: EditorActionOperatorLocationProps) => {
   const t = useTranslation()
+  const { isLG } = useCurrentSize()
+  const labels = t.components.editor.action.EditorActionOperatorLocation
   const isRequired = actionType === 'Deploy' || actionType === 'SetUnitLocation'
 
   const {
-    field: { onChange, value },
+    field: { onChange, onBlur, value },
     formState: { errors },
   } = useController({
     name,
     control,
     rules: {
-      required: isRequired && t.components.editor.action.EditorActionOperatorLocation.location_required,
+      required: isRequired && labels.location_required,
       validate: (v) => {
         // v being undefined is allowed because the `required` rule will handle it properly
         if (v) {
           if (!(Array.isArray(v) && v.length === 2 && v.every((i) => i >= 0 && Number.isFinite(i)))) {
-            return t.components.editor.action.EditorActionOperatorLocation.invalid_location
+            return labels.invalid_location
           }
 
           if (level) {
             if (v[0] >= level.width) {
-              return t.components.editor.action.EditorActionOperatorLocation.x_out_of_range({ max: level.width - 1 })
+              return labels.x_out_of_range({ max: level.width - 1 })
             }
             if (v[1] >= level.height) {
-              return t.components.editor.action.EditorActionOperatorLocation.y_out_of_range({ max: level.height - 1 })
+              return labels.y_out_of_range({ max: level.height - 1 })
             }
           }
         }
@@ -60,11 +64,6 @@ export const EditorActionOperatorLocation = ({
     },
     ...controllerProps,
   })
-
-  const transform: Record<string, (v?: number) => [number | undefined, number | undefined]> = {
-    fromX: (v) => [v, value?.[1]],
-    fromY: (v) => [value?.[0], v],
-  }
 
   const { setActiveTiles } = useFloatingMap()
 
@@ -84,53 +83,39 @@ export const EditorActionOperatorLocation = ({
     onChange([x, y])
   })
 
-  const reset = (value: [number | undefined, number | undefined]) => {
-    // if both are reset, reset the entire field
-    if (value[0] === undefined && value[1] === undefined) {
-      onChange(undefined)
-    } else {
-      onChange(value)
-    }
-  }
+  const update = (index: number, next: number) => onChange(updateCoordinate(value, index, next, 2))
 
   return (
-    <FormField2
-      label={t.components.editor.action.EditorActionOperatorLocation.operator_location}
+    <FormField
+      label={labels.operator_location}
       field="location"
       asterisk={isRequired}
       error={errors[name]}
-      description={t.components.editor.action.EditorActionOperatorLocation.map_location_description}
-      className="mr-4"
-      FormGroupProps={{
-        helperText: t.components.editor.action.EditorActionOperatorLocation.click_on_map,
-      }}
+      description={labels.map_location_description}
+      className={s.parameter}
+      helperText={isLG ? labels.enter_coordinates : labels.click_on_map}
     >
-      <div className="flex">
-        <InputGroup
-          onChange={(v) => onChange(transform.fromX(castInteger(v.target.value)))}
-          value={value?.[0]?.toString() ?? ''}
-          placeholder={t.components.editor.action.EditorActionOperatorLocation.x_coordinate}
-          className="mr-2"
-          rightElement={
-            <FieldResetButton disabled={value?.[0] === undefined} onReset={() => reset(transform.fromX(undefined))} />
-          }
-          onFocus={(e) => e.target.select()}
-        />
-        <InputGroup
-          onChange={(v) => onChange(transform.fromY(castInteger(v.target.value)))}
-          value={value?.[1]?.toString() ?? ''}
-          placeholder={t.components.editor.action.EditorActionOperatorLocation.y_coordinate}
-          rightElement={
-            <FieldResetButton disabled={value?.[1] === undefined} onReset={() => reset(transform.fromY(undefined))} />
-          }
-          onFocus={(e) => e.target.select()}
-        />
+      <div className={s.coordinates}>
+        {coordinateLabels(t, 'location').map((placeholder, index) => (
+          <NumericInput2
+            key={index}
+            selectAllOnFocus
+            className={index === 0 ? s.firstCoordinate : undefined}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            intOnly
+            min={0}
+            minorStepSize={null}
+            buttonPosition="none"
+            onValueChange={(v) => update(index, v)}
+            onBlur={onBlur}
+            value={value?.[index] ?? ''}
+            rightElement={
+              <FieldResetButton disabled={value?.[index] === undefined} onReset={() => update(index, NaN)} />
+            }
+          />
+        ))}
       </div>
-    </FormField2>
+    </FormField>
   )
-}
-
-function castInteger(v: string | number) {
-  const result = typeof v === 'number' ? v : parseInt(v)
-  return result < 0 || !Number.isFinite(result) ? 0 : result
 }

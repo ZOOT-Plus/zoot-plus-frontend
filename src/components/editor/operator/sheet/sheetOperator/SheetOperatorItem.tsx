@@ -1,5 +1,8 @@
-import { Button, Card, Icon, Intent, PopoverNext } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Card } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Popover } from 'components/ui/Popover'
+import { Pin, PinOff, TriangleAlert } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { FC } from 'react'
@@ -18,6 +21,8 @@ import { useTranslation } from '../../../../../i18n/i18n'
 import { OperatorAvatar } from '../../../../OperatorAvatar'
 import { SkillAboutTrigger } from '../SheetOperatorSkillAbout'
 import { useSheet } from '../SheetProvider'
+import s from '../SheetOperator.module.css'
+import sheet from '../EditorSheet.module.css'
 
 export interface SheetOperatorItemProp {
   config: CopilotDocV1.Operator
@@ -43,12 +48,18 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
   const operator = existedOperators[operatorIndex] ?? config
   const pinned = variants.find((fav) => (!favoriteId || fav.id === favoriteId) && isSameOperatorConfig(fav, operator))
   const replacement = variants.length === 1 ? variants[0] : undefined
+  const labels = t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem
+  const pinLabel = pinned
+    ? labels.remove_from_favorites
+    : replacement
+      ? labels.will_replace_operator
+      : t.components.editor2.OperatorItem.add_to_favorites
 
   const onOperatorSelect = () => {
     if (grouped) {
       AppToaster.show({
         message: t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.operator_in_group({ name }),
-        intent: Intent.DANGER,
+        intent: 'danger',
       })
     } else if (selected) {
       removeOperator(operatorIndex)
@@ -82,65 +93,49 @@ export const SheetOperatorItem: FC<SheetOperatorItemProp> = ({ config, favoriteI
 
   return (
     <Card
-      className={clsx(
-        'flex items-center w-full h-full relative cursor-pointer flex-col',
-        selectedInView && 'scale-90 bg-gray-200',
-      )}
+      className={clsx(sheet.operator, s.tile)}
+      data-selected={selectedInView || undefined}
       elevation={grouped ? 0 : 2}
       interactive={!selectedInView}
       onClick={onOperatorSelect}
     >
       <>
-        <OperatorAvatar className="mt-3" identity={config} name={config.name} size="large" />
-        <p
-          className={clsx(
-            'mt-1 font-bold leading-tight text-center',
-            'break-words', // Allow text to break to next line
-          )}
-        >
+        <OperatorAvatar className={s.avatar} identity={config} name={config.name} size="large" />
+        <button type="button" aria-pressed={selectedInView} className={sheet.operatorName}>
           {name}
-        </p>
+        </button>
 
         {(showFavorite || (selected && (!favoriteId || pinned || replacement))) && (
-          <div className="absolute top-2 right-2" onClick={(e) => e.stopPropagation()} role="presentation">
-            <PopoverNext
+          <div className={s.favorite} onClick={(e) => e.stopPropagation()} role="presentation">
+            <Popover
               content={
                 <Button minimal onClick={onPinnedChange}>
-                  <Icon icon={pinned ? 'pin' : 'warning-sign'} className={clsx(pinned && '-rotate-45')} />
-                  <span>
-                    {pinned
-                      ? t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.remove_from_favorites
-                      : t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.will_replace_operator}
-                  </span>
+                  <Icon icon={pinned ? Pin : TriangleAlert} className={clsx(pinned && s.pinned)} />
+                  <span>{pinLabel}</span>
                 </Button>
               }
               disabled={!pinned && !replacement}
             >
-              <Icon
-                icon={pinned ? 'pin' : 'unpin'}
-                className={clsx(pinned && '-rotate-45')}
+              <button
+                type="button"
+                aria-label={pinLabel}
+                className={s.pin}
                 onClick={!pinned && !replacement ? onPinnedChange : undefined}
-              />
-            </PopoverNext>
+              >
+                <Icon icon={pinned ? Pin : PinOff} className={clsx(pinned && s.pinned)} />
+              </button>
+            </Popover>
           </div>
         )}
       </>
       {showFavorite && !selected && (
         <span>{t.components.editor.operator.EditorOperatorSkill.skill_number({ count: config.skill ?? 0 })}</span>
       )}
-      {selected && (
-        <SkillAboutTrigger
-          {...{
-            operator,
-            onSkillChange: (value) => submitOperatorInSheet(value),
-            disabled: grouped,
-          }}
-        />
-      )}
+      {selected && <SkillAboutTrigger operator={operator} onSkillChange={submitOperatorInSheet} />}
       {grouped && (
-        <div className={clsx('flex mt-1 text-gray-500 items-center text-xs')}>
-          <Icon icon="warning-sign" size={12} className="flex items-center mr-1" />
-          <p className="font-semibold">{t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.in_group}</p>
+        <div className={s.status}>
+          <Icon icon={TriangleAlert} size={12} className={s.info} />
+          <p className={s.grouped}>{t.components.editor.operator.sheet.sheetOperator.SheetOperatorItem.in_group}</p>
         </div>
       )}
     </Card>

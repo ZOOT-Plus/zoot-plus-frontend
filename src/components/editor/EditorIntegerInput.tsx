@@ -1,5 +1,3 @@
-import { NumericInputProps } from '@blueprintjs/core'
-
 import { isNil } from 'lodash-es'
 import { FieldValues, useController } from 'react-hook-form'
 
@@ -7,10 +5,10 @@ import { EditorFieldProps } from 'components/editor/EditorFieldProps'
 
 import { useTranslation } from '../../i18n/i18n'
 import { FieldResetButton } from '../FieldResetButton'
-import { NumericInput2 } from './NumericInput2'
+import { NumericInput2, type NumericInput2Props } from 'components/editor-shared/NumericInput2'
 
 export interface EditorIntegerInputProps<T extends FieldValues> extends EditorFieldProps<T, number> {
-  NumericInputProps: Omit<NumericInputProps, 'name' | 'inputRef' | 'onValueChange' | 'onBlur'>
+  NumericInputProps: Omit<NumericInput2Props, 'name' | 'inputRef' | 'onValueChange' | 'onBlur' | 'value'>
 }
 
 export const EditorIntegerInput = <T extends FieldValues>({
@@ -46,6 +44,7 @@ export const EditorIntegerInput = <T extends FieldValues>({
 
   return (
     <NumericInput2
+      fill
       intOnly
       selectAllOnFocus
       minorStepSize={null}

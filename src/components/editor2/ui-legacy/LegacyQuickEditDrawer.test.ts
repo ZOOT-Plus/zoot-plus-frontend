@@ -76,6 +76,27 @@ it('moves by ID even between same-name video groups and undoes in one step', asy
   expect(store.get(editorAtoms.groups)).toEqual([squad, target])
 })
 
+it('keeps a same-identity member in its own group until explicitly deselected', async () => {
+  const other = { id: 'other', name: 'Another', opers: [{ ...member, id: 'other-member', skill: 2 }] }
+  const store = await openSheet([squad, other])
+  const editor = sheet.sheetGroup.SheetOperatorEditor
+  fireEvent.click(screen.getAllByTitle(editor.edit_operator_info)[0])
+  await screen.findByText(editor.confirm)
+  const [current, incoming] = screen
+    .getAllByRole('button', { name: getLocalizedOperatorName(member.name) })
+    .filter((el) => el.closest('[data-popover]'))
+  expect(current.getAttribute('aria-pressed')).toBe('true')
+  expect(incoming.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(current)
+  expect(incoming.hasAttribute('disabled')).toBe(false)
+  fireEvent.click(incoming)
+  fireEvent.submit(screen.getByText(editor.confirm).closest('form')!)
+  expect(store.get(editorAtoms.groups)).toEqual([
+    { ...squad, opers: other.opers },
+    { ...other, opers: [] },
+  ])
+})
+
 it('edits a group skill in place, keeping its ID and requirements', async () => {
   const store = await openSheet([squad])
   fireEvent.click(screen.getByText(i18n.models.operator.skill_number({ count: 1 })))
@@ -99,7 +120,9 @@ it('applies a different favorite in place and unpins only the clicked record', a
   fireEvent.click(screen.getByText(sheet.sheetOperator.ProfClassificationWithFilters.selected))
   expect(screen.getAllByText(getLocalizedOperatorName(first.name))).toHaveLength(1)
   fireEvent.click(screen.getByTitle(sheet.sheetOperator.ProfClassificationWithFilters.favorites))
-  fireEvent.click(document.querySelector('[data-icon="pin"]')!)
+  fireEvent.click(
+    screen.getAllByRole('button', { name: sheet.sheetOperator.SheetOperatorItem.remove_from_favorites })[0],
+  )
   fireEvent.click(await screen.findByText(sheet.sheetOperator.SheetOperatorItem.remove_from_favorites))
   expect(store.get(favOperatorAtom)).toEqual([second])
   expect(store.get(editorAtoms.operators)).toEqual([{ ...second, id }])

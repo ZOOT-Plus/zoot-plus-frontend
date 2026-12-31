@@ -1,11 +1,13 @@
-import { Button, Dialog, DialogBody, DialogFooter, DialogProps, NonIdealState } from '@blueprintjs/core'
-
+import s from './AnnDialog.module.css'
+import { Button } from 'components/ui/Button'
+import { Dialog, DialogBody, DialogFooter, DialogProps } from 'components/ui/Dialog'
+import { NonIdealState, Spinner } from 'components/ui/Display'
+import { CircleHelp, Info, RefreshCw } from 'lucide-react'
 import { FC, lazy } from 'react'
-import { type Components } from 'react-markdown'
 
 import { announcementBaseURL } from '../../apis/announcement'
 import { useTranslation } from '../../i18n/i18n'
-import { AnnouncementSection, AnnouncementSectionMeta } from '../../models/announcement'
+import { AnnouncementSection } from '../../models/announcement'
 import { formatDateTime, formatRelativeTime } from '../../utils/times'
 import { withSuspensable } from '../Suspensable'
 
@@ -13,69 +15,42 @@ const Markdown = withSuspensable(lazy(() => import('../Markdown').then((m) => ({
 
 interface AnnDialogProps extends DialogProps {
   sections?: AnnouncementSection[]
+  failure?: string
+  retry?: () => void
 }
 
-export const AnnDialog: FC<AnnDialogProps> = ({ sections, ...dialogProps }) => {
+export const AnnDialog: FC<AnnDialogProps> = ({ sections, failure, retry, ...dialogProps }) => {
   const t = useTranslation()
   const content = sections?.map(({ raw }) => raw).join('\n\n')
 
-  // attach each section's meta to its heading node
-  const attachMetaPlugin = () => {
-    // https://github.com/remarkjs/remark#what-is-this
-    // the tree's type definition is not exported, if you want to know, log it to console
-    return (tree: any) => {
-      let headingIndex = 0
-
-      tree.children.forEach((node: any) => {
-        if (node.type === 'element' && node.tagName.match(/^h[1-6]$/)) {
-          const section = sections?.[headingIndex]
-
-          if (section && !node._meta) {
-            node._meta = section.meta
-            headingIndex++
-          }
-        }
-      })
-    }
-  }
-
-  const Heading: Components['h1'] = ({ node, children, ...props }) => {
-    if (!node) return <h1 {...(props as any)}>{children}</h1>
-    const Tag = node.tagName as React.ElementType
-    const meta = (node as any)._meta as AnnouncementSectionMeta | undefined
-
-    return (
-      <Tag {...(props as any)}>
-        {children}
-        {meta?.time && (
-          <span className="ml-2 font-normal text-sm whitespace-nowrap text-gray-500" title={formatDateTime(meta.time)}>
-            {formatRelativeTime(meta.time)}
-          </span>
-        )}
-      </Tag>
-    )
-  }
-
   return (
-    <Dialog className="" title={t.components.announcement.AnnDialog.title} icon="info-sign" {...dialogProps}>
-      <DialogBody className="">
-        {content ? (
+    <Dialog title={t.components.announcement.AnnDialog.title} icon={Info} {...dialogProps}>
+      <DialogBody>
+        {failure ? (
+          <NonIdealState
+            title={failure}
+            action={<Button icon={RefreshCw} text={t.components.Suspensable.retry} onClick={retry} />}
+          />
+        ) : !sections ? (
+          <Spinner aria-label={t.components.Suspensable.loading} />
+        ) : content ? (
           <Markdown
-            rehypePlugins={[attachMetaPlugin]}
-            components={{
-              h1: Heading,
-              h2: Heading,
-              h3: Heading,
-              h4: Heading,
-              h5: Heading,
-              h6: Heading,
+            baseUrl={announcementBaseURL}
+            headingSuffix={(index) => {
+              const time = sections[index]?.meta?.time
+              return (
+                time && (
+                  <span className={s.time} title={formatDateTime(time)}>
+                    {formatRelativeTime(time)}
+                  </span>
+                )
+              )
             }}
-            urlTransform={transformUri}
           >
-            {content || ''}
+            {content}
           </Markdown>
         ) : (
-          <NonIdealState icon="help" title={t.components.announcement.AnnDialog.no_announcements} />
+          <NonIdealState icon={CircleHelp} title={t.components.announcement.AnnDialog.no_announcements} />
         )}
       </DialogBody>
       <DialogFooter
@@ -85,13 +60,4 @@ export const AnnDialog: FC<AnnDialogProps> = ({ sections, ...dialogProps }) => {
       />
     </Dialog>
   )
-}
-
-function transformUri(url: string) {
-  try {
-    return new URL(url, announcementBaseURL).href
-  } catch (e) {
-    console.warn(e)
-    return url
-  }
 }

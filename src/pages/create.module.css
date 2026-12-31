@@ -1,0 +1,28 @@
+.autosave {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  opacity: 0.75;
+}
+
+.toolbarAction {
+  margin-left: 1rem;
+}
+
+.toolbarBreak {
+  flex: 0 0 100%;
+}
+
+.visibility {
+  margin-top: 0.5rem;
+  margin-left: auto;
+}
+
+.publicCheckbox {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.publicLabel {
+  margin-left: -0.25rem;
+  opacity: 0.75;
+}

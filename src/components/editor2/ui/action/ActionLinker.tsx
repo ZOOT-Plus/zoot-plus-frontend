@@ -1,52 +1,48 @@
-import { Button, Icon, Menu, MenuItem, PopoverNext, Tooltip } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover, Tooltip } from 'components/ui/Popover'
+import { Info, Plus, X } from 'lucide-react'
 import clsx from 'clsx'
 import { Draft } from 'immer'
-import { PrimitiveAtom, useAtomValue, useStore } from 'jotai'
+import { atom, PrimitiveAtom, useAtomValue, useStore } from 'jotai'
 import { useImmerAtom } from 'jotai-immer'
 import { compact } from 'lodash-es'
-import { FC, useEffect, useState } from 'react'
-import { ValueOf } from 'type-fest'
+import { FC, useEffect, useMemo, useState } from 'react'
+import type { ValueOf } from 'type-fest'
 
 import { i18n, useTranslation } from '../../../../i18n/i18n'
 import { ACTION_CONDITIONS, ActionConditionType } from '../../../../models/types'
 import { joinJSX } from '../../../../utils/react'
-import { NumericInput2, NumericInput2Props } from '../../../editor/NumericInput2'
+import { NumericInput2, NumericInput2Props } from '../../../editor-shared/NumericInput2'
 import { EditorAction, editorAtoms, useEdit } from '../../core/editor-state'
 import { CreateActionMenu } from './CreateActionMenu'
+import s from './ActionEditor.module.css'
 
 interface ActionLinkerProps {
   actionAtom: PrimitiveAtom<EditorAction>
-  isDragging?: boolean
-  isSorting?: boolean
 }
 
-export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, isSorting }) => {
+export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom }) => {
   const t = useTranslation()
   const edit = useEdit()
   const { showLinkerButtons } = useAtomValue(editorAtoms.config)
-  const actionAtoms = useAtomValue(editorAtoms.actionAtoms)
+  const isFirst = useAtomValue(
+    useMemo(() => atom((get) => get(editorAtoms.actionAtoms)[0] === actionAtom), [actionAtom]),
+  )
   const [action, setAction] = useImmerAtom(actionAtom)
-  const index = actionAtoms.indexOf(actionAtom)
-  const visibilityClasses = !showLinkerButtons && 'opacity-0 focus:opacity-100 group-hover:opacity-100'
+  const addButton = clsx(s.add, !showLinkerButtons && s.revealOnHover)
   return (
-    <div className="group flex items-center text-gray-400">
-      <div className={clsx('flex items-center', (isDragging || isSorting) && 'opacity-0')}>
+    <div className={s.linker}>
+      <div className={s.insert}>
         <CreateActionMenu actionAtom={actionAtom}>
-          <Button
-            small
-            minimal
-            icon={<Icon icon="plus" className="!text-inherit" />}
-            className={clsx('h-8 !text-inherit', visibilityClasses)}
-          >
+          <Button small minimal icon={<Icon icon={Plus} />} className={addButton}>
             {t.components.editor2.ActionLinker.action}
           </Button>
         </CreateActionMenu>
-        <PopoverNext
-          animation="minimal"
-          arrow={false}
+        <Popover
           placement="right-start"
-          popoverClassName="[&>.bp6-popover-content]:!p-0 overflow-hidden"
+          compact
           content={
             <Menu>
               {(
@@ -58,7 +54,7 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
                 .filter(([conditionType]) => {
                   switch (conditionType) {
                     case 'intermediatePreDelay':
-                      return index !== 0 && action.intermediatePreDelay === undefined
+                      return !isFirst && action.intermediatePreDelay === undefined
                     case 'intermediatePostDelay':
                       return action.intermediatePostDelay === undefined
                     case 'costs':
@@ -78,11 +74,11 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
                     text={title()}
                     labelElement={
                       <Tooltip content={description()}>
-                        <Icon className="!text-gray-300 dark:!text-gray-500" icon="info-sign" />
+                        <Icon className={s.info} icon={Info} />
                       </Tooltip>
                     }
                     onClick={() => {
-                      if (index === 0 && conditionType === 'intermediatePreDelay') {
+                      if (isFirst && conditionType === 'intermediatePreDelay') {
                         // 第一个动作无法添加前置延迟
                         return
                       }
@@ -125,52 +121,46 @@ export const ActionLinker: FC<ActionLinkerProps> = ({ actionAtom, isDragging, is
             </Menu>
           }
         >
-          <Button
-            small
-            minimal
-            icon={<Icon icon="plus" className="!text-inherit" />}
-            className={clsx('h-8 !text-inherit', visibilityClasses)}
-          >
+          <Button small minimal icon={<Icon icon={Plus} />} className={addButton}>
             {t.components.editor2.ActionLinker.condition}
           </Button>
-        </PopoverNext>
+        </Popover>
       </div>
 
-      <ConditionChain actionAtom={actionAtom} index={index} />
+      <ConditionChain actionAtom={actionAtom} isFirst={isFirst} />
     </div>
   )
 }
 
 const ConditionChain: FC<{
   actionAtom: PrimitiveAtom<EditorAction>
-  index: number
-}> = ({ actionAtom, index }) => {
+  isFirst: boolean
+}> = ({ actionAtom, isFirst }) => {
   const t = useTranslation()
   const [action, setAction] = useImmerAtom(actionAtom)
   const conditionNodes = compact([
-    index !== 0 && action.intermediatePreDelay !== undefined && (
+    !isFirst && action.intermediatePreDelay !== undefined && (
       <ConditionNode
         key="intermediatePreDelay"
         conditionKey="intermediatePreDelay"
         title={t.components.editor2.ActionLinker.condition_delay}
         unit="ms"
         inputProps={{ wheelStepSize: 100 }}
-        index={index}
         action={action}
         setAction={setAction}
       />
     ),
     action.costs !== undefined && (
-      <ConditionNode key="costs" conditionKey="costs" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="costs" conditionKey="costs" action={action} setAction={setAction} />
     ),
     action.costChanges !== undefined && (
-      <ConditionNode key="costChanges" conditionKey="costChanges" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="costChanges" conditionKey="costChanges" action={action} setAction={setAction} />
     ),
     action.kills !== undefined && (
-      <ConditionNode key="kills" conditionKey="kills" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="kills" conditionKey="kills" action={action} setAction={setAction} />
     ),
     action.cooling !== undefined && (
-      <ConditionNode key="cooling" conditionKey="cooling" index={index} action={action} setAction={setAction} />
+      <ConditionNode key="cooling" conditionKey="cooling" action={action} setAction={setAction} />
     ),
     action.intermediatePostDelay !== undefined && (
       <ConditionNode
@@ -179,7 +169,6 @@ const ConditionChain: FC<{
         title={t.components.editor2.ActionLinker.condition_delay}
         unit="ms"
         inputProps={{ wheelStepSize: 100 }}
-        index={index}
         action={action}
         setAction={setAction}
       />
@@ -191,9 +180,9 @@ const ConditionChain: FC<{
   }
 
   return (
-    <div className="ml-4 flex flex-wrap items-center gap-1">
-      <svg className="h-8" viewBox="0 0 40 50" fill="none" stroke="currentColor" strokeWidth="2">
-        {index === 0 ? (
+    <div className={s.chain}>
+      <svg className={s.connector} viewBox="0 0 40 50" fill="none" stroke="currentColor" strokeWidth="2">
+        {isFirst ? (
           <>
             <circle cx="6" cy="25" r="4" fill="currentColor" />
             <path d="M6 25h50" strokeLinejoin="round" />
@@ -205,7 +194,7 @@ const ConditionChain: FC<{
       {joinJSX(
         conditionNodes,
         <svg
-          className="h-8"
+          className={s.connector}
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 50 50"
           stroke="currentColor"
@@ -214,7 +203,7 @@ const ConditionChain: FC<{
           <path d="M0 25h100" />
         </svg>,
       )}
-      <svg className="h-8" viewBox="50 50 50 50" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg className={s.connector} viewBox="50 50 50 50" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M90 96v-21h-90" strokeLinejoin="round" />
         <path d="M97 90l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -227,12 +216,11 @@ interface ConditionNodeProps {
   title?: string
   unit?: string
   inputProps?: NumericInput2Props
-  index: number
   action: EditorAction
   setAction: (fn: (v: Draft<EditorAction>) => void) => void
 }
 
-const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index, conditionKey, action, setAction }) => {
+const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, conditionKey, action, setAction }) => {
   const t = useTranslation()
   const edit = useEdit()
   // 清空是编辑中间态：字段保持为空，但动作里仍保留旧值，条件节点按 !== undefined 渲染所以不会消失
@@ -272,13 +260,13 @@ const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index,
   }
 
   return (
-    <div className="flex items-baseline">
-      <PopoverNext
+    <div className={s.condition}>
+      <Popover
         placement="bottom"
         content={
           <Menu>
             <MenuItem
-              icon="cross"
+              icon={X}
               intent="danger"
               text={t.common.delete}
               onClick={() => {
@@ -298,16 +286,14 @@ const ConditionNode: FC<ConditionNodeProps> = ({ title, unit, inputProps, index,
           </Menu>
         }
       >
-        <Button minimal className="!px-0 !py-1 min-h-0 !font-normal !text-inherit">
+        <Button minimal className={s.conditionTitle}>
           {title}
         </Button>
-      </PopoverNext>
+      </Popover>
       <NumericInput2
         intOnly
         buttonPosition="none"
-        inputClassName={clsx(
-          'min-w-5 !p-0 !h-5 !leading-none !bg-transparent hover:!bg-gray-200 focus:!bg-gray-200 dark:hover:!bg-gray-600 dark:focus:!bg-gray-600 !border-0 !rounded [&:not(:focus)]:!shadow-none text-center font-semibold !text-inherit !text-[length:inherit]',
-        )}
+        inputClassName={s.value}
         style={{ width: String(displayValue).length + 0.5 + 'ch' }}
         value={displayValue}
         wheelStepSize={1}

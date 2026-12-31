@@ -1,0 +1,8 @@
+.paragraphs {
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  & a {
+    word-break: break-all;
+  }
+}

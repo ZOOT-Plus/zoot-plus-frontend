@@ -1,13 +1,12 @@
-import { Classes, Icon, MenuDivider, MenuItem } from '@blueprintjs/core'
-
-import clsx from 'clsx'
-import Fuse from 'fuse.js'
+import { Icon } from 'components/ui/Icon'
+import { MenuDivider, MenuItem } from 'components/ui/Menu'
+import { Highlighter, Users } from 'lucide-react'
+import Fuse from 'fuse.js/basic'
 import { Atom, PrimitiveAtom, atom, useAtomValue } from 'jotai'
 import { selectAtom } from 'jotai/utils'
 import { isEqual } from 'lodash-es'
 
 import { FC, ReactNode, memo, useCallback, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { languageAtom, useTranslation } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import {
@@ -22,6 +21,7 @@ import { useDebouncedQuery } from '../../../../utils/useDebouncedQuery'
 import { OperatorAvatar } from '../../../OperatorAvatar'
 import { Select } from '../../../Select'
 import { editorAtoms } from '../../core/editor-state'
+import s from './OperatorSelect.module.css'
 
 const operatorIdentitiesAtom = selectAtom(
   editorAtoms.operators,
@@ -147,7 +147,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
       [items],
     )
 
-    const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery()
+    const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery()
 
     const search = useCallback(
       (text: string) => (text ? fuse.search(text).map((result) => result.item) : items),
@@ -165,7 +165,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
     return (
       <Select<Item>
         query={query}
-        className={clsx('inline', className)}
+        className={className}
         onQueryChange={(query) => updateQuery(query, false)}
         items={items}
         itemDisabled={(item) => !!item.isHeader || !!(pickedOperatorsAtom && item.picked)}
@@ -175,22 +175,18 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
           ) : (
             <MenuItem
               roleStructure="listoption"
-              className={clsx('py-0 items-center', modifiers.active && Classes.ACTIVE)}
+              className={s.option}
+              active={modifiers.active}
               key={item.key}
               text={
-                <div className="flex items-center gap-2">
+                <div className={s.operator}>
                   {item.isGroup ? (
                     <OperatorAvatar
-                      className="w-8 h-8 leading-3"
-                      fallback={<Icon icon="people" size={20} className="align-middle" />}
+                      className={s.avatar}
+                      fallback={<Icon icon={Users} size={20} className={s.groupIcon} />}
                     />
                   ) : (
-                    <OperatorAvatar
-                      className="w-8 h-8 leading-3"
-                      id={item.operatorId}
-                      name={item.value}
-                      fallback={item.name}
-                    />
+                    <OperatorAvatar className={s.avatar} id={item.operatorId} name={item.value} fallback={item.name} />
                   )}
                   {item.name}
                   {item.role && ` (${t.models.operator.role[item.role] || item.role})`}
@@ -219,30 +215,25 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
             text={t.components.editor2.OperatorSelect.use_custom_name({
               name: query,
             })}
-            className={clsx('py-0 items-center', active && Classes.ACTIVE)}
-            icon="text-highlight"
+            className={s.option}
+            active={active}
+            icon={Highlighter}
             onClick={handleClick}
           />
         )}
         inputProps={{
-          className: 'w-72 max-w-[85vw]',
+          className: s.search,
           placeholder: pickedOperatorsAtom
             ? t.components.editor2.OperatorSelect.add_operator
             : t.components.editor2.OperatorSelect.search_operator,
           onKeyDown: (e) => {
-            if (e.nativeEvent.isComposing) return
-            // 让 Blueprint 在事件冒泡时按最新搜索结果移动高亮，而不是在旧列表上移动。
-            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-              if (query.trim() !== trimmedDebouncedQuery) flushSync(updateQuery.flush)
-              return
-            }
+            if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+            onSearchKeyDown(e)
             if (e.key !== 'Enter') return
             if (e.repeat) {
               e.stopPropagation()
               return
             }
-            // Blueprint 在 keyup 选择高亮项，先应用尚未完成防抖的搜索。
-            updateQuery.flush()
             const text = query.trim()
             if (!pickedOperatorsAtom || !text) return
             // 编队时连续添加，鼠标点选和动作目标仍按原方式关闭。
@@ -267,7 +258,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
           placement: 'bottom-start',
           onOpening: () => setIsOpen(true),
           onClosing: () => {
-            // Blueprint 先在下一帧恢复按钮焦点，之后才可聚焦下一个输入框。
+            // 等下拉菜单恢复按钮焦点后再聚焦下一个输入框。
             if (keyboardSelect.current && focusAfterKeyboardSelect) requestAnimationFrame(focusAfterKeyboardSelect)
             keyboardSelect.current = false
           },

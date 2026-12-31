@@ -1,7 +1,8 @@
-import { Button, Card, Checkbox, TextArea } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Card } from 'components/ui/Display'
+import { Checkbox, TextArea } from 'components/ui/Forms'
+import { Send } from 'lucide-react'
 import { sendComment } from 'apis/comment'
-import clsx from 'clsx'
 import { useContext, useState } from 'react'
 
 import { useTranslation } from '../../../i18n/i18n'
@@ -11,6 +12,7 @@ import { wrapErrorMessage } from '../../../utils/wrapErrorMessage'
 import { Markdown } from '../../Markdown'
 import { AppToaster } from '../../Toaster'
 import { CommentAreaContext } from './CommentArea'
+import s from './Comments.module.css'
 
 export interface CommentFormProps {
   className?: string
@@ -77,12 +79,12 @@ export const CommentForm = ({
       })(),
     ).catch(console.warn)
 
-    reload()
+    void reload()
     setIsSubmitting(false)
   }
 
   return (
-    <form className={clsx(className)}>
+    <form className={className}>
       <TextArea
         fill
         rows={2}
@@ -96,26 +98,26 @@ export const CommentForm = ({
         autoFocus={inputAutoFocus}
       />
 
-      <div className="mt-2 flex flex-wrap items-center">
-        <Button icon="send-message" intent="primary" loading={isSubmitting} onClick={handleSubmit}>
+      <div className={s.formActions}>
+        <Button icon={Send} intent="primary" loading={isSubmitting} onClick={handleSubmit}>
           {primary ? t.components.viewer.comment.post_comment : t.components.viewer.comment.reply}
         </Button>
 
         <Checkbox
-          className="mb-0 ml-6"
+          className={s.previewToggle}
           checked={showMarkdownPreview}
           onChange={(e) => setShowMarkdownPreview((e.target as HTMLInputElement).checked)}
         >
           {t.components.viewer.comment.preview_markdown}
         </Checkbox>
 
-        <div className="ml-auto text-slate-500 text-sm">
+        <div className={s.counter}>
           {message.length}/{maxLength}
         </div>
       </div>
 
       {showMarkdownPreview && (
-        <Card className="mt-2 border-2">
+        <Card className={s.preview}>
           <Markdown>{message || t.components.viewer.comment.no_content}</Markdown>
         </Card>
       )}

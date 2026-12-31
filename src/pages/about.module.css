@@ -1,0 +1,64 @@
+.page {
+  max-width: 768px;
+  margin-inline: auto;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 2rem;
+}
+
+.brand {
+  font-size: 2rem;
+}
+
+@media (min-width: 768px) {
+  .brand {
+    font-size: 3.75rem;
+  }
+}
+
+.slogan,
+.underline {
+  background: repeating-linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red 50%) 0 50% / 200% 100%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rainbow 4s linear infinite;
+  }
+}
+
+@keyframes rainbow {
+  to {
+    background-position: -200% 50%;
+  }
+}
+
+.slogan {
+  position: relative;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.lead {
+  margin-left: 3.2em;
+  margin-right: 0.2em;
+}
+
+.emphasis {
+  font-size: 1.2em;
+}
+
+.underline {
+  height: 0.1em;
+  padding-right: 1em;
+  background-clip: content-box;
+}
+
+.changelog {
+  margin-top: 3rem;
+  padding: 1rem;
+}

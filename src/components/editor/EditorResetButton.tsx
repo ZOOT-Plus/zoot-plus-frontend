@@ -1,9 +1,12 @@
-import { Alert, Button, H4 } from '@blueprintjs/core'
-
+import { Alert } from 'components/ui/Dialog'
+import { Button } from 'components/ui/Button'
+import { H4 } from 'components/ui/Display'
+import { RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { FieldValues, UseFormReset } from 'react-hook-form'
 
 import { useTranslation } from '../../i18n/i18n'
+import s from './EditorControls.module.css'
 
 export const EditorResetButton = <T extends FieldValues>({
   reset,
@@ -21,7 +24,7 @@ export const EditorResetButton = <T extends FieldValues>({
         isOpen={resetDialogOpen}
         confirmButtonText={t.components.editor.EditorResetButton.reset}
         cancelButtonText={t.components.editor.EditorResetButton.cancel}
-        icon="reset"
+        icon={RotateCcw}
         intent="danger"
         canOutsideClickCancel
         onCancel={() => setResetDialogOpen(false)}
@@ -42,7 +45,7 @@ export const EditorResetButton = <T extends FieldValues>({
         </p>
       </Alert>
 
-      <Button className="ml-4" icon="reset" minimal intent="danger" onClick={() => setResetDialogOpen(true)}>
+      <Button className={s.reset} icon={RotateCcw} minimal intent="danger" onClick={() => setResetDialogOpen(true)}>
         {t.components.editor.EditorResetButton.reset_button}
       </Button>
     </>

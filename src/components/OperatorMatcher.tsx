@@ -1,16 +1,9 @@
-import {
-  Button,
-  ButtonGroup,
-  Callout,
-  Dialog,
-  DialogBody,
-  DialogFooter,
-  H4,
-  InputGroup,
-  Switch,
-  Tag,
-} from '@blueprintjs/core'
-
+import s from './Operations.module.css'
+import { Button, ButtonGroup } from 'components/ui/Button'
+import { Callout, H4, Tag } from 'components/ui/Display'
+import { Dialog, DialogBody, DialogFooter } from 'components/ui/Dialog'
+import { InputGroup, Switch } from 'components/ui/Forms'
+import { Download, FolderOpen, Info, Settings, Trash2 } from 'lucide-react'
 import { RESET } from 'jotai/vanilla/utils'
 import { useAtom } from 'jotai'
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -307,11 +300,11 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className={s.matcher}>
         <Button
           minimal
-          className="!px-3"
-          icon="cog"
+          className={s.filterButton}
+          icon={Settings}
           active={settings.enabled && settings.ownedOperators.length > 0}
           intent={settings.enabled && settings.ownedOperators.length > 0 ? 'primary' : 'none'}
           onClick={openDialog}
@@ -319,7 +312,7 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
           {t.components.OperatorMatcher.match_operators}
         </Button>
         {settings.ownedOperators.length > 0 && (
-          <ButtonGroup>
+          <ButtonGroup className={s.matchModes}>
             {modeOptions.map(({ mode, text }) => (
               <Button
                 key={mode}
@@ -333,14 +326,12 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
             ))}
           </ButtonGroup>
         )}
-        {showStaleReminder && (
-          <span className="ml-1 text-sm text-amber-700">{t.components.OperatorMatcher.stale_reminder}</span>
-        )}
+        {showStaleReminder && <span className={s.stale}>{t.components.OperatorMatcher.stale_reminder}</span>}
       </div>
 
       <Dialog isOpen={dialogOpen} onClose={closeDialog} title={t.components.OperatorMatcher.dialog_title}>
         <DialogBody>
-          <Callout className="mb-4" icon="info-sign">
+          <Callout className={s.notice} icon={Info}>
             {t.components.OperatorMatcher.token_help.jsx({
               yituliu: (
                 <a href="https://ark.yituliu.cn/account/home" target="_blank" rel="noopener noreferrer">
@@ -351,12 +342,12 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
           </Callout>
 
           {/* 本地导入说明 */}
-          <Callout className="mb-4" icon="document-open">
+          <Callout className={s.notice} icon={FolderOpen}>
             {t.components.OperatorMatcher.local_import_help}
           </Callout>
 
           {settings.ownedOperators.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className={s.importHeader}>
               <Tag minimal intent={settings.enabled ? 'primary' : 'none'}>
                 {t.components.OperatorMatcher.imported_count({
                   count: settings.ownedOperators.length,
@@ -380,13 +371,14 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
           />
 
           {error && (
-            <Callout className="mt-3" intent="danger">
+            <Callout className={s.error} intent="danger">
               {error}
             </Callout>
           )}
         </DialogBody>
 
         <DialogFooter
+          className={s.matchFooter}
           actions={
             <>
               {settings.ownedOperators.length > 0 && (
@@ -396,7 +388,7 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
                   confirmButtonText={t.components.OperatorMatcher.clear_confirm}
                   onConfirm={() => setSettings(RESET)}
                   trigger={({ handleClick }) => (
-                    <Button minimal icon="trash" intent="danger" onClick={handleClick}>
+                    <Button minimal icon={Trash2} intent="danger" onClick={handleClick}>
                       {t.components.OperatorMatcher.clear}
                     </Button>
                   )}
@@ -407,7 +399,7 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
               )}
 
               {/* 本地导入按钮 */}
-              <Button minimal icon="document-open" onClick={() => fileInputRef.current?.click()}>
+              <Button minimal icon={FolderOpen} onClick={() => fileInputRef.current?.click()}>
                 {t.components.OperatorMatcher.import_local}
               </Button>
 
@@ -416,11 +408,11 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
                 ref={fileInputRef}
                 type="file"
                 accept="application/json,.json"
-                className="hidden"
+                hidden
                 onChange={(event) => void importFromFile(event)}
               />
 
-              <Button intent="primary" icon="download" loading={loading} onClick={() => void importOperators()}>
+              <Button intent="primary" icon={Download} loading={loading} onClick={() => void importOperators()}>
                 {settings.ownedOperators.length > 0
                   ? t.components.OperatorMatcher.sync
                   : t.components.OperatorMatcher.import}
@@ -431,7 +423,7 @@ export const OperatorMatcher: FC<OperatorMatcherProps> = ({ onChange }) => {
           {settings.ownedOperators.length > 0 && (
             <div>
               <Switch
-                className="mb-0"
+                className={s.enableMatching}
                 checked={settings.enabled}
                 label={t.components.OperatorMatcher.enabled}
                 onChange={(event) => setSettings((current) => ({ ...current, enabled: event.currentTarget.checked }))}

@@ -1,106 +1,53 @@
-## `translations.json` syntax
+## 文案放在哪里
 
-```jsonc
-{
-  "pages": {
-    "index": {
-      // plain text
-      "title": {
-        "cn": "首页",
-        "en": "Home",
-      },
+编辑 `messages/` 下的中英文对照 JSON，不要改 `generated/`。目录和文件名组成访问路径，`index.json` 的内容直接放在当前目录下：
 
-      // interpolation
-      "error": {
-        "cn": "错误: {{error}}",
-        "en": "Error: {{error}}",
-      },
+- `messages/pages/recommendations.json` → `t.pages.recommendations`
+- `messages/pages/index.json` 中的 `create` → `t.pages.create`
+- `messages/components/account.json` → `t.components.account`
+- `messages/index.json` 中的 `common` → `t.common`
 
-      // pluralization
-      "posts": {
-        "cn": "{{user}} 有 {{count}} 篇文章",
-        "en": {
-          "1": "{{user}} has {{count}} post",
-          "other": "{{user}} has {{count}} posts",
-        },
-      },
+小模块可以写在本层的 `index.json` 里；变大时把对应对象移到同名文件即可，不用改调用处。不要在两个位置重复定义同一个命名空间。
 
-      // functional interpolation
-      "docs": {
-        "cn": "请阅读我们的{{link(文档)}}",
-        "en": "Please read our {{link(documentations)}}",
-      },
-    },
-  },
-}
-```
-
-## Usage
-
-### 1. Use translations in components via `useTranslation` hook
-
-This is the most common way. Using `useTranslation` makes the component re-render when the language changes, so that the messages are always up-to-date.
+## 组件内使用
 
 ```tsx
-function SomeComponent() {
-  const t = useTranslation()
+const t = useTranslation().pages.recommendations
 
-  // plain text messages are just plain strings
-  t.pages.index.title
-
-  // other kinds of messages are converted to functions that return a string
-  t.pages.index.error({ error: '404' })
-
-  // a pluralized message generates an extra `count` key to determine the plural form
-  t.pages.index.posts({ count: 1, user: userName })
-
-  // to use JSX, call the `.jsx` function
-  t.pages.index.posts.jsx({ count: 1, user: <b>{userName}</b> })
-
-  // functional interpolation keys are only available in the `.jsx` function
-  t.pages.index.docs.jsx({ link: (s) => <a href="/docs">{s}</a> })
-}
+t.title
+t.day_count({ count: 7 })
+t.results({ count: 1 })
 ```
 
-### 2. Use translations outside components via the `i18n` object.
+`useTranslation()` 会订阅切换后的译文。只用一个模块时先取该模块；需要多个模块时可直接解构，如 `const { common, pages } = useTranslation()`。
 
-The `i18n` object serves messages of the current language. It has the same structure as the return value of `useTranslation`.
-
-Note that this won't make the component re-render when the language changes, so it's suitable for static messages or messages that don't need to be updated frequently.
-
-```ts
-function getMessages() {
-  return {
-    title: i18n.pages.index.title,
-    error: i18n.pages.index.error({ error: '404' }),
+```json
+{
+  "title": { "cn": "干员养成推荐", "en": "Operator training" },
+  "day_count": { "cn": "近 {{count}} 天", "en": "Last {{count}} days" },
+  "results": {
+    "cn": "{{count}} 名干员",
+    "en": { "1": "1 operator", "other": "{{count}} operators" }
   }
 }
-
-function SomeComponent() {
-  getMessages()
-}
 ```
 
-### 3. Use translations outside components via the `i18nDefer` object.
+- 普通文案是字符串。`{{name}}` 表示具名参数，两个语言的参数名必须一致，顺序和重复次数可以不同。
+- 数值分支按 `count` 精确匹配数字（含 `-1`、`0`），不做语言学复数推断。未匹配或非数字时使用必填的 `other`。只要一侧有分支，两侧调用都需要 `count`。
+- 要嵌入 React 节点，使用插值函数的 `.jsx()`。`{{map(PRTS.Map)}}` 将括号内的本地化文字交给同名回调；译文里的换行会转换为 `<br />`。
 
-It differs from `i18n` in that all messages, including plain text ones, are converted to functions, so that we can call them later to get up-to-date messages for the current language.
-
-```ts
-const title = i18nDefer.pages.index.title
-const error = i18nDefer.pages.index.error
-
-function Component() {
-  title()
-  error({ error: '404' })
-}
+```tsx
+const t = useTranslation().components.viewer.OperationViewer
+t.coordinate_hint.jsx({ map: (label) => <a href="https://map.ark-nights.com/">{label}</a> })
 ```
 
-## Workflow
+## 组件外使用
 
-There is a special section in `translations.json` called `essentials`, which will be statically bundled into the app for displaying messages before the overall translations are loaded. Specifically, it's used to render the error state when the translations fail to load.
+- 事件、校验逻辑等执行时读取 `i18n.pages.create.publish`。它不订阅渲染，不要在模块顶层保存求值后的文案。
+- 静态配置需要延迟取值时，保存 `const home = i18nDefer.links.home`，使用时调用 `home()`。切换语言后再调用会返回新译文，`String(home)` 仍为稳定的键路径。
 
-`scripts/generate-translations.ts` is a Vite plugin that will split `translations.json` into a `.ts` file for each language, and an `essentials.ts` containing the `essentials` section of every language. The reason to use `.ts` is that it's strongly typed, allowing us to use the type information to generate strictly typed interpolation functions, which is impossible with `.json`.
+## 生成与加载
 
-A bonus by using `.ts` is that TypeScript can now trace the messages' references, so we can use IDE's "Go to definition" to inspect the referenced messages, or use "Find all references" to find where a message is referenced in the codebase.
+`pnpm generate:i18n`、类型检查、Vite 启动和构建都会调用 `scripts/generate-translations.ts`。生成器先检查两种语言的键、参数和数值分支，再把模板编译为带类型的函数。开发时新增、修改或删除 JSON 都会触发重新生成。生成失败时按报错中的键路径修改源文件。
 
-During development, the plugin watches `translations.json`. When this file is modified, the plugin will re-generate the split files to trigger a hot reload.
+`essentials.json` 只放语言选择器、加载失败和错误边界所需的纯文本。它随应用入口加载，开发时修改它会刷新页面。其他文案支持热更新，按语言动态加载，不按业务模块增加请求。语言包就绪后再更新界面、组件外文案、文档语言和校验语言。

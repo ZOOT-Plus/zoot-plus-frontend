@@ -1,0 +1,48 @@
+.card {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  &:has(.identity:hover) {
+    background-color: var(--ui-hover);
+  }
+}
+
+.identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  color: inherit;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--ui-hover);
+}
+
+.stats {
+  display: block;
+  font-weight: normal;
+  color: var(--ui-muted);
+}
+
+.followButton {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 6rem;
+}

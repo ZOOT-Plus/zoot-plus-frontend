@@ -1,0 +1,26 @@
+{
+  "language": {
+    "cn": "简体中文",
+    "en": "English"
+  },
+  "error_occurred": {
+    "cn": "エラー発生",
+    "en": "Error Occurred"
+  },
+  "render_error": {
+    "cn": "页面渲染出现错误；请尝试:",
+    "en": "An error occurred while rendering the page; please try"
+  },
+  "refresh_page": {
+    "cn": "刷新页面",
+    "en": "Refreshing the Page"
+  },
+  "translations_not_loaded": {
+    "cn": "翻译未加载",
+    "en": "Translations have not been loaded."
+  },
+  "translation_load_failed": {
+    "cn": "翻译加载失败",
+    "en": "Failed to load translations."
+  }
+}

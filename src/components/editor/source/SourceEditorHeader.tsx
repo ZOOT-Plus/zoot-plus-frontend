@@ -1,5 +1,8 @@
-import { Button, Icon, Menu, MenuItem, PopoverNext } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { Icon } from 'components/ui/Icon'
+import { Menu, MenuItem } from 'components/ui/Menu'
+import { Popover } from 'components/ui/Popover'
+import { ChevronDown, Clipboard, Download, FileInput as FileInputIcon, FileOutput, SquarePen } from 'lucide-react'
 import { FC, useState } from 'react'
 
 import { writeTextToClipboard } from 'utils/clipboard'
@@ -9,6 +12,7 @@ import { formatError } from '../../../utils/error'
 import { AppToaster } from '../../Toaster'
 import { FileImporter } from './FileImporter'
 import { ShortCodeImporter } from './ShortCodeImporter'
+import s from './SourceEditor.module.css'
 
 interface SourceEditorHeaderProps {
   text: string
@@ -19,9 +23,9 @@ export const SourceEditorHeader: FC<SourceEditorHeaderProps> = ({ text, onChange
   const t = useTranslation()
   return (
     <>
-      <Icon icon="manually-entered-data" />
-      <span className="ml-2">{t.components.editor.source.SourceEditorHeader.edit_json}</span>
-      <div className="flex-1" />
+      <Icon icon={SquarePen} />
+      <span className={s.title}>{t.components.editor.source.SourceEditorHeader.edit_json}</span>
+      <div className={s.spacer} />
       <SourceEditorToolbar text={text} onChange={onChange} />
     </>
   )
@@ -84,9 +88,7 @@ export const SourceEditorToolbar: FC<SourceEditorToolbarProps> = ({ text, onChan
 
   return (
     <>
-      <PopoverNext
-        animation="minimal"
-        arrow={false}
+      <Popover
         placement="bottom-start"
         isOpen={importDropdownOpen}
         onClose={() => setImportDropdownOpen(false)}
@@ -98,31 +100,29 @@ export const SourceEditorToolbar: FC<SourceEditorToolbarProps> = ({ text, onChan
         }
       >
         <Button
-          className="mr-4"
-          icon="import"
+          className={s.importButton}
+          icon={FileInputIcon}
           text={t.components.editor.source.SourceEditorHeader.import}
-          rightIcon="caret-down"
+          rightIcon={ChevronDown}
           onClick={() => setImportDropdownOpen(!importDropdownOpen)}
         />
-      </PopoverNext>
+      </Popover>
 
-      <PopoverNext
-        animation="minimal"
-        arrow={false}
+      <Popover
         placement="bottom-start"
         content={
           <Menu>
-            <MenuItem icon="clipboard" text={t.components.editor.source.SourceEditorHeader.copy} onClick={handleCopy} />
+            <MenuItem icon={Clipboard} text={t.components.editor.source.SourceEditorHeader.copy} onClick={handleCopy} />
             <MenuItem
-              icon="download"
+              icon={Download}
               text={t.components.editor.source.SourceEditorHeader.download}
               onClick={handleDownload}
             />
           </Menu>
         }
       >
-        <Button icon="export" text={t.components.editor.source.SourceEditorHeader.export} rightIcon="caret-down" />
-      </PopoverNext>
+        <Button icon={FileOutput} text={t.components.editor.source.SourceEditorHeader.export} rightIcon={ChevronDown} />
+      </Popover>
     </>
   )
 }

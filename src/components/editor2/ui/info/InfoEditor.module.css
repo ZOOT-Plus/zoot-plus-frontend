@@ -1,0 +1,66 @@
+.classic {
+  padding: 1rem 2rem 0;
+}
+.info {
+  padding: 1rem;
+  @media (min-width: 768px) {
+    & > [data-form-group] {
+      flex-direction: row;
+    }
+    & > [data-form-group] > label {
+      width: 5rem;
+    }
+  }
+  & [type='text'] {
+    border: 0;
+  }
+  & textarea {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+  & [type='text']:not(:focus),
+  & textarea:not(:focus) {
+    box-shadow: inset 0 0 2px #0006;
+  }
+}
+.heading {
+  margin-bottom: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+.video {
+  margin-bottom: 0.5rem;
+}
+.field {
+  flex-grow: 1;
+}
+.difficulty {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.difficultyButton {
+  border-color: #d1d5db;
+  :global(html[data-theme]:not([data-theme='light'])) & {
+    border-color: #4b5563;
+  }
+}
+.visibility {
+  margin-bottom: 0;
+}
+.choice {
+  margin-top: 0;
+}
+.privateNote,
+.loadError {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  opacity: 0.5;
+}
+.privateNote {
+  margin-left: 0.5rem;
+}
+.error {
+  margin-top: 0.25rem;
+}

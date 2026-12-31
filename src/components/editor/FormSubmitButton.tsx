@@ -1,12 +1,13 @@
-import { Button, IconName } from '@blueprintjs/core'
-
+import { Button } from 'components/ui/Button'
+import { IconValue } from 'components/ui/Icon'
+import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Control, FieldValues, useFormState } from 'react-hook-form'
 
 interface FormSubmitButtonProps<T extends FieldValues> {
   className?: string
   control: Control<T>
-  icon?: IconName
+  icon?: IconValue
   children?: React.ReactNode
 }
 
@@ -42,7 +43,7 @@ export const FormSubmitButton = <T extends FieldValues>({
       className={className}
       intent={deferredSuccessful ? 'success' : 'primary'}
       type="submit"
-      icon={deferredSuccessful ? 'tick' : icon}
+      icon={deferredSuccessful ? Check : icon}
     >
       {children}
     </Button>

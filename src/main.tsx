@@ -1,14 +1,11 @@
-import '@blueprintjs/core/lib/css/blueprint.css'
-import './styles/blueprint-icons.css'
-import '@blueprintjs/select/lib/css/blueprint-select.css'
-import { Icons, type IconName, type IconPaths } from '@blueprintjs/icons'
+import './styles/theme.css'
+import './styles/global.css'
 import * as Sentry from '@sentry/react'
 
-import 'normalize.css'
 import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
 import { initAnalytics } from 'utils/analytics'
-import { Route, Routes } from 'react-router-dom'
+import { matchPath, Route, Routes, useLocation, useParams } from 'react-router-dom'
 
 import { withSuspensable } from 'components/Suspensable'
 import { ViewPage } from 'pages/view'
@@ -18,17 +15,11 @@ import { App } from './App'
 import { AppLayout } from './layouts/AppLayout'
 import { NotFoundPage } from './pages/404'
 import { IndexPage } from './pages/index'
-import './styles/blueprint.less'
-
-import './styles/index.css'
 
 Sentry.init({
   dsn: 'https://0a2bb44996194bb7aff8d0e32dcacb55@o1299554.ingest.sentry.io/6545242',
-  integrations: [Sentry.browserTracingIntegration(), Sentry.replayIntegration()],
+  integrations: [Sentry.browserTracingIntegration()],
   tracesSampleRate: 0.05,
-
-  replaysSessionSampleRate: 0.001,
-  replaysOnErrorSampleRate: 0.1,
 
   debug: import.meta.env.DEV,
 
@@ -63,22 +54,21 @@ clearOutdatedSwrCache()
   }
 })()
 
-// 只在首帧前填充源码中出现的图标；未命中和开发模式仍走 Blueprint 默认加载器和字体兜底。
-declare const __BLUEPRINT_ICONS__: [IconName, IconPaths, IconPaths][]
-const iconsReady = Promise.all(
-  __BLUEPRINT_ICONS__.flatMap(([name, small, large]) => [
-    Icons.load(name, 16, { loader: async () => small }),
-    Icons.load(name, 20, { loader: async () => large }),
-  ]),
-)
-
-const RecommendationsPageLazy = withSuspensable(
-  lazy(() => import('./pages/recommendations').then((m) => ({ default: m.RecommendationsPage }))),
-)
-const CreatePageLazy = withSuspensable(lazy(() => import('./pages/create').then((m) => ({ default: m.CreatePage }))))
-const EditorPageLazy = withSuspensable(lazy(() => import('./pages/editor').then((m) => ({ default: m.EditorPage }))))
-const AboutPageLazy = withSuspensable(lazy(() => import('./pages/about').then((m) => ({ default: m.AboutPage }))))
-const ProfilePageLazy = withSuspensable(lazy(() => import('./pages/profile').then((m) => ({ default: m.ProfilePage }))))
+// Start the first route alongside the language catalog instead of waiting for it to render.
+function page(path: string, load: () => Promise<React.ComponentType>) {
+  const initial = matchPath(path, location.pathname) ? load() : undefined
+  // Suspensable handles the original rejection once React mounts.
+  void initial?.catch(() => {})
+  const Page = withSuspensable(lazy(async () => ({ default: await (initial ?? load()) })))
+  // Different IDs must not share a live form, undo history or an error boundary.
+  const DocumentPage = () => {
+    const { id } = useParams()
+    const { key, state } = useLocation()
+    // Publishing promotes the open v1 form to its new ID. Keep edits made during the request.
+    return <Page key={path === '/create/:id?' ? (state?.draftKey ?? key) : id} />
+  }
+  return <Route path={path} element={<DocumentPage />} />
+}
 
 const app = (
   <React.StrictMode>
@@ -86,14 +76,12 @@ const app = (
       <AppLayout>
         <Routes>
           <Route path="/" element={<IndexPage />} />
-          <Route path="/recommendations" element={<RecommendationsPageLazy />} />
-          <Route path="/create/:id" element={<CreatePageLazy />} />
-          <Route path="/create" element={<CreatePageLazy />} />
-          <Route path="/about" element={<AboutPageLazy />} />
-          <Route path="/profile/:id" element={<ProfilePageLazy />} />
+          {page('/recommendations', async () => (await import('./pages/recommendations')).RecommendationsPage)}
+          {page('/create/:id?', async () => (await import('./pages/create')).CreatePage)}
+          {page('/about', async () => (await import('./pages/about')).AboutPage)}
+          {page('/profile/:id', async () => (await import('./pages/profile')).ProfilePage)}
           <Route path="/operation/:id" element={<ViewPage />} />
-          <Route path="/editor" element={<EditorPageLazy />} />
-          <Route path="/editor/:id" element={<EditorPageLazy />} />
+          {page('/editor/:id?', async () => (await import('./pages/editor')).EditorPage)}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AppLayout>
@@ -101,4 +89,4 @@ const app = (
   </React.StrictMode>
 )
 
-void iconsReady.then(() => ReactDOM.createRoot(document.getElementById('root')!).render(app))
+ReactDOM.createRoot(document.getElementById('root')!).render(app)

@@ -1,6 +1,8 @@
-import { Button, Card, MenuItem } from '@blueprintjs/core'
-import { Select } from '@blueprintjs/select'
-
+import { Button } from 'components/ui/Button'
+import { Card } from 'components/ui/Display'
+import { MenuItem } from 'components/ui/Menu'
+import { Select } from 'components/ui/Select'
+import { ChevronsUpDown } from 'lucide-react'
 import { FC, useMemo } from 'react'
 
 import type { CopilotDocV1 } from 'models/copilot.schema'
@@ -8,6 +10,7 @@ import type { CopilotDocV1 } from 'models/copilot.schema'
 import { useTranslation } from '../../../i18n/i18n'
 import { EditorPerformerGroup, EditorPerformerGroupProps } from './EditorPerformerGroup'
 import { EditorPerformerOperator, EditorPerformerOperatorProps } from './EditorPerformerOperator'
+import s from './EditorPerformer.module.css'
 
 export type PerformerType = 'operator' | 'group'
 
@@ -62,7 +65,7 @@ export const EditorPerformerAdd: FC<EditorPerformerAddProps> = ({
         <Select<PerformerSelectItem>
           filterable={false}
           items={performerSelectItems}
-          className="ml-1"
+          className={s.category}
           onItemSelect={(e) => onModeChange(e.value)}
           itemRenderer={(action, { handleClick, handleFocus }) => (
             <MenuItem
@@ -74,7 +77,7 @@ export const EditorPerformerAdd: FC<EditorPerformerAddProps> = ({
             />
           )}
         >
-          <Button large text={selectedItem.label} rightIcon="double-caret-vertical" />
+          <Button large text={selectedItem.label} rightIcon={ChevronsUpDown} />
         </Select>
       </>
     ),
@@ -95,5 +98,5 @@ export const EditorPerformerAdd: FC<EditorPerformerAddProps> = ({
     )
   }, [mode, submitOperator, submitGroup, group, groups, onCancel, operator, selector])
 
-  return <Card className="mb-8 pt-4">{child}</Card>
+  return <Card className={s.form}>{child}</Card>
 }

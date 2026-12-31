@@ -1,17 +1,23 @@
-import { Button, Callout, NonIdealState, Tooltip } from '@blueprintjs/core'
-
+import { useAppendFocus } from 'hooks/useAppendFocus'
+import s from './OperationList.module.css'
+import { Button } from 'components/ui/Button'
+import { Callout, NonIdealState } from 'components/ui/Display'
+import { Tooltip } from 'components/ui/Popover'
+import { Check, Ellipsis, FolderPlus, Slash, Trash2, X } from 'lucide-react'
 import { UseOperationsParams, useOperations } from 'apis/operation'
 import { useAtomValue } from 'jotai'
-import { ComponentType, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { useViewerId } from 'store/auth'
 import { neoLayoutAtom } from 'store/pref'
 
 import { useTranslation } from '../i18n/i18n'
 import { OperatorMatcherFilter, getOperationMatchResult, matchesOperationModes } from '../models/operatorMatcher'
 import { Operation } from '../models/operation'
-import { NeoOperationCard, OperationCard } from './OperationCard'
+import { OperationCard } from './OperationCard'
 import { withSuspensable } from './Suspensable'
-import { AddToOperationSetButton } from './operation-set/AddToOperationSet'
+import { useLevels } from '../apis/level'
+import { AddToOperationSetDialog } from './operation-set/AddToOperationSet'
 import { OperationsData } from 'apis/operation'
 
 const MAX_AUTO_LOAD_COUNT = 5
@@ -24,6 +30,7 @@ interface OperationListProps extends UseOperationsParams {
 
 export const OperationList: ComponentType<OperationListProps> = withSuspensable(
   ({ multiselect, onUpdate, operatorMatcher, ...params }) => {
+    const viewer = useViewerId()
     const data = useOperations({
       ...params,
       suspense: true,
@@ -31,6 +38,7 @@ export const OperationList: ComponentType<OperationListProps> = withSuspensable(
 
     return (
       <OperationListView
+        key={viewer}
         multiselect={multiselect}
         onUpdate={onUpdate}
         operatorMatcher={operatorMatcher}
@@ -41,7 +49,16 @@ export const OperationList: ComponentType<OperationListProps> = withSuspensable(
     )
   },
   {
-    retryOnChange: ['orderBy', 'keyword', 'levelKeyword', 'operator', 'operatorMatcher'],
+    retryOnChange: [
+      'orderBy',
+      'keyword',
+      'levelKeyword',
+      'operator',
+      'operatorMatcher',
+      'type',
+      'uploaderId',
+      'onlyFollowing',
+    ],
   },
 )
 
@@ -63,28 +80,21 @@ export function OperationListView({
   const t = useTranslation()
   const neoLayout = useAtomValue(neoLayoutAtom)
 
-  const { operations, total, setSize, loadMore, isValidating, isReachingEnd, error } = data
+  const { operations, total, setSize, isValidating, isReachingEnd, error } = data
 
   // make TS happy: we got Suspense out there
   if (!operations) throw new Error('unreachable')
 
-  const resolvedOperations = useMemo(
-    () =>
-      operations.map((operation) => ({
-        operation,
-        match: operatorMatcher ? getOperationMatchResult(operation, operatorMatcher.ownedOperators) : undefined,
-      })),
-    [operations, operatorMatcher],
-  )
-  const visibleOperations = useMemo(
-    () =>
-      operatorMatcher
-        ? resolvedOperations.filter(({ match }) => match && matchesOperationModes(match, operatorMatcher.modes))
-        : resolvedOperations,
-    [operatorMatcher, resolvedOperations],
-  )
+  const visibleOperations = useMemo(() => {
+    if (!operatorMatcher) return operations
+    const { ownedOperators, modes } = operatorMatcher
+    return operations.filter((operation) =>
+      matchesOperationModes(getOperationMatchResult(operation, ownedOperators), modes),
+    )
+  }, [operations, operatorMatcher])
   const visibleTarget = useRef(limit)
   const autoLoadCount = useRef(0)
+  const { list, remember } = useAppendFocus<HTMLUListElement>(visibleOperations.length, isValidating)
 
   useEffect(() => {
     onUpdate?.({ total })
@@ -107,135 +117,124 @@ export function OperationListView({
       return
     }
 
-    loadMore()
+    void setSize((size) => size + 1)
     autoLoadCount.current += 1
-  }, [error, isReachingEnd, isValidating, operatorMatcher, limit, loadMore, visibleOperations])
+  }, [error, isReachingEnd, isValidating, operatorMatcher, limit, setSize, visibleOperations])
 
-  const [selectedOperations, setSelectedOperations] = useState<Operation[]>([])
-  const updateSelection = (add: Operation[], remove: Operation[]) => {
-    setSelectedOperations((old) => {
-      return [
-        ...old.filter((op) => !remove.some((o) => o.id === op.id)),
-        ...add.filter((op) => !old.some((o) => o.id === op.id)),
-      ]
+  const { data: levels } = useLevels()
+  const [adding, setAdding] = useState({ open: false, ids: [] as number[] })
+  const addToSet = useCallback((ids: number[]) => setAdding({ open: true, ids }), [])
+  const [selected, setSelected] = useState(() => new Map<number, Operation>())
+  const onSelect = useCallback((operation: Operation, include: boolean) => {
+    setSelected((previous) => {
+      const next = new Map(previous)
+      if (include) next.set(operation.id, operation)
+      else next.delete(operation.id)
+      return next
     })
-  }
-  const onSelect = (operation: Operation, selected: boolean) => {
-    if (selected) {
-      updateSelection([operation], [])
-    } else {
-      updateSelection([], [operation])
-    }
-  }
-
-  const items: ReactNode = neoLayout ? (
-    <ul
-      className="grid gap-4 items-stretch"
-      style={{
-        gridTemplateColumns: 'repeat(auto-fill, minmax(20rem, 1fr)',
-      }}
-    >
-      {visibleOperations.map(({ operation }) => (
-        <NeoOperationCard
-          operation={operation}
-          key={operation.id}
-          selectable={multiselect}
-          selected={selectedOperations?.some((op) => op.id === operation.id)}
-          onSelect={onSelect}
-        />
-      ))}
-    </ul>
-  ) : (
-    <ul>
-      {visibleOperations.map(({ operation }) => (
-        <OperationCard operation={operation} key={operation.id} />
-      ))}
-    </ul>
-  )
+  }, [])
 
   return (
     <>
       {multiselect && (
-        <Callout className="mb-4 p-0 select-none">
+        <Callout className={s.selection}>
           <details>
-            <summary className="px-2 py-4 cursor-pointer hover:bg-zinc-500 hover:bg-opacity-5">
+            <summary className={s.summary}>
               {t.components.OperationList.selected_jobs({
-                count: selectedOperations.length,
+                count: selected.size,
               })}
             </summary>
-            <div className="p-2 flex flex-wrap gap-1">
-              {selectedOperations.map((operation) => (
+            <div className={s.selected}>
+              {Array.from(selected.values()).map((operation) => (
                 <Button
                   key={operation.id}
                   small
                   minimal
                   outlined
-                  rightIcon="cross"
-                  onClick={() => updateSelection([], [operation])}
+                  rightIcon={X}
+                  onClick={() => onSelect(operation, false)}
                 >
                   {operation.parsedContent.doc.title}
                 </Button>
               ))}
             </div>
           </details>
-          <div className="absolute top-2 right-2 flex">
+          <div className={s.actions}>
             <Tooltip content={t.components.OperationList.only_loaded_items} placement="top">
               <Button
                 minimal
-                icon="tick"
+                icon={Check}
                 onClick={() =>
-                  updateSelection(
-                    visibleOperations.map(({ operation }) => operation),
-                    [],
-                  )
+                  setSelected((previous) => {
+                    const next = new Map(previous)
+                    for (const operation of visibleOperations) next.set(operation.id, operation)
+                    return next
+                  })
                 }
               >
                 {t.components.OperationList.select_all}
               </Button>
             </Tooltip>
-            <Button minimal intent="danger" icon="trash" onClick={() => setSelectedOperations([])}>
+            <Button minimal intent="danger" icon={Trash2} onClick={() => setSelected(new Map())}>
               {t.components.OperationList.clear}
             </Button>
-            <AddToOperationSetButton
+            <Button
               minimal
               outlined
               intent="primary"
-              icon="add-to-folder"
-              className="ml-2"
-              disabled={selectedOperations.length === 0}
-              operationIds={selectedOperations.map((op) => op.id)}
+              icon={FolderPlus}
+              className={s.add}
+              disabled={selected.size === 0}
+              onClick={() => addToSet(Array.from(selected.keys()))}
             >
               {t.components.OperationList.add_to_job_set}
-            </AddToOperationSetButton>
+            </Button>
           </div>
         </Callout>
       )}
 
-      {items}
+      <ul ref={list} className={neoLayout ? s.grid : undefined}>
+        {visibleOperations.map((operation) => (
+          <OperationCard
+            levels={levels}
+            onAdd={addToSet}
+            grid={neoLayout}
+            operation={operation}
+            key={operation.id}
+            selectable={multiselect}
+            selected={selected.has(operation.id)}
+            onSelect={onSelect}
+          />
+        ))}
+      </ul>
+      <AddToOperationSetDialog
+        isOpen={adding.open}
+        operationIds={adding.ids}
+        onClose={() => setAdding({ ...adding, open: false })}
+      />
 
       {isReachingEnd && visibleOperations.length === 0 && (
         <NonIdealState
-          icon="slash"
+          icon={Slash}
           title={t.components.OperationList.no_jobs_found}
           description={t.components.OperationList.sad_face}
         />
       )}
 
       {isReachingEnd && visibleOperations.length !== 0 && (
-        <div className="mt-8 w-full tracking-wider text-center select-none text-slate-500">
-          {t.components.OperationList.reached_bottom}
-        </div>
+        <div className={s.end}>{t.components.OperationList.reached_bottom}</div>
       )}
 
       {!isReachingEnd && (
         <Button
           loading={isValidating}
           text={t.components.OperationList.load_more}
-          icon="more"
-          className="mt-2"
+          icon={Ellipsis}
+          className={s.more}
           large
           fill
-          onClick={() => {
+          onClick={(event) => {
+            remember(event)
             visibleTarget.current = visibleOperations.length + limit
             autoLoadCount.current = 0
             void setSize((size) => size + 1)

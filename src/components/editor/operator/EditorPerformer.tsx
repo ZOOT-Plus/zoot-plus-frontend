@@ -1,20 +1,11 @@
-import { Callout, Icon, NonIdealState } from '@blueprintjs/core'
-import {
-  Active,
-  DndContext,
-  DragOverEvent,
-  DragOverlay,
-  DragStartEvent,
-  Over,
-  PointerSensor,
-  UniqueIdentifier,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core'
+import { Callout, NonIdealState } from 'components/ui/Display'
+import { Icon } from 'components/ui/Icon'
+import { Info, User as UserIcon, Users } from 'lucide-react'
+import { Active, DndContext, DragOverEvent, DragOverlay, DragStartEvent, Over, UniqueIdentifier } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { uniqueId } from 'lodash-es'
-import { FC, useEffect, useMemo, useState } from 'react'
+import { FC, useMemo, useState } from 'react'
 import { Control, UseFormGetValues, useFieldArray, useWatch } from 'react-hook-form'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
@@ -23,11 +14,12 @@ import { findDuplicateOperator, getLocalizedOperatorName, matchOperatorIdentity 
 import { useTranslation } from '../../../i18n/i18n'
 import { FactItem } from '../../FactItem'
 import { AppToaster } from '../../Toaster'
-import { Droppable, Sortable, useStableArray } from '../../dnd'
+import { Droppable, Sortable, useStableArray, useEditorDragSensors } from '../../dnd'
 import { EditorGroupItem } from './EditorGroupItem'
 import { EditorOperatorItem } from './EditorOperatorItem'
 import { EditorPerformerAdd, EditorPerformerAddProps, PerformerType } from './EditorPerformerAdd'
 import { EditorSheetTrigger } from './EditorSheet'
+import s from './EditorPerformer.module.css'
 
 export interface EditorPerformerProps {
   control: Control<CopilotDocV1.Operation>
@@ -142,8 +134,8 @@ const AdditionalOperatorsFromActions: FC<AdditionalOperatorsFromActionsProps> = 
   }
 
   return (
-    <Callout className="flex items-center py-2 mb-2" icon={null} intent="primary">
-      <Icon icon="info-sign" className="mr-1" />
+    <Callout className={s.additional} icon={null} intent="primary">
+      <Icon icon={Info} className={s.info} />
       {t.components.editor.operator.EditorPerformer.ungrouped_operators}: {additionalOperatorsFromActions.join(', ')}
     </Callout>
   )
@@ -152,8 +144,13 @@ const AdditionalOperatorsFromActions: FC<AdditionalOperatorsFromActionsProps> = 
 export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }) => {
   const t = useTranslation()
 
-  const [editMode, setEditMode] = useState<PerformerType>('operator')
-  const sensors = useSensors(useSensor(PointerSensor))
+  const [editing, setEditing] = useState<{ mode: 'operator'; operator?: Operator } | { mode: 'group'; group?: Group }>({
+    mode: 'operator',
+  })
+  const editingOperator = editing.mode === 'operator' ? editing.operator : undefined
+  const editingGroup = editing.mode === 'group' ? editing.group : undefined
+  const resetEditor = (mode: PerformerType) => setEditing({ mode })
+  const sensors = useEditorDragSensors('handle')
 
   const {
     fields: _operators,
@@ -186,35 +183,10 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
   const [draggingOperator, setDraggingOperator] = useState<Operator>()
   const [draggingGroup, setDraggingGroup] = useState<Group>()
-  const [editingOperator, setEditingOperator] = useState<Operator>()
-  const [editingGroup, setEditingGroup] = useState<Group>()
-
-  const isOperatorEditing = (operator: Operator) => !!editingOperator && getId(editingOperator) === getId(operator)
-  const isGroupEditing = (group: Group) => !!editingGroup && getId(editingGroup) === getId(group)
-
-  useEffect(() => {
-    if (editingOperator) {
-      setEditMode('operator')
-      setEditingGroup(undefined)
-    }
-  }, [editingOperator])
-
-  useEffect(() => {
-    if (editingGroup) {
-      setEditMode('group')
-      setEditingOperator(undefined)
-    }
-  }, [editingGroup])
-
-  useEffect(() => {
-    if (editMode === 'operator') {
-      setEditingGroup(undefined)
-    } else {
-      setEditingOperator(undefined)
-    }
-  }, [editMode])
-
-  const findGroupById = (id?: UniqueIdentifier) => groups.find((group) => getId(group) === id)
+  const isOperatorEditing = (operator: Operator) => editingOperator?._id === getId(operator)
+  const isGroupEditing = (group: Group) => editingGroup?._id === getId(group)
+  const editOperator = (operator: Operator) =>
+    setEditing({ mode: 'operator', operator: isOperatorEditing(operator) ? undefined : operator })
 
   const getType = (item: Active | Over) => item.data.current?.type as 'operator' | 'group' | undefined
 
@@ -464,7 +436,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
         updateOperator(location.index, operator)
       }
 
-      setEditingOperator(undefined)
+      if (editingOperator?._id === existingId) resetEditor('operator')
     } else {
       operator._id = uniqueId()
 
@@ -486,15 +458,24 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
   const submitGroup: EditorPerformerAddProps['submitGroup'] = (group, setError, fromSheet) => {
     const currentGroups = getValues('groups') || []
-    const submittedId = group._id ? getId(group) : undefined
-
-    if (isGroupNameTaken(group.name, submittedId, currentGroups)) {
+    const id = fromSheet ? group._id : editingGroup?._id
+    const index = currentGroups.findIndex((item) => item?._id === id)
+    if (id && index === -1) {
+      setError?.('global' as any, { message: t.components.editor.operator.EditorPerformer.update_group_not_found })
+      return false
+    }
+    if (isGroupNameTaken(group.name, id, currentGroups)) {
       const message = t.components.editor.operator.EditorPerformer.group_already_exists
       if (fromSheet) AppToaster.show({ message, intent: 'danger' })
       else setError?.('name', { message })
       return false
     }
-
+    // The name form has no member fields. Its initial snapshot may predate a drag or removal.
+    if (id && !fromSheet) {
+      updateGroup(index, { ...currentGroups[index], name: group.name })
+      resetEditor('group')
+      return true
+    }
     const opers = normalizeOperators(group.opers)
     const duplicate = findDuplicateOperator(opers)
     if (duplicate) {
@@ -507,45 +488,19 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
       return false
     }
 
-    if (fromSheet ? group._id : editingGroup) {
-      const existingGroup = fromSheet ? group : findGroupById(getId(editingGroup!))
-      if (existingGroup) {
-        const groupIndex = currentGroups.findIndex((item) => item?._id === getId(existingGroup))
-        if (groupIndex === -1) {
-          setError?.('global' as any, {
-            message: t.components.editor.operator.EditorPerformer.update_group_not_found,
-          })
-          return false
-        }
-
-        if (fromSheet) {
-          const moved = new Set(opers.map(getId))
-          currentGroups.forEach((source, index) => {
-            if (index === groupIndex || !source?.opers?.length) return
-            const remaining = source.opers.filter((op) => !moved.has(getId(op)))
-            if (remaining.length !== source.opers.length) updateGroup(index, { ...source, opers: remaining })
-          })
-        }
-        updateGroup(groupIndex, {
-          ...group,
-          _id: getId(existingGroup),
-          opers,
-        })
-        setEditingGroup(undefined)
-      } else {
-        setError?.('global' as any, {
-          message: t.components.editor.operator.EditorPerformer.update_group_not_found,
-        })
-        return false
-      }
-    } else {
-      appendGroup({
-        ...group,
-        _id: uniqueId(),
-        opers,
+    if (id) {
+      const moved = new Set(opers.map(getId))
+      currentGroups.forEach((source, sourceIndex) => {
+        if (sourceIndex === index || !source?.opers?.length) return
+        const remaining = source.opers.filter((op) => !moved.has(getId(op)))
+        if (remaining.length !== source.opers.length) updateGroup(sourceIndex, { ...source, opers: remaining })
       })
+      updateGroup(index, { ...group, opers })
+      if (editingGroup?._id === id) resetEditor('group')
+    } else {
+      appendGroup({ ...group, _id: uniqueId(), opers })
     }
-    if (opers.length && (fromSheet || !editingGroup)) {
+    if (opers.length) {
       const currentOperators = getValues('opers') || []
       const operatorIds = new Set(opers.map(getId))
       const topLevelIndices = currentOperators.flatMap((operator, index) =>
@@ -561,9 +516,9 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
   return (
     <>
-      <div className="flex flex-wrap md:flex-nowrap">
-        <div className="w-full md:w-1/3 md:mr-8 flex flex-col pb-8">
-          <div className="mb-2">
+      <div className={s.layout}>
+        <div className={s.entry}>
+          <div className={s.quickEdit}>
             <EditorSheetTrigger
               submitOperator={submitOperator}
               submitGroup={submitGroup}
@@ -574,34 +529,37 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
             />
           </div>
           <EditorPerformerAdd
-            mode={editMode}
+            mode={editing.mode}
             operator={editingOperator}
             group={editingGroup}
             groups={groups}
-            onModeChange={setEditMode}
-            onCancel={() => {
-              setEditingOperator(undefined)
-              setEditingGroup(undefined)
-            }}
+            onModeChange={resetEditor}
+            onCancel={() => resetEditor(editing.mode)}
             submitOperator={submitOperator}
             submitGroup={submitGroup}
           />
         </div>
-        <div className="w-full md:w-2/3 pb-8">
+        <div className={s.roster}>
           <AdditionalOperatorsFromActions control={control} operators={operators} groups={groups} />
-          <div className="mt-2 relative">
+          <div className={s.board}>
             <DndContext
               sensors={sensors}
               onDragStart={handleDragStart}
-              onDragOver={handleDragOver}
-              onDragEnd={handleDragEnd}
+              onDragOver={(event) => {
+                if (!(event.activatorEvent instanceof KeyboardEvent)) handleDragOver(event)
+              }}
+              onDragEnd={(event) => {
+                // Keep keyboard moves provisional until drop so Escape can cancel.
+                if (event.activatorEvent instanceof KeyboardEvent) handleDragOver(event)
+                handleDragEnd()
+              }}
               onDragCancel={handleDragEnd}
             >
               <Droppable id={nonGroupedContainerId}>
                 <FactItem
                   title={t.components.editor.operator.EditorPerformer.operators}
-                  icon="person"
-                  className="font-bold"
+                  icon={UserIcon}
+                  className={s.sectionTitle}
                 />
 
                 {operators.length === 0 && (
@@ -609,10 +567,10 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                 )}
 
                 <SortableContext items={operatorIds} strategy={verticalListSortingStrategy}>
-                  <ul className="flex flex-wrap">
+                  <ul className={s.list}>
                     {operators.map((operator) => (
                       <Sortable
-                        className="mt-2 mr-2"
+                        className={s.operatorSlot}
                         key={getId(operator)}
                         id={getId(operator)}
                         data={{ type: 'operator' }}
@@ -621,7 +579,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                           <EditorOperatorItem
                             operator={operator}
                             editing={isOperatorEditing(operator)}
-                            onEdit={() => setEditingOperator(isOperatorEditing(operator) ? undefined : operator)}
+                            onEdit={() => editOperator(operator)}
                             onRemove={() => {
                               const currentOperators = getValues('opers') || []
                               const currentIndex = currentOperators.findIndex((item) => item?._id === getId(operator))
@@ -640,26 +598,26 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
               <FactItem
                 title={t.components.editor.operator.EditorPerformer.operator_groups}
-                icon="people"
-                className="font-bold mt-8"
+                icon={Users}
+                className={s.groupsTitle}
               />
 
               {groups.length === 0 && (
                 // extra div container: NonIdealState is using height: 100% which causes unexpected overflow
-                <div className="relative">
+                <div className={s.emptyGroups}>
                   <NonIdealState title={t.components.editor.operator.EditorPerformer.no_operator_groups} />
                 </div>
               )}
 
               <SortableContext items={groupIds} strategy={verticalListSortingStrategy}>
-                <ul className="flex flex-wrap">
+                <ul className={s.list}>
                   {groups.map((group) => (
-                    <Sortable className="mt-4 mr-4" key={getId(group)} id={getId(group)} data={{ type: 'group' }}>
+                    <Sortable className={s.groupSlot} key={getId(group)} id={getId(group)} data={{ type: 'group' }}>
                       {(attrs) => (
                         <EditorGroupItem
                           group={group}
                           editing={isGroupEditing(group)}
-                          onEdit={() => setEditingGroup(isGroupEditing(group) ? undefined : group)}
+                          onEdit={() => setEditing({ mode: 'group', group: isGroupEditing(group) ? undefined : group })}
                           onRemove={() => {
                             const groupIndex = groups.findIndex((item) => getId(item) === getId(group))
                             if (groupIndex !== -1) {
@@ -668,9 +626,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                           }}
                           getOperatorId={getId}
                           isOperatorEditing={isOperatorEditing}
-                          onOperatorEdit={(operator) =>
-                            setEditingOperator(isOperatorEditing(operator) ? undefined : operator)
-                          }
+                          onOperatorEdit={editOperator}
                           onOperatorRemove={(operatorIndexInGroup, operator) => {
                             const currentGroups = getValues('groups') || []
                             const groupIndex = currentGroups.findIndex((item) => item?._id === getId(group))

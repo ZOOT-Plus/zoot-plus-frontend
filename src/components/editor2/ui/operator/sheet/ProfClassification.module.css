@@ -1,0 +1,38 @@
+.specialties {
+  padding: 0.5rem 1rem;
+  gap: 1rem;
+}
+.divider {
+  margin: 0;
+}
+.professions {
+  padding-block: 0.25rem;
+}
+.scroller,
+.list {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.scroller {
+  position: relative;
+}
+.list {
+  overflow: auto;
+  justify-content: safe center;
+}
+.previous,
+.next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  filter: invert(1);
+  z-index: 10;
+  pointer-events: none;
+}
+.previous {
+  left: 0;
+}
+.next {
+  right: 0;
+}

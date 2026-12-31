@@ -1,5 +1,6 @@
-import { NonIdealState } from '@blueprintjs/core'
-import { DndContext, DragEndEvent, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { NonIdealState } from 'components/ui/Display'
+import { Inbox } from 'lucide-react'
+import { DndContext, DragEndEvent, DragOverlay } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { uniqueId, unset } from 'lodash-es'
@@ -9,10 +10,11 @@ import { Control, useFieldArray } from 'react-hook-form'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 
 import { useTranslation } from '../../../i18n/i18n'
-import { Sortable } from '../../dnd'
+import { Sortable, useEditorDragSensors } from '../../dnd'
 import { EditorActionAdd, EditorActionAddProps } from './EditorActionAdd'
 import { EditorActionItem } from './EditorActionItem'
 import { validateAction } from './validation'
+import s from './EditorActions.module.css'
 
 export interface EditorActionsProps {
   control: Control<CopilotDocV1.Operation>
@@ -39,7 +41,7 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
 
   const isEditing = (action: CopilotDocV1.Action) => editingAction?._id === action._id
 
-  const sensors = useSensors(useSensor(PointerSensor))
+  const sensors = useEditorDragSensors('handle')
 
   const handleDragStart = ({ active }: DragEndEvent) => {
     setDraggingAction(actions.find((action) => getId(action) === active.id))
@@ -90,8 +92,8 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
   }
 
   return (
-    <div className="flex flex-wrap md:flex-nowrap min-h-[calc(100vh-6rem)]">
-      <div className="md:w-1/2 md:mr-8 w-full">
+    <div className={s.sequence}>
+      <div className={s.entry}>
         <EditorActionAdd
           control={control}
           editingAction={editingAction}
@@ -100,19 +102,25 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
         />
       </div>
 
-      <div className="  md:w-1/2 w-full">
-        <div className="overflow-auto h-[calc(100vh-6rem)] p-2 pt-0 pb-8 -mx-2">
+      <div className={s.list}>
+        <div className={s.scroll}>
           <DndContext
             sensors={sensors}
             onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDragEnd={handleDragEnd}
+            onDragOver={(event) => {
+              if (!(event.activatorEvent instanceof KeyboardEvent)) handleDragOver(event)
+            }}
+            onDragEnd={(event) => {
+              // Keep keyboard moves provisional until drop so Escape can cancel.
+              if (event.activatorEvent instanceof KeyboardEvent) handleDragOver(event)
+              handleDragEnd()
+            }}
             onDragCancel={handleDragEnd}
           >
             <SortableContext items={actions.map(getId)} strategy={verticalListSortingStrategy}>
               <ul>
                 {actions.map((action, i) => (
-                  <Sortable id={getId(action)} key={getId(action)} className="mt-2">
+                  <Sortable id={getId(action)} key={getId(action)} className={s.action}>
                     {(attrs) => (
                       <EditorActionItem
                         action={action}
@@ -134,7 +142,7 @@ export const EditorActions = ({ control }: EditorActionsProps) => {
           </DndContext>
 
           {actions.length === 0 && (
-            <NonIdealState title={t.components.editor.action.EditorActions.no_actions} className="" icon="inbox" />
+            <NonIdealState title={t.components.editor.action.EditorActions.no_actions} icon={Inbox} />
           )}
         </div>
       </div>

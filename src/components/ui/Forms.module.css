@@ -1,0 +1,426 @@
+@layer ui {
+  .fill {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .label {
+    display: block;
+    margin: 0 0 16px;
+  }
+
+  .formGroup {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16px;
+
+    & > .label {
+      margin-bottom: 4px;
+    }
+
+    & .choice {
+      margin-top: 8px;
+    }
+  }
+
+  .labelInfo {
+    color: var(--ui-muted);
+  }
+
+  .helper {
+    margin-top: 4px;
+    font-size: var(--ui-font-small);
+    color: var(--intent-text, var(--ui-muted));
+  }
+
+  .inputGroup,
+  .file,
+  textarea.input {
+    --field-height: 30px;
+    --field-font: var(--ui-font-body);
+    --action-inset: 3px;
+
+    &[data-size='large'] {
+      --field-height: 40px;
+      --field-font: 16px;
+      --action-inset: 5px;
+    }
+
+    &[data-size='small'] {
+      --field-height: 24px;
+      --field-font: var(--ui-font-small);
+      --action-inset: 2px;
+    }
+  }
+
+  .inputGroup {
+    position: relative;
+    min-width: 0;
+    --input-left: 12px;
+    --input-right: 12px;
+  }
+
+  .input,
+  .file {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    height: var(--field-height);
+    margin: 0;
+    border: 1px solid var(--intent-text, var(--ui-control-border));
+    border-radius: var(--ui-radius-control);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-field-shadow);
+    font: inherit;
+    font-size: var(--field-font);
+    line-height: var(--field-height);
+    vertical-align: middle;
+    color: var(--ui-text);
+
+    &:focus,
+    &:focus-within {
+      outline: none;
+      @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+      }
+      border-color: var(--ui-accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 28%, transparent);
+    }
+
+    &:disabled,
+    &:has(> input:disabled) {
+      background: var(--ui-subtle);
+      color: var(--ui-muted);
+      cursor: not-allowed;
+    }
+  }
+
+  .input {
+    width: 100%;
+    appearance: none;
+    padding: 8px var(--input-right, 12px) 8px var(--input-left, 12px);
+
+    &::placeholder {
+      color: var(--ui-muted);
+      font-style: italic;
+    }
+
+    &[type='search'] {
+      padding-block: 0;
+    }
+
+    &::-webkit-search-cancel-button {
+      margin-right: 0;
+      cursor: pointer;
+    }
+  }
+
+  textarea.input {
+    height: auto;
+    line-height: inherit;
+    border: none;
+    outline: 1px solid var(--intent-text, var(--ui-control-border));
+    outline-offset: -1px;
+    resize: vertical;
+
+    &[data-auto-resize] {
+      resize: horizontal;
+    }
+
+    &:focus {
+      outline-color: var(--ui-accent);
+    }
+  }
+
+  .leftIcon,
+  .action {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 1;
+    color: var(--ui-muted);
+  }
+
+  .leftIcon {
+    display: grid;
+    place-items: center;
+    width: var(--field-height);
+    height: var(--field-height);
+    pointer-events: none;
+
+    & + .input {
+      padding-left: var(--field-height);
+    }
+  }
+
+  .action {
+    &[data-side='right'] {
+      left: auto;
+      right: 0;
+    }
+
+    & [data-button] {
+      min-width: calc(var(--field-height) - 2 * var(--action-inset));
+      min-height: calc(var(--field-height) - 2 * var(--action-inset));
+      margin: var(--action-inset);
+      padding: 0 8px;
+      font-size: var(--field-font);
+    }
+  }
+
+  .number {
+    display: flex;
+    align-items: stretch;
+    --step-width: 30px;
+
+    &[data-size='large'] {
+      --step-width: 40px;
+    }
+
+    & > .inputGroup:not(.fill) {
+      flex: none;
+    }
+
+    &[data-buttons='right'] .input {
+      border-right: 0;
+      border-radius: 6px 0 0 6px;
+    }
+
+    &[data-wheel] .input:focus {
+      cursor: ns-resize;
+    }
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+
+    & > button {
+      flex: 1 1 11px;
+      min-height: 0;
+      width: var(--step-width);
+      padding: 0;
+      color: var(--ui-muted);
+      border-radius: 0 8px 0 0;
+
+      &:first-child {
+        margin-bottom: -1px;
+      }
+
+      &:last-child {
+        border-radius: 0 0 8px 0;
+      }
+    }
+  }
+
+  .file {
+    display: inline-flex;
+    line-height: calc(var(--field-height) - 2px);
+    padding-left: 8px;
+    color: var(--ui-muted);
+    cursor: pointer;
+    user-select: none;
+
+    & > input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: inherit;
+      opacity: 0;
+    }
+
+    & > span {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+
+    & > span:last-child {
+      flex: none;
+      margin-left: auto;
+      width: 85px;
+      color: var(--ui-text);
+      text-align: center;
+      background: var(--ui-control-bg);
+      border-left: 1px solid var(--ui-control-border);
+      border-radius: 0 5px 5px 0;
+    }
+
+    &:hover > input:enabled ~ span:last-child {
+      background: var(--ui-hover);
+    }
+  }
+
+  .choice {
+    --indent: 24px;
+    position: relative;
+    display: block;
+    cursor: pointer;
+    margin-bottom: 8px;
+    padding-left: var(--indent);
+    user-select: none;
+
+    &[data-inline] {
+      display: inline-block;
+      margin-right: 20px;
+    }
+
+    & > input {
+      position: absolute;
+      inset: 0 auto auto 0;
+      opacity: 0;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    &:has(> input:disabled) {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    & > input:focus-visible + .indicator {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 2px;
+    }
+
+    & > input:checked + .indicator {
+      background: var(--ui-checked);
+      color: var(--ui-on-primary);
+      box-shadow: var(--ui-checked-inset);
+    }
+
+    &:hover > input:enabled + .indicator {
+      box-shadow: inset 0 0 0 1px var(--ui-accent);
+    }
+  }
+
+  .choiceRow {
+    display: block;
+    margin-bottom: 8px;
+    > .withAction {
+      display: inline-block;
+      margin-bottom: 0;
+    }
+  }
+
+  .indicator {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    margin: -3px 8px 0 calc(-1 * var(--indent));
+    border-radius: var(--ui-radius-small);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--ui-control-border);
+
+    & > svg {
+      display: block;
+    }
+
+    input:not(:checked) + & > svg {
+      visibility: hidden;
+    }
+  }
+
+  .choice[data-kind='radio'] {
+    & .indicator {
+      border-radius: 50%;
+    }
+
+    & > input:checked + .indicator::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+
+  .choice[data-kind='switch'] {
+    --indent: 36px;
+
+    & .indicator {
+      display: inline-grid;
+      min-width: 28px;
+      width: auto;
+      border-radius: 28px;
+      background: color-mix(in srgb, var(--ui-muted) 30%, transparent);
+      box-shadow: none;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--ui-on-primary);
+        box-shadow: var(--ui-switch-shadow);
+      }
+
+      & > span {
+        grid-area: 1 / 1;
+        font-size: 11.2px;
+        line-height: 16px;
+        text-align: center;
+        margin: 0 8px 0 19.2px;
+
+        &:first-child {
+          margin: 0 19.2px 0 8px;
+        }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: background-color 150ms;
+        &::before {
+          transition: left 150ms;
+        }
+      }
+    }
+
+    & > input:checked + .indicator::before {
+      left: calc(100% - 14px);
+    }
+
+    & > input:checked + .indicator > span:last-child,
+    & > input:not(:checked) + .indicator > span:first-child {
+      visibility: hidden;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .choice > input + .indicator {
+      forced-color-adjust: none;
+      border: 1px solid ButtonText;
+      background: Canvas;
+      color: ButtonText;
+
+      & > svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    .choice > input:checked + .indicator {
+      border-color: Highlight;
+      color: HighlightText;
+      background: Highlight;
+    }
+    .choice > input:disabled + .indicator {
+      border-color: GrayText;
+    }
+    .choice > input:focus-visible + .indicator {
+      outline-color: Highlight;
+    }
+    .choice[data-kind='switch'] .indicator::before {
+      background: currentColor;
+      top: 1px;
+    }
+  }
+}

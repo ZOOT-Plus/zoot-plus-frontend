@@ -60,18 +60,9 @@ export const handleLazyDownloadJSON = async (id: number, title: string) => {
   }
 }
 
-/**
- * @param target - Either an operation or an operation set
- */
-export const copyShortCode = async (target: ShortCodeContent) => {
+export const copyShortCode = async (target: ShortCodeContent, { successToast = true } = {}) => {
   try {
-    const shortCode = toShortCode(target)
-    await writeTextToClipboard(shortCode)
-
-    AppToaster.show({
-      message: i18n.services.operation.shortcode_copied,
-      intent: 'success',
-    })
+    await writeTextToClipboard(toShortCode(target))
   } catch (e) {
     AppToaster.show({
       message: i18n.services.operation.shortcode_copy_failed({
@@ -79,5 +70,14 @@ export const copyShortCode = async (target: ShortCodeContent) => {
       }),
       intent: 'danger',
     })
+    return false
   }
+
+  if (successToast) {
+    AppToaster.show({
+      message: i18n.services.operation.shortcode_copied,
+      intent: 'success',
+    })
+  }
+  return true
 }

@@ -87,7 +87,29 @@ const pressed = (group: string) =>
     .getAllByRole('button', { pressed: true })
     .map((button) => button.getAttribute('aria-label'))
 
+async function choose(label: string, name: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: label }))
+  const option = await screen.findByRole('option', { name })
+  fireEvent.pointerDown(option)
+  fireEvent.click(option)
+}
+
 describe('recommendation filters', () => {
+  it('retains the query, class and stage when switching between the sidebar and mobile filters', () => {
+    vi.stubGlobal('innerWidth', 1440)
+    mount('/recommendations?role=Sniper&q=Exusiai&stageId=s1')
+    expect(screen.getByRole('combobox', { name: 'Stage' }).textContent).toBe('1-7')
+    vi.stubGlobal('innerWidth', 390)
+    fireEvent.resize(window)
+    expect(screen.getByText('Current use · 1-7')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy()
+    vi.stubGlobal('innerWidth', 1440)
+    fireEvent.resize(window)
+    expect(screen.getByRole('combobox', { name: 'Stage' }).textContent).toBe('1-7')
+    expect(pressed('Class')).toEqual(['Sniper'])
+    expect(screen.getByDisplayValue('Exusiai')).toBeTruthy()
+  })
+
   it('restores validated URL filters and ignores unsupported values', () => {
     expect(
       recommendationParams(new URLSearchParams('scope=HISTORY&days=0&coverage=0.9&closed=1&alternatives=0')),
@@ -109,34 +131,49 @@ describe('recommendation filters', () => {
 
   it('keeps daily filters visible and folds optional settings by default', () => {
     mount()
-    expect(screen.getByRole('button', { name: 'Use case' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Stage' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Stage category' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Training target' })).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'Use case' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Stage' })).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: 'Stage category' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Training target' })).toBeNull()
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(screen.getByRole('button', { name: 'More options' }))
-    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Practical (80%)')
-    expect(screen.getByRole('button', { name: 'Recent demand window' }).textContent).toBe('Last 180 days')
+    expect(screen.getByRole('combobox', { name: 'Training target' }).textContent).toBe('Practical (80%)')
+    expect(screen.getByRole('combobox', { name: 'Recent demand window' }).textContent).toBe('Last 180 days')
+  })
+
+  it('keeps dependent filters when reselecting a category and clears them when choosing All', async () => {
+    mount('/recommendations?category=主题曲&activity=第一章&stageId=s1')
+    await choose('Stage category', '主题曲')
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: '主题曲', activity: '第一章', stageId: 's1' }),
+    )
+    await choose('Stage category', 'All')
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: undefined, activity: undefined, stageId: undefined }),
+    )
   })
 
   it('keeps the selected stage visible when the mobile filter drawer closes', async () => {
     vi.stubGlobal('innerWidth', 390)
     mount()
-    expect(screen.queryByRole('button', { name: 'Stage' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Stage' }))
-    fireEvent.click((await screen.findByRole('option', { name: /1-7/ })).querySelector('a')!)
+    await choose('Use case', 'Long-term reference')
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Stage' }))
+    fireEvent.click(await screen.findByRole('option', { name: /1-7/ }))
     fireEvent.click(screen.getByRole('button', { name: 'View results' }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stage' })).toBeNull())
-    expect(screen.getByText('Current use · 1-7')).toBeTruthy()
-    expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull())
+    expect(screen.getByText('Long-term reference · 1-7')).toBeTruthy()
+    expect(mock.useRecommendations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ scope: 'HISTORY', stageId: 's1' }),
+    )
   })
 
   it('expands advanced settings from a shared link and hides irrelevant permanent filters', () => {
     mount('/recommendations?scope=PERMANENT&coverage=0.9')
     expect(screen.getByRole('button', { name: 'More options' }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Training target' }).textContent).toBe('Broad coverage (90%)')
-    expect(screen.queryByRole('button', { name: 'Recent demand window' })).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'Training target' }).textContent).toBe('Broad coverage (90%)')
+    expect(screen.queryByRole('combobox', { name: 'Recent demand window' })).toBeNull()
     expect(screen.queryByRole('checkbox', { name: 'Include closed content' })).toBeNull()
   })
 
@@ -210,8 +247,7 @@ describe('recommendation filters', () => {
     await waitFor(() => expect((screen.getByLabelText('Event or chapter') as HTMLButtonElement).disabled).toBe(false))
     expect(screen.getByLabelText('Event or chapter').textContent).toBe('第一章')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stage category' }))
-    fireEvent.click(screen.getByRole('option', { name: '活动关卡' }).querySelector('a')!)
+    await choose('Stage category', '活动关卡')
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     const activitySelect = screen.getByLabelText('Event or chapter') as HTMLButtonElement
     expect(activitySelect.disabled).toBe(true)
@@ -232,7 +268,7 @@ describe('recommendation filters', () => {
     fireEvent.click(activitySelect)
     const option = await screen.findByRole('option', { name: '新活动' })
     expect(screen.queryByRole('option', { name: '第一章' })).toBeNull()
-    fireEvent.click(option.querySelector('a')!)
+    fireEvent.click(option)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
     search = new URLSearchParams(screen.getByTestId('location').textContent!)
     expect(search.get('category')).toBe('活动关卡')
@@ -260,15 +296,15 @@ describe('recommendation filters', () => {
     expect(pressed('Rarity')).toEqual(rarity)
   })
 
-  it('restores advanced filters and clears only incompatible settings when changing scope', () => {
+  it('restores advanced filters and clears only incompatible settings when changing scope', async () => {
     mount(
       '/recommendations?scope=HISTORY&days=365&category=活动关卡&activity=旧活动&stageId=old&closed=1&minOperationCount=10',
     )
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({ scope: 'HISTORY', days: 365, minOperationCount: 10 }),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Use case' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Permanent stages' }).querySelector('a')!)
+    expect(screen.getByRole('combobox', { name: 'Stage category' }).textContent).toBe('活动关卡')
+    await choose('Use case', 'Permanent stages')
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({
         scope: 'PERMANENT',
@@ -292,6 +328,10 @@ describe('recommendation filters', () => {
         ...Array.from({ length: 1000 }, (_, index) => ({ id: `stage_${index}`, name: `Other stage ${index}` })),
         { id: 'main_01-07', name: '1-7 Supply' },
         { id: 'main_01-07-hard', name: '1-7 Supply' },
+        { id: 'main_00-01#f#', name: '0-1 Example' },
+        { id: 'main_00-01', name: '0-1 Example' },
+        { id: 's1', name: 'Other event' },
+        { id: 's2', name: 'Other event' },
       ],
       isLoading: false,
       mutate: mock.retry,
@@ -300,18 +340,34 @@ describe('recommendation filters', () => {
     fireEvent.click(screen.getByLabelText('Stage'))
     const input = await screen.findByRole('combobox', { name: 'Search stage code, name, or ID' })
     expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(50)
-    expect(screen.getByText('Showing the first 50 matches. Refine your search.')).toBeTruthy()
-    fireEvent.change(input, { target: { value: ' 1-7 supply ' } })
+    expect(screen.getByText('Keep typing to narrow the results.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(input))
+    const labels = () => screen.getAllByRole('option').map((option) => option.textContent)
+    fireEvent.input(input, { inputType: 'insertText', target: { value: '0-1 example' } })
+    await waitFor(() => expect(labels()).toEqual(['Challenge · 0-1 Example', 'Standard · 0-1 Example']))
+    fireEvent.input(input, { inputType: 'insertText', target: { value: 'other event' } })
+    await waitFor(() => expect(labels()).toEqual(['s1 · Other event', 's2 · Other event']))
+    fireEvent.input(input, { inputType: 'insertText', target: { value: ' 1-7 supply ' } })
     await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(2))
-    fireEvent.change(input, { target: { value: ' MAIN_01-07-HARD ' } })
+    expect(screen.queryByText('Keep typing to narrow the results.')).toBeNull()
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Standard · 1-7 Supply',
+      'Challenge · 1-7 Supply',
+    ])
+    fireEvent.input(input, { inputType: 'insertText', target: { value: ' MAIN_01-07-HARD ' } })
     await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1))
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: undefined }))
+    await waitFor(() =>
+      expect(input.getAttribute('aria-activedescendant')).toBe(
+        screen.getByRole('option', { name: /MAIN_01-07-HARD/i }).id,
+      ),
+    )
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 })
     fireEvent.keyUp(input, { key: 'Enter', keyCode: 13 })
     await waitFor(() =>
       expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 'main_01-07-hard' })),
     )
-    expect(screen.getByLabelText('Stage').textContent).toBe('1-7 Supply')
+    expect(screen.getByLabelText('Stage').textContent).toBe('Challenge · 1-7 Supply')
     fireEvent.click(screen.getByRole('button', { name: 'Clear Stage filter' }))
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: undefined }))
   })
@@ -342,7 +398,7 @@ describe('recommendation filters', () => {
     mount('/recommendations?activity=第一章&stageId=s1')
     fireEvent.click(screen.getByLabelText('Event or chapter'))
     const option = await screen.findByRole('option', { name: '第一章' })
-    fireEvent.click(option.querySelector('a')!)
+    fireEvent.click(option)
     await waitFor(() => expect(screen.queryByRole('option', { name: '第一章' })).toBeNull())
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({ activity: '第一章', stageId: 's1' }),
@@ -365,7 +421,7 @@ describe('recommendation filters', () => {
     fireEvent.change(input, { target: { value: '新' } })
     const option = await screen.findByRole('option', { name: '新活动' })
     expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1)
-    fireEvent.click(option.querySelector('a')!)
+    fireEvent.click(option)
     await waitFor(() => expect(screen.queryByRole('option', { name: '新活动' })).toBeNull())
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(
       expect.objectContaining({ activity: '新活动', stageId: undefined }),
@@ -445,7 +501,11 @@ describe('recommendation rarity filters', () => {
     expect(screen.getByRole('article', { name: 'Exusiai' })).toBeTruthy()
   })
 
-  it('paginates the results and resets pagination when filters change', () => {
+  it('keeps the scroll position on Show more but starts at the first result after a sidebar change', () => {
+    const scrollTo = vi.fn()
+    vi.stubGlobal('innerWidth', 1440)
+    vi.stubGlobal('scrollY', 500)
+    vi.stubGlobal('scrollTo', scrollTo)
     mock.useRecommendations.mockReturnValue({
       data: {
         ...data,
@@ -461,10 +521,17 @@ describe('recommendation rarity filters', () => {
     mount()
     expect(screen.getAllByRole('article')).toHaveLength(30)
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
-    expect(screen.getAllByRole('article')).toHaveLength(31)
+    const cards = screen.getAllByRole('article')
+    expect(cards).toHaveLength(31)
+    expect(document.activeElement).toBe(within(cards[30]).getByRole('button'))
+    expect(scrollTo).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '3 stars' }))
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
     expect(screen.getAllByRole('article')).toHaveLength(30)
-    fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    const more = screen.getByRole('button', { name: 'Show more' })
+    more.focus()
+    fireEvent.click(more, { detail: 1 })
+    expect(document.activeElement).toBe(more)
     expect(screen.getAllByRole('article')).toHaveLength(60)
     fireEvent.click(screen.getByRole('button', { name: 'Sniper' }))
     expect(screen.getAllByRole('article')).toHaveLength(30)
@@ -533,24 +600,37 @@ describe('recommendation evidence', () => {
     await screen.findByText('Source operation')
     expect(screen.getByText('Module unspecified')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Search operators'), { target: { value: 'Exusiai' } })
-    expect(screen.getByRole('article')).toBe(article)
+    expect(screen.getByRole('article', { hidden: true })).toBe(article)
     expect(screen.getByText('Source operation')).toBeTruthy()
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'RECENT', days: 180 }))
     expect(screen.queryByText(/Module level/)).toBeNull()
     expect(screen.getByText(/100 automatic operations and 10 independent strategies/)).toBeTruthy()
     expect(screen.getByText('1 operator')).toBeTruthy()
-    expect(screen.getByText(/1 other operation lacked/)).toBeTruthy()
+    expect(screen.getByText('Calculated at 2026-07-10 12:00:00')).toBeTruthy()
+    expect(screen.queryByText(/other operation lacked/)).toBeNull()
   })
 
   it('opens a source in the operation drawer and returns to the same filtered operator details', async () => {
     mount('/recommendations?role=Sniper&stageId=s1')
-    fireEvent.click(screen.getByRole('button', { name: 'Exusiai · Targets and sources' }))
+    const card = screen.getByRole('article', { name: 'Exusiai' })
+    const trigger = screen.getByRole('button', { name: 'Exusiai · Targets and sources' })
+    trigger.focus()
+    fireEvent.click(trigger)
     const source = await screen.findByRole('link', { name: 'Source operation' })
+    expect(card.getAttribute('aria-current')).toBe('true')
+    source.focus()
     fireEvent.click(source)
     const close = await screen.findByRole('button', { name: 'Close operation 123' })
+    await waitFor(() => expect(document.activeElement).toBe(close.closest('[role="dialog"]')))
+    expect(card.getAttribute('aria-current')).toBe('true')
     fireEvent.click(close)
     await waitFor(() => expect(screen.queryByText('Close operation 123')).toBeNull())
     expect(screen.getByRole('link', { name: 'Source operation' })).toBe(source)
+    await waitFor(() => expect(document.activeElement).toBe(source))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+    expect(card.hasAttribute('aria-current')).toBe(false)
     expect(pressed('Class')).toEqual(['Sniper'])
     expect(mock.useRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ stageId: 's1' }))
   })

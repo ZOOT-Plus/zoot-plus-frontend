@@ -1,4 +1,6 @@
-# 前端依赖与静态资源复查
+# 前端依赖与静态资源复查（历史记录）
+
+> 下文的数字、依赖取舍和升级阻塞只适用于 `91017c0`。此后 UI 迁移已移除 Blueprint、Tailwind、LESS、Ajv 和 mitt；当前使用 Base UI、CSS Modules、Zod 和 nanoevents。React 仍为 18，但当时的 Blueprint peer 冲突不再是当前依据，升级前需要重新验证。Sentry 会话回放也已关闭。当前版本以 `package.json` 和锁文件为准。
 
 对比 `dev@88c1f3a` 和 `91017c0`，两者都用 Node 24.24.0、各自锁文件和生产构建。本轮不接入 Service Worker，不修改线上 CDN 或部署。主要收益来自少加载文件，而不是减小整个发布目录。
 
@@ -29,7 +31,7 @@
 
 - **移除**：`react-spring`、`unfetch` 无使用点；`@sentry/tracing`、`@sentry/utils` 的旧入口不再需要，使用 `@sentry/react` 11；`@iconify/react`、`@iconify/icons-simple-icons` 仅用于两个品牌，保留有来源的静态 SVG；`react-rating` 只读，复用 Blueprint 星形和裁剪；`react-use` 改用 React 订阅、引用和现有工具；`react-ga-neo` 的初始化和一次点击事件直接使用 gtag 队列。无需再引入小组件库。
 - **已升级**：包括 Blueprint 6、Router 7、Jotai 3、分栏 4、键名转换、表单、测试和构建工具。`zoot-plus-client` 从功能分支快照改为最新稳定标签 `2.1.0`（更高标签为预发布），复用推荐接口及类型。全部版本见清单和锁文件。
-- **保留的浅层使用**：`linkifyjs` 是 `linkify-react` 的同版本 peer；链接识别、Markdown/GFM、Ajv 本地化、语义版本、双语相对时间、拖拽及可访问分栏都比单个调用点复杂。`mitt` 仍用于语言和校验切换；`tslib` 对应 `importHelpers`；`type-fest`、类型声明及脚本工具不靠删除声明来“减包”。`simplebig` 虽久未更新，但只用于生成繁体搜索别名，约 32 KiB，浏览器零开销；`opencc-js` 1.4.2 解包约 6 MB，换词典可能改变别名，暂不替换。
+- **保留的浅层使用**：`linkifyjs` 是 `linkify-react` 的同版本 peer；链接识别、Markdown/GFM、Ajv 本地化、语义版本、双语相对时间、拖拽及可访问分栏都比单个调用点复杂。`mitt` 仍用于语言和校验切换；`type-fest`、类型声明及脚本工具不靠删除声明来“减包”。`simplebig` 虽久未更新，但只用于生成繁体搜索别名，约 32 KiB，浏览器零开销；`opencc-js` 1.4.2 解包约 6 MB，换词典可能改变别名，暂不替换。
 - **间接漏洞**：最新 `@hookform/devtools` 4.4.0 仍依赖 `uuid` 8，仅该依赖边覆盖为兼容 CommonJS 且修复公告的 11.1.1；已从 DevTool 的实际依赖路径调用并验证 `v4()`。上游修复后移除覆盖。
 
 ### 未追最新主版本的六项

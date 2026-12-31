@@ -1,29 +1,33 @@
-import { Callout, Tooltip } from '@blueprintjs/core'
-
+import { Callout } from 'components/ui/Display'
+import { Tooltip } from 'components/ui/Popover'
 import camelcaseKeys from 'camelcase-keys'
-import { FC, useMemo, useState } from 'react'
+import { debounce, isEqual } from 'lodash-es'
+import { FC, type Ref, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 
 import { useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
+import { useEffectEvent } from '../../../utils/react'
 import { useAfterRender } from '../../../utils/useAfterRender'
 import { DrawerLayout } from '../../drawer/DrawerLayout'
 import { toEditableOperation, toMaaOperation } from '../converter'
+import { canRenderSource } from '../validation'
 import { SourceEditorHeader } from './SourceEditorHeader'
+import s from './SourceEditor.module.css'
 
 export interface SourceEditorProps {
   form: UseFormReturn<CopilotDocV1.Operation>
   triggerValidation: () => void
 }
 
-export const SourceEditor: FC<SourceEditorProps> = ({
+export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => boolean> }> = ({
   form: {
     getValues,
-    watch,
     reset,
     formState: { errors },
   },
   triggerValidation,
+  flushRef,
 }) => {
   const t = useTranslation()
   const hasValidationErrors = !!Object.keys(errors).length
@@ -43,26 +47,42 @@ export const SourceEditor: FC<SourceEditorProps> = ({
   const [text, setText] = useState(initialText)
   const [jsonError, setJsonError] = useState<string>()
 
-  const handleChange = (text: string) => {
+  const apply = useEffectEvent((text: string) => {
     try {
-      setJsonError(undefined)
-
       const json = JSON.parse(text)
-      reset(toEditableOperation(camelcaseKeys(json, { deep: true })), {
-        keepDefaultValues: true,
-      })
+      const draft = camelcaseKeys(json, { deep: true })
+      if (!canRenderSource(draft)) {
+        setJsonError(t.components.editor.source.SourceEditor.structure_error)
+        return false
+      }
+      setJsonError(undefined)
+      const current = getValues()
+      const previous = toMaaOperation(current)
+      if (isEqual(json, previous)) return true
 
-      afterRender(triggerValidation)
+      // Editing a title or formatting JSON must not orphan an open row editor.
+      const next = toEditableOperation(draft)
+      if (isEqual(json.opers, previous.opers)) next.opers = current.opers
+      if (isEqual(json.groups, previous.groups)) next.groups = current.groups
+      if (isEqual(json.actions, previous.actions)) next.actions = current.actions
+      reset(next, { keepDefaultValues: true })
+      void afterRender(triggerValidation)
+      return true
     } catch (e) {
       if (e instanceof SyntaxError) {
-        setJsonError(t.components.editor.source.SourceEditor.syntax_error)
+        setJsonError(t.components.editor.source.SourceEditor.syntax_error_short)
       } else {
-        // this will most likely not happen
         console.warn(e)
         setJsonError(t.components.editor.source.SourceEditor.structure_error)
       }
+      return false
     }
-  }
+  })
+
+  // Resetting a large action list on each keystroke would remount every row.
+  const [sync] = useState(() => debounce(apply, 300))
+  useEffect(() => () => sync.cancel(), [sync])
+  useImperativeHandle(flushRef, () => () => sync.flush() !== false, [sync])
 
   return (
     <DrawerLayout
@@ -71,51 +91,53 @@ export const SourceEditor: FC<SourceEditorProps> = ({
           text={text}
           onChange={(text) => {
             setText(text)
-            handleChange(text)
+            sync(text)
+            sync.flush()
           }}
         />
       }
     >
-      <div className="px-8 py-4 flex-grow flex flex-col bg-zinc-50 dark:bg-slate-900 dark:text-white">
-        <Callout
-          className=" [&_h4]:text-sm"
-          intent="primary"
-          title={t.components.editor.source.SourceEditor.json_update_notice}
-        />
-        <div className="mt-2 flex flex-wrap gap-2 [&_h4]:text-sm">
-          {/* wrap in an extra div to work around a flex bug, where the children's sizes are uneven when using flex-1.
+      <div className={s.editor}>
+        <Callout intent="primary" title={t.components.editor.source.SourceEditor.json_update_notice} />
+        <div className={s.validation}>
+          {/* wrap in an extra div to work around a flex bug, where the children's sizes are uneven when using flex: 1.
               refer to: https://github.com/philipwalton/flexbugs#flexbug-7 */}
-          <div className="flex-1">
+          <div className={s.result}>
             <Callout
               title={t.components.editor.source.SourceEditor.json_validation({
-                status: jsonError
-                  ? t.components.editor.source.SourceEditor.syntax_error_short
-                  : t.components.editor.source.SourceEditor.passed,
+                status: jsonError ?? t.components.editor.source.SourceEditor.passed,
               })}
               intent={jsonError ? 'warning' : 'success'}
             />
           </div>
           <Tooltip
-            className="flex-1"
+            className={s.result}
             content={t.components.editor.source.SourceEditor.see_errors_in_form}
             placement="bottom"
             disabled={!hasValidationErrors}
           >
             <Callout
               title={t.components.editor.source.SourceEditor.form_validation({
-                status: hasValidationErrors
-                  ? t.components.editor.source.SourceEditor.not_passed
-                  : t.components.editor.source.SourceEditor.passed,
+                status: jsonError
+                  ? t.components.editor.source.SourceEditor.not_synced
+                  : hasValidationErrors
+                    ? t.components.editor.source.SourceEditor.not_passed
+                    : t.components.editor.source.SourceEditor.passed,
               })}
-              intent={hasValidationErrors ? 'warning' : 'success'}
+              intent={jsonError || hasValidationErrors ? 'warning' : 'success'}
             />
           </Tooltip>
         </div>
         <textarea
-          className="mt-4 p-1 flex-grow bg-white text-xm font-mono resize-none focus:outline focus:outline-2 focus:outline-blue-300 dark:bg-slate-900 dark:text-white"
+          aria-label={t.components.editor.source.SourceEditorHeader.edit_json}
+          spellCheck={false}
+          className={s.code}
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={(e) => handleChange(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            sync(e.target.value)
+          }}
+          onBlur={() => sync.flush()}
         />
       </div>
     </DrawerLayout>

@@ -1,24 +1,10 @@
-import {
-  Button,
-  ButtonGroup,
-  Callout,
-  Card,
-  FormGroup,
-  Icon,
-  InputGroup,
-  MenuItem,
-  NonIdealState,
-} from '@blueprintjs/core'
-import {
-  DndContext,
-  DragEndEvent,
-  DragOverlay,
-  DragStartEvent,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core'
+import { Button, ButtonGroup } from 'components/ui/Button'
+import { Callout, Card, NonIdealState } from 'components/ui/Display'
+import { FormGroup, InputGroup } from 'components/ui/Forms'
+import { Icon } from 'components/ui/Icon'
+import { MenuItem } from 'components/ui/Menu'
+import { ChevronsUpDown, Highlighter, Info, Pencil, Plus, RotateCcw, Settings, X } from 'lucide-react'
+import { DndContext, DragEndEvent, DragOverlay, DragStartEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { produce } from 'immer'
 import { useImmerAtom } from 'jotai-immer'
@@ -27,9 +13,9 @@ import { FC, useState } from 'react'
 import { i18n, useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { Suggest } from '../../Suggest'
-import { Droppable, Sortable } from '../../dnd'
-import { DetailedSelect, DetailedSelectChoice } from '../../editor/DetailedSelect'
-import { NumericInput2 } from '../../editor/NumericInput2'
+import { Droppable, Sortable, useEditorDragSensors } from '../../dnd'
+import { DetailedSelect, DetailedSelectChoice } from '../../editor-shared/DetailedSelect'
+import { NumericInput2 } from '../../editor-shared/NumericInput2'
 import {
   EditorGroup,
   EditorOperator,
@@ -45,6 +31,7 @@ import { LegacyOperatorName } from './LegacyOperatorName'
 import { LegacyGroupCard, LegacyOperatorCard } from './LegacyPerformerCards'
 import { LegacyQuickEditDrawer } from './LegacyQuickEditDrawer'
 import { LegacySkillUsageSelect } from './LegacySkillUsageSelect'
+import s from './LegacyEditor.module.css'
 
 type PerformerMode = 'operator' | 'group'
 type GroupMembership = { id?: string; name: string }
@@ -74,10 +61,7 @@ export const LegacyPerformerEditor: FC = () => {
       ? `#${index + 1}: ${name}`
       : name
   }
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
-  )
+  const sensors = useEditorDragSensors()
   const moveOperator = useOperatorDragEnd()
   const knownOperatorNames = new Set([
     ...operation.opers.map(({ name }) => name),
@@ -89,7 +73,7 @@ export const LegacyPerformerEditor: FC = () => {
   ].filter((name) => !knownOperatorNames.has(name))
   const skillItems: DetailedSelectChoice[] = [0, 1, 2, 3].map((value) => ({
     type: 'choice',
-    icon: 'cog',
+    icon: Settings,
     title: t.components.editor.operator.EditorOperatorSkill.skill_number({ count: value }),
     value,
   }))
@@ -279,14 +263,14 @@ export const LegacyPerformerEditor: FC = () => {
 
   return (
     <>
-      <section className="px-8 pb-4">
-        <h3 className="mb-2 text-lg font-bold">{t.components.editor.OperationEditor.operators_and_groups}</h3>
+      <section className={s.performers}>
+        <h3 className={s.heading}>{t.components.editor.OperationEditor.operators_and_groups}</h3>
       </section>
-      <div className="flex flex-wrap md:flex-nowrap px-8">
-        <div className="w-full md:w-1/3 md:mr-8 flex flex-col pb-8">
+      <div className={s.performerColumns}>
+        <div className={s.performerForm}>
           <LegacyQuickEditDrawer />
-          <Card className="mb-8 pt-4">
-            <div className="flex items-center mb-4">
+          <Card className={s.performerCard}>
+            <div className={s.formHeader}>
               <ButtonGroup>
                 <Button
                   active={mode === 'operator'}
@@ -307,9 +291,9 @@ export const LegacyPerformerEditor: FC = () => {
                   {t.components.editor.operator.EditorPerformerAdd.operator_group}
                 </Button>
               </ButtonGroup>
-              <div className="flex-1" />
+              <div className={s.spacer} />
               {(editingOperatorId || editingGroupId) && (
-                <Button minimal icon="reset" intent="danger" onClick={resetForm}>
+                <Button minimal icon={RotateCcw} intent="danger" onClick={resetForm}>
                   {t.components.editor.EditorResetButton.reset}
                 </Button>
               )}
@@ -339,7 +323,7 @@ export const LegacyPerformerEditor: FC = () => {
                         text={membershipLabel(group)}
                         onClick={handleClick}
                         onFocus={handleFocus}
-                        selected={modifiers.active}
+                        active={modifiers.active}
                         disabled={modifiers.disabled}
                       />
                     )}
@@ -351,9 +335,9 @@ export const LegacyPerformerEditor: FC = () => {
                       <MenuItem
                         key="create-new-group"
                         text={t.components.editor.operator.EditorOperatorGroupSelect.create_new_group({ query })}
-                        icon="text-highlight"
+                        icon={Highlighter}
                         onClick={handleClick}
-                        selected={active}
+                        active={active}
                       />
                     )}
                     noResults={
@@ -368,7 +352,7 @@ export const LegacyPerformerEditor: FC = () => {
                     }}
                   />
                 </LegacyFormGroup>
-                <div className="flex flex-wrap gap-2">
+                <div className={s.fields}>
                   <FormGroup label={t.components.editor.operator.EditorPerformerOperator.skill}>
                     <DetailedSelect
                       items={skillItems}
@@ -376,9 +360,9 @@ export const LegacyPerformerEditor: FC = () => {
                       onItemSelect={(item) => setSkill(Number(item.value))}
                     >
                       <Button
-                        icon="cog"
+                        icon={Settings}
                         text={t.components.editor.operator.EditorOperatorSkill.skill_number({ count: skill })}
-                        rightIcon="double-caret-vertical"
+                        rightIcon={ChevronsUpDown}
                       />
                     </DetailedSelect>
                   </FormGroup>
@@ -397,14 +381,14 @@ export const LegacyPerformerEditor: FC = () => {
                     </FormGroup>
                   )}
                 </div>
-                <div className="pb-4 flex gap-2">
-                  <Button intent="primary" icon={editingOperatorId ? 'edit' : 'add'} onClick={submitOperator}>
+                <div className={s.performerButtons}>
+                  <Button intent="primary" icon={editingOperatorId ? Pencil : Plus} onClick={submitOperator}>
                     {editingOperatorId
                       ? t.components.editor.operator.EditorPerformerOperator.save
                       : t.components.editor.operator.EditorPerformerOperator.add}
                   </Button>
                   {editingOperatorId && (
-                    <Button icon="cross" onClick={resetForm}>
+                    <Button icon={X} onClick={resetForm}>
                       {t.components.editor.operator.EditorPerformerOperator.cancel_edit}
                     </Button>
                   )}
@@ -412,10 +396,8 @@ export const LegacyPerformerEditor: FC = () => {
               </>
             ) : (
               <>
-                <Callout className="mx-4 mb-4">
-                  <div className="font-bold mb-1">
-                    {t.components.editor.operator.EditorPerformerGroup.what_is_group}
-                  </div>
+                <Callout className={s.notice}>
+                  <div className={s.noticeTitle}>{t.components.editor.operator.EditorPerformerGroup.what_is_group}</div>
                   <div>{t.components.editor.operator.EditorPerformerGroup.group_explanation}</div>
                 </Callout>
                 <LegacyFormGroup
@@ -429,14 +411,14 @@ export const LegacyPerformerEditor: FC = () => {
                     placeholder={t.components.editor.operator.EditorPerformerGroup.name_placeholder}
                   />
                 </LegacyFormGroup>
-                <div className="pb-4 flex gap-2">
-                  <Button intent="primary" icon={editingGroupId ? 'edit' : 'add'} onClick={submitGroup}>
+                <div className={s.performerButtons}>
+                  <Button intent="primary" icon={editingGroupId ? Pencil : Plus} onClick={submitGroup}>
                     {editingGroupId
                       ? t.components.editor.operator.EditorPerformerGroup.save
                       : t.components.editor.operator.EditorPerformerGroup.add}
                   </Button>
                   {editingGroupId && (
-                    <Button icon="cross" onClick={resetForm}>
+                    <Button icon={X} onClick={resetForm}>
                       {t.components.editor.operator.EditorPerformerGroup.cancel_edit}
                     </Button>
                   )}
@@ -444,16 +426,16 @@ export const LegacyPerformerEditor: FC = () => {
               </>
             )}
             {error && (
-              <Callout intent="danger" className="mx-4 mb-4">
+              <Callout intent="danger" className={s.notice}>
                 {error}
               </Callout>
             )}
           </Card>
         </div>
-        <div className="w-full md:w-2/3 pb-8">
+        <div className={s.roster}>
           {additionalOperatorNames.length > 0 && (
-            <Callout className="flex items-center py-2 mb-2" icon={null} intent="primary">
-              <Icon icon="info-sign" className="mr-1" />
+            <Callout className={s.ungrouped} icon={null} intent="primary">
+              <Icon icon={Info} className={s.infoIcon} />
               {t.components.editor.operator.EditorPerformer.ungrouped_operators}: {additionalOperatorNames.join(', ')}
             </Callout>
           )}
@@ -469,9 +451,9 @@ export const LegacyPerformerEditor: FC = () => {
                 <NonIdealState title={t.components.editor.operator.EditorPerformer.no_operators} />
               ) : (
                 <SortableContext items={operatorIds} strategy={verticalListSortingStrategy}>
-                  <ul className="flex flex-wrap">
+                  <ul className={s.cards}>
                     {operation.opers.map((operator) => (
-                      <Sortable className="mt-2 mr-2" key={operator.id} id={operator.id} data={{ type: 'operator' }}>
+                      <Sortable className={s.operator} key={operator.id} id={operator.id} data={{ type: 'operator' }}>
                         {(attrs) => (
                           <LegacyOperatorCard
                             operator={operator}
@@ -487,16 +469,19 @@ export const LegacyPerformerEditor: FC = () => {
                 </SortableContext>
               )}
             </Droppable>
-            <SectionTitle className="mt-8" title={t.components.editor.operator.EditorPerformer.operator_groups} />
+            <SectionTitle
+              className={s.groupsHeading}
+              title={t.components.editor.operator.EditorPerformer.operator_groups}
+            />
             {groups.length === 0 ? (
-              <div className="relative">
+              <div className={s.emptyGroups}>
                 <NonIdealState title={t.components.editor.operator.EditorPerformer.no_operator_groups} />
               </div>
             ) : (
               <SortableContext items={groupIds} strategy={verticalListSortingStrategy}>
-                <ul className="flex flex-wrap">
+                <ul className={s.cards}>
                   {groups.map((group) => (
-                    <Sortable className="mt-4 mr-4" key={group.id} id={group.id} data={{ type: 'group' }}>
+                    <Sortable className={s.group} key={group.id} id={group.id} data={{ type: 'group' }}>
                       {(attrs) => (
                         <LegacyGroupCard
                           group={group}
@@ -526,5 +511,5 @@ export const LegacyPerformerEditor: FC = () => {
 }
 
 const SectionTitle: FC<{ title: string; className?: string }> = ({ title, className }) => (
-  <h3 className={`${className || ''} mb-2 font-bold`}>{title}</h3>
+  <h3 className={`${className || ''} ${s.sectionTitle}`}>{title}</h3>
 )

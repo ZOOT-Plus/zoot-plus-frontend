@@ -1,0 +1,11 @@
+@layer ui {
+  .icon {
+    display: inline-block;
+    vertical-align: text-bottom;
+    flex: none;
+
+    &[data-intent]:not([data-intent='none']) {
+      color: var(--intent-text);
+    }
+  }
+}
