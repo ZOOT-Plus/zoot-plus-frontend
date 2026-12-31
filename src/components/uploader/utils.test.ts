@@ -31,9 +31,20 @@ describe('batch upload', () => {
     expect(content.actions).toEqual([action])
   })
 
-  it('rejects an invalid version instead of silently defaulting it', () => {
-    expect(() => uploadContent({ minimum_required: 'invalid' })).toThrow(/minimum_required/)
+  it.each([
+    ['v4.0', 'v4.0.0'],
+    ['', 'v6.0.0'],
+    [null, 'v6.0.0'],
+  ])('normalizes legacy minimum_required %j before validation', (minimum_required, expected) => {
+    expect(uploadContent({ minimum_required }).minimum_required).toBe(expected)
   })
+
+  it.each(['invalid', false, 0])(
+    'rejects an invalid version %j instead of silently defaulting it',
+    (minimum_required) => {
+      expect(() => uploadContent({ minimum_required })).toThrow(/minimum_required/)
+    },
+  )
 
   it('keeps schema validation on nested fields and reports all issues', () => {
     expect(() => uploadContent({ opers: [{ name: 'A', skill: 4 }], actions: [{ rect: [1] }] })).toThrow(

@@ -4,7 +4,7 @@ import { renderBlockReact, type MarkdownComponents } from '@tanstack/markdown/re
 import clsx from 'clsx'
 import { cloneElement, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 
-import { markdownExtensions } from './markdownExtensions'
+import { markdownExtensions, normalizeListIndent } from './markdownExtensions'
 
 interface MarkdownProps {
   className?: string
@@ -26,13 +26,15 @@ function MarkdownLink({ children, ...props }: ComponentPropsWithoutRef<'a'>) {
 const components = { a: MarkdownLink } satisfies MarkdownComponents
 
 export function Markdown({ className, children, baseUrl, headingSuffix }: MarkdownProps) {
-  const doc = parseMarkdown(children, {
+  const doc = parseMarkdown(normalizeListIndent(children), {
     frontmatter: false,
     headingIds: false,
     extensions: markdownExtensions,
     // The third argument is TanStack's sanitized URL. Do not resolve the raw input against the announcement base.
     urlTransform: (_, kind, safeUrl) => {
       if (!safeUrl || /^tel:/i.test(safeUrl) || (kind === 'image' && /^mailto:/i.test(safeUrl))) return null
+      // Reject character references in a potential scheme before resolving relative URLs.
+      if (/^[^:/?#]*&(?:#(?:x[\da-f]+|\d+)|colon|tab|newline);/i.test(safeUrl)) return null
       if (!baseUrl) return safeUrl
       try {
         return new URL(safeUrl, baseUrl).href

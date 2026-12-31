@@ -30,6 +30,11 @@ export async function parseOperationFile(file: File): Promise<object> {
 }
 
 function patchOperation(operation: object, levels: Level[]) {
+  // Legacy exports used a two-part version or an empty field. Reject other invalid values.
+  const version = operation['minimum_required']
+  if (version === 'v4.0') operation['minimum_required'] = 'v4.0.0'
+  else if (version === '' || version === null) delete operation['minimum_required']
+
   try {
     if (!operation['doc']) {
       operation['doc'] = {}

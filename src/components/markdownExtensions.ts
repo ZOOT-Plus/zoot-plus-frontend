@@ -27,10 +27,45 @@ function linkifyText(nodes: InlineNode[]): InlineNode[] {
   })
 }
 
+// The list parser counts spaces only. Expand tabs to four-column stops before
+// list markers, not in indented code, inline text or fenced examples.
+export function normalizeListIndent(source: string) {
+  if (!source.includes('\t')) return source
+  let fence: string | undefined
+  return source.replace(/^[^\r\n]+/gm, (line) => {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) fence = undefined
+      return line
+    }
+    if (marker) fence = marker[1]
+    return line.replace(/^[ \t]+(?=(?:[-+*]|\d+[.)])(?:\s|$))/, (prefix) => {
+      let column = 0
+      for (const char of prefix) column += char === '\t' ? 4 - (column % 4) : 1
+      return ' '.repeat(column)
+    })
+  })
+}
+
 const indent = /^(?: {4}| {0,3}\t)/
+const http = autolinksExtension().inlineParser!
 
 export const markdownExtensions: MarkdownExtension[] = [
-  autolinksExtension(),
+  {
+    name: 'http-links',
+    inlineParser: {
+      markers: http.markers,
+      parse(context) {
+        const { source, index } = context
+        // GFM excludes ASCII letters, not Chinese text. Delegate URL validation,
+        // punctuation, nested link protection and urlTransform to TanStack.
+        if (index && source[index] !== '<' && !/[a-z]/i.test(source[index - 1])) {
+          return http.parse({ ...context, source: source.slice(index), index: 0 })
+        }
+        return http.parse(context)
+      },
+    },
+  },
   {
     name: 'comment-formatting',
     transformInline: linkifyText,

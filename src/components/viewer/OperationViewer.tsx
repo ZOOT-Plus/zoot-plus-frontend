@@ -43,6 +43,7 @@ import { EDifficultyLevel } from 'components/entity/ELevel'
 import { OperationRating } from 'components/viewer/OperationRating'
 import { CopilotType, OpRatingType, Operation } from 'models/operation'
 import { authAtom } from 'store/auth'
+import { httpUrl } from 'utils/httpUrl'
 import { wrapErrorMessage } from 'utils/wrapErrorMessage'
 
 import { useLevels } from '../../apis/level'
@@ -450,6 +451,7 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
   const [gridMode, setGridMode] = useAtom(gridModeAtom)
 
   const isVideo = operation.type === CopilotType.VIDEO
+  const videoUrl = httpUrl(operation.videoUrl)
 
   return (
     <div>
@@ -492,12 +494,12 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
             <H4 className={s.videoTitle}>{t.components.viewer.OperationViewer.video_guide}</H4>
           </div>
           <div className={s.video}>
-            {operation.videoUrl ? (
+            {videoUrl ? (
               <AnchorButton
                 large
                 intent="primary"
                 icon={Video}
-                href={operation.videoUrl}
+                href={videoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 text={t.components.viewer.OperationViewer.watch_video}

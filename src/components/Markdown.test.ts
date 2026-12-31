@@ -36,6 +36,32 @@ it('recognizes bare links and emails without making links inside code or other l
   expect(root.textContent).not.toContain('<b@example.org>')
 })
 
+it('links HTTP URLs immediately after Chinese but not inside ASCII words, links or code', () => {
+  const root = show(
+    '视频https://www.bilibili.com/video/BV1QA, 备用HTTP://example.org/a_(b). ' +
+      'xhttps://example.org [视频https://inner.org](./outer) `视频https://code.org`',
+  )
+  expect(Array.from(root.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
+    'https://www.bilibili.com/video/BV1QA',
+    'HTTP://example.org/a_(b)',
+    './outer',
+  ])
+})
+
+it('nests tab-indented lists without expanding code inside fences', () => {
+  const root = show('- a\n\t- b\n\n~~~txt\n\t- code\n~~~\n\n- c\n \t- d')
+  expect(Array.from(root.querySelectorAll('li li'), (li) => li.textContent)).toEqual(['b', 'd'])
+  expect(root.querySelector('pre code')?.textContent).toMatch(/^\t- code/)
+})
+
+it.each(['JaVaScRiPt:alert%281%29', 'javascript&#58;alert', 'java&#x73;cript:alert', 'data:text/html,abc'])(
+  'does not turn %s into a navigable URL, including reference links',
+  (url) => {
+    const root = show('[inline](' + url + ') [ref][id]\n\n[id]: ' + url)
+    expect(root.querySelector('a[href]')).toBeNull()
+  },
+)
+
 it('keeps tables, disabled task boxes, strikethrough and footnote round trips', () => {
   const root = show('|干员|技能|\n|:--|--:|\n|芬|1|\n\n- [x] ~~撤退~~\n- [ ] 技能[^1]\n\n[^1]: 手动')
   expect(root.querySelector('td')?.textContent).toBe('芬')

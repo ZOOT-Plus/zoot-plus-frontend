@@ -29,7 +29,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@sentry/react": "11.29.0",
-    "@tanstack/markdown": "^1.2.4",
+    "@tanstack/markdown": "1.2.4",
     "camelcase-keys": "^10.0.3",
     "clsx": "^2.1.1",
     "dayjs": "^1.11.23",
