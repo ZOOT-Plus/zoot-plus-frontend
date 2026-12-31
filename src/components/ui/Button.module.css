@@ -110,7 +110,9 @@
 
   .spinner {
     position: absolute;
-    animation: spin 900ms linear infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: spin 900ms linear infinite;
+    }
   }
 
   @keyframes spin {
