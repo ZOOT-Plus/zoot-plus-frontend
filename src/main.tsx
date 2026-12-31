@@ -18,11 +18,8 @@ import { IndexPage } from './pages/index'
 
 Sentry.init({
   dsn: 'https://0a2bb44996194bb7aff8d0e32dcacb55@o1299554.ingest.sentry.io/6545242',
-  integrations: [Sentry.browserTracingIntegration(), Sentry.replayIntegration()],
+  integrations: [Sentry.browserTracingIntegration()],
   tracesSampleRate: 0.05,
-
-  replaysSessionSampleRate: 0.001,
-  replaysOnErrorSampleRate: 0.1,
 
   debug: import.meta.env.DEV,
 
