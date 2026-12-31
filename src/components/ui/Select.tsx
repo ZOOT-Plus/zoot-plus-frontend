@@ -577,6 +577,8 @@ function SearchPicker<T>({
   return (
     <Combobox.Root
       actionsRef={inline ? undefined : actions}
+      // Focus already opens inline suggestions. A second, delayed touch open can outlive selection.
+      openOnInputClick={!inline}
       multiple={!!tags}
       value={tags?.selectedItems ?? null}
       open={open}

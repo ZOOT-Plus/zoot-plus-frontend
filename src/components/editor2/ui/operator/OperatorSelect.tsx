@@ -7,7 +7,6 @@ import { selectAtom } from 'jotai/utils'
 import { isEqual } from 'lodash-es'
 
 import { FC, ReactNode, memo, useCallback, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { languageAtom, useTranslation } from '../../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../../models/copilot.schema'
 import {
@@ -148,7 +147,7 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
       [items],
     )
 
-    const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown } = useDebouncedQuery()
+    const { query, trimmedDebouncedQuery, updateQuery, onOptionMouseDown, onSearchKeyDown } = useDebouncedQuery()
 
     const search = useCallback(
       (text: string) => (text ? fuse.search(text).map((result) => result.item) : items),
@@ -228,19 +227,13 @@ export const OperatorSelect: FC<OperatorSelectProps> = memo(
             ? t.components.editor2.OperatorSelect.add_operator
             : t.components.editor2.OperatorSelect.search_operator,
           onKeyDown: (e) => {
-            if (e.nativeEvent.isComposing) return
-            // 让冒泡阶段的方向键处理器基于最新搜索结果移动高亮。
-            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-              if (query.trim() !== trimmedDebouncedQuery) flushSync(updateQuery.flush)
-              return
-            }
+            if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+            onSearchKeyDown(e)
             if (e.key !== 'Enter') return
             if (e.repeat) {
               e.stopPropagation()
               return
             }
-            // 在 keyup 选择高亮项之前，先应用尚未完成防抖的搜索。
-            updateQuery.flush()
             const text = query.trim()
             if (!pickedOperatorsAtom || !text) return
             // 编队时连续添加，鼠标点选和动作目标仍按原方式关闭。

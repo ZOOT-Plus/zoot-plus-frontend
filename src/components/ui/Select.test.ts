@@ -253,6 +253,54 @@ it('applies a pending local search before navigating or confirming, but not on I
   expect(onItemSelect.mock.calls[1][0]).toBe('GT-1')
 })
 
+it('commits the typed search even when the debounce timer fired before React committed its results', () => {
+  vi.useFakeTimers()
+  try {
+    const onItemSelect = vi.fn()
+    const onDebouncedQueryChange = vi.fn()
+    render(
+      h(DebouncedSuggest<string>, {
+        ...choices,
+        items: ['GT-1', 'GT-6'],
+        debounceTime: 8,
+        itemListPredicate: (query, items) => items.filter((item) => item.includes(query)),
+        inputValueRenderer: String,
+        onDebouncedQueryChange,
+        onItemSelect,
+      }),
+    )
+    const input = screen.getByRole('combobox')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'GT-6' } })
+    act(() => {
+      vi.advanceTimersByTime(8)
+      enter(input)
+    })
+    expect(onDebouncedQueryChange).toHaveBeenCalledOnce()
+    expect(onItemSelect.mock.calls[0][0]).toBe('GT-6')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('does not reopen a suggestion after a quick tap on an option', async () => {
+  vi.useFakeTimers()
+  try {
+    const onItemSelect = vi.fn()
+    render(h(Suggest<string>, { ...choices, onItemSelect, inputValueRenderer: String }))
+    const input = screen.getByRole('combobox')
+    fireEvent.pointerDown(input, { pointerType: 'touch' })
+    fireEvent.mouseDown(input, { button: 0 })
+    fireEvent.focus(input)
+    fireEvent.click(screen.getByRole('option', { name: 'Medic' }))
+    expect(onItemSelect).toHaveBeenCalledOnce()
+    await act(() => vi.advanceTimersByTimeAsync(150))
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('keeps selection separate from highlighting and does not commit an IME Enter', async () => {
   const onItemSelect = vi.fn()
   render(h(Suggest<string>, { ...choices, onItemSelect, inputValueRenderer: String, selectedItem: 'Medic' }))

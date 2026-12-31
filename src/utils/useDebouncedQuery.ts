@@ -56,8 +56,7 @@ export function useDebouncedQuery({
         debouncedUpdateQuery.flush()
       }
     }
-    updateQuery.flush = debouncedUpdateQuery.flush
-    updateQuery.cancel = debouncedUpdateQuery.cancel
+    updateQuery.flush = () => debouncedUpdateQuery.flush()
     return updateQuery
   }, [debounceTime])
 
@@ -83,7 +82,12 @@ export function useDebouncedQuery({
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.repeat) return
     if (query !== debouncedQuery && ['Enter', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
-      flushSync(updateQuery.flush)
+      flushSync(() => {
+        updateQuery.flush()
+        // The timer may already have fired, leaving a low-priority render in flight.
+        // Promote the same value without invoking the query callback a second time.
+        setDebouncedQuery(query)
+      })
     }
   }
 
