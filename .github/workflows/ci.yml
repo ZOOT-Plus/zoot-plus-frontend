@@ -38,6 +38,9 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
+      - name: Format check
+        run: pnpm format:check
+
       - name: Test
         run: pnpm test
 
@@ -50,3 +53,6 @@ jobs:
       # generate:i18n and tsrs --noEmit, so we skip the redundant work here.
       - name: Build
         run: pnpm build:fast
+
+      - name: Browser smoke tests
+        run: pnpm test:browser

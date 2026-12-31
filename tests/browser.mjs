@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+// Run against the production build, with no live API, analytics, map or account.
+const job = {
+  id: 42,
+  type: 'PRTS',
+  status: 'PUBLIC',
+  uploader_id: '1',
+  uploader: 'Tester',
+  upload_time: '2026-01-01T00:00:00',
+  views: 1,
+  available: true,
+  comments_count: 0,
+  rating_level: 0,
+  rating_ratio: 0,
+  rating_type: 0,
+  like: 0,
+  dislike: 0,
+  comment_status: 'ENABLED',
+  content: JSON.stringify({
+    stage_name: 'main_00-01',
+    minimum_required: 'v6.0.0',
+    doc: { title: 'Smoke job', details: 'Details' },
+    opers: [{ name: '芬', skill: 1 }],
+    groups: [],
+    actions: [
+      { type: 'Deploy', name: '芬', direction: 'Right', location: [2, 3] },
+      { type: 'Retreat', name: '芬' },
+    ],
+  }),
+}
+const list = { page: 1, total: 1, has_next: false, data: [job] }
+const responses = {
+  '/copilot/query': list,
+  '/copilot/get/42': job,
+  '/arknights/level': [
+    {
+      level_id: 'obt/main/level_main_00-01',
+      stage_id: 'main_00-01',
+      cat_one: 'Story',
+      cat_two: 'Chapter',
+      cat_three: '0-1',
+      name: 'Test',
+      width: 9,
+      height: 6,
+    },
+  ],
+  '/comments/query': { ...list, total: 0, data: [] },
+}
+
+async function check(page, theme, mobile) {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin === origin) return route.continue()
+    const data = responses[url.pathname]
+    if (!data) return route.abort()
+    return route.fulfill({ json: { status_code: 200, data }, headers: { 'access-control-allow-origin': origin } })
+  })
+  await page.addInitScript(
+    ({ theme, mobile }) => {
+      if (window !== top) return
+      localStorage.setItem('zoot-plus-last-noticed', Date.now())
+      localStorage.setItem('theme', JSON.stringify(theme))
+      localStorage.setItem('zoot-plus-lang', JSON.stringify(mobile ? 'cn' : 'en'))
+    },
+    { theme, mobile },
+  )
+  await page.goto(origin)
+  const link = page.getByRole('link', { name: 'Smoke job', exact: true })
+  await link.waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  assert.equal(
+    await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme),
+    theme === 'light' ? 'light' : 'dark',
+  )
+  if (mobile) await link.tap()
+  else await link.press('Enter')
+  const drawer = page.getByRole('dialog', { name: /.+/ })
+  await drawer.getByText('Details', { exact: true }).first().waitFor()
+  if (!mobile) {
+    const actions = drawer.getByRole('button', { name: 'Action Sequence', exact: true })
+    await actions.press('Enter')
+    assert.equal(await actions.getAttribute('aria-expanded'), 'true')
+    await actions.press('Space')
+    assert.equal(await actions.getAttribute('aria-expanded'), 'false')
+  }
+  await page.keyboard.press('Escape')
+  await drawer.waitFor({ state: 'hidden' })
+  if (!mobile) await page.waitForFunction((el) => el === document.activeElement, await link.elementHandle())
+  if (theme === 'dark') {
+    if (mobile) await touchHelp(page)
+    else await sortActions(page)
+  }
+  assert.deepEqual(errors, [])
+  console.log('Passed:', theme, mobile ? 'touch' : 'desktop')
+}
+
+async function touchHelp(page) {
+  await page.goto(origin + '/create/42')
+  const help = page.getByRole('button', { name: '帮助说明' }).first()
+  await help.tap()
+  const explanation = page.getByRole('dialog', { name: '帮助说明' })
+  await explanation.waitFor()
+  assert.ok((await explanation.textContent()).trim())
+  await page.keyboard.press('Escape')
+  await explanation.waitFor({ state: 'hidden' })
+  await page.emulateMedia({ forcedColors: 'active' })
+  const field = page.locator('input[type=checkbox]').first()
+  await page.locator('input[type=checkbox] + [data-indicator]').first().tap()
+  assert.equal(await field.isChecked(), false)
+  assert.equal(await field.evaluate((input) => getComputedStyle(input.nextElementSibling).borderTopStyle), 'solid')
+}
+
+async function startDrag(page, handle) {
+  await handle.press('Space')
+  // dnd-kit mounts the keyboard listener on the next task, after marking the item pressed.
+  await page.locator('[aria-pressed=true][aria-roledescription="sortable"]').waitFor({ state: 'attached' })
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))))
+}
+
+async function sortActions(page) {
+  await page.goto(origin + '/editor/42')
+  const skill = page.locator('button[role=combobox]').filter({ hasText: 'Manual Activation' })
+  await skill.press('Enter')
+  await page.getByRole('listbox').waitFor()
+  await page.keyboard.press('a')
+  await page.waitForFunction(() =>
+    document
+      .getElementById(document.activeElement.getAttribute('aria-activedescendant'))
+      ?.textContent.startsWith('Auto Activation'),
+  )
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await page.getByRole('listbox').waitFor({ state: 'hidden' })
+  assert.match(await page.evaluate(() => document.activeElement.innerText), /Auto Activation/)
+
+  const operator = page.locator('div[aria-roledescription="sortable"]').first()
+  await startDrag(page, operator)
+  assert.equal(await page.getByRole('dialog').count(), 0)
+  await page.keyboard.press('Escape')
+  await operator.waitFor()
+  await operator.press('Enter')
+  await page.getByRole('dialog').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+
+  const handles = page.locator('h4[aria-roledescription="sortable"]')
+  await handles.nth(1).waitFor()
+  const before = await handles.allTextContents()
+  assert.notEqual(before[0], before[1])
+  await startDrag(page, handles.first())
+  await page.keyboard.press('ArrowDown')
+  await page.waitForFunction(() => {
+    const [a, b] = document.querySelectorAll('h4[aria-roledescription="sortable"]')
+    return a.getBoundingClientRect().top > b.getBoundingClientRect().top
+  })
+  await page.keyboard.press('Space')
+  await page.waitForFunction(
+    (name) => document.querySelector('h4[aria-roledescription="sortable"]').textContent === name,
+    before[1],
+  )
+  assert.deepEqual(await handles.allTextContents(), before.reverse())
+}
+
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : '/usr/bin/google-chrome'),
+})
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const origin = new URL(server.resolvedUrls.local[0]).origin
+try {
+  for (const theme of ['light', 'dark', 'high-contrast']) {
+    for (const mobile of [false, true]) {
+      const page = await browser.newPage({
+        hasTouch: mobile,
+        isMobile: mobile,
+        viewport: { width: mobile ? 390 : 1440, height: 900 },
+      })
+      page.setDefaultTimeout(6000)
+      await check(page, theme, mobile)
+      await page.close()
+    }
+  }
+} finally {
+  await browser.close()
+  await server.close()
+}

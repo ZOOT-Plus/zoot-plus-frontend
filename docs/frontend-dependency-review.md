@@ -1,4 +1,6 @@
-# 前端依赖与静态资源复查
+# 前端依赖与静态资源复查（历史记录）
+
+> 下文的数字、依赖取舍和升级阻塞只适用于 `91017c0`。此后 UI 迁移已移除 Blueprint、Tailwind、LESS、Ajv 和 mitt；当前使用 Base UI、CSS Modules、Zod 和 nanoevents。React 仍为 18，但当时的 Blueprint peer 冲突不再是当前依据，升级前需要重新验证。Sentry 会话回放也已关闭。当前版本以 `package.json` 和锁文件为准。
 
 对比 `dev@88c1f3a` 和 `91017c0`，两者都用 Node 24.24.0、各自锁文件和生产构建。本轮不接入 Service Worker，不修改线上 CDN 或部署。主要收益来自少加载文件，而不是减小整个发布目录。
 

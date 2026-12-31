@@ -44,6 +44,8 @@ pnpm dev
 pnpm build
 ```
 
+浏览器冒烟测试（先构建，再运行 `pnpm test:browser`）。使用本地模拟数据，不连接线上 API。默认使用系统的 Chromium 或 Google Chrome；其他安装位置可通过 `CHROME_PATH` 指定可执行文件。
+
 Lint fix
 
 ```bash
