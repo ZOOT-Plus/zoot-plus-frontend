@@ -14,18 +14,12 @@ import { favGroupAtom, favGroupsWithIdAtom } from 'store/useFavGroups'
 
 import { useTranslation } from '../../../../../i18n/i18n'
 import { Group, Operator } from '../../EditorSheet'
-import { GroupListModifyProp } from '../SheetGroup'
 import { OperatorNoData } from '../SheetNoneData'
 import { useSheet } from '../SheetProvider'
-import { CollapseButton, SheetGroupOperatorSelectProp } from './CollapseButton'
+import { CollapseButton } from './CollapseButton'
 import { OperatorInGroupItem, OperatorInGroupItemProp } from './OperatorInGroupItem'
 import { SheetOperatorEditor } from './SheetOperatorEditor'
 import s from '../SheetGroup.module.css'
-
-export interface GroupItemProps extends SheetGroupOperatorSelectProp, GroupListModifyProp {
-  exist: boolean
-  pinned: boolean
-}
 
 const GroupTitle = ({ groupTitle, renameSubmit }: { renameSubmit?: (newName: string) => void; groupTitle: string }) => {
   const t = useTranslation()
@@ -123,7 +117,7 @@ export const SheetGroupItem: FC<SheetGroupItemProp> = ({ groupInfo, itemType }) 
       <Collapse isOpen={operatorCollapse}>
         <div className={s.members}>
           {groupInfo.opers?.length
-            ? groupInfo.opers?.map((item) => (
+            ? groupInfo.opers.map((item) => (
                 <OperatorInGroupItem
                   key={item._id ?? item.name + ':' + item.role}
                   operatorInfo={item}
@@ -248,14 +242,6 @@ const useSheetGroupItemController = ({ groupInfo, itemType }: SheetGroupItemProp
         ),
       }
     }
-    default:
-      return {
-        selected: false,
-        onGroupNameChange: undefined,
-        defaultOperatorCollapseOpen: false,
-        onOperatorSkillChange: undefined,
-        ActionList: <></>,
-      }
   }
 }
 

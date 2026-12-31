@@ -152,7 +152,7 @@
 }
 
 .selector {
-  width: 24rem;
+  width: min(24rem, 100vw - 16px);
 }
 
 .selectorBody {
@@ -167,4 +167,9 @@
 .option {
   width: 25%;
   padding-inline: 0.125rem;
+
+  &:has(:disabled) {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }

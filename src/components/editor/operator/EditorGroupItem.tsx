@@ -15,10 +15,6 @@ import { EditorOperatorItem } from './EditorOperatorItem'
 import s from './EditorPerformer.module.css'
 import card from '../EditorCard.module.css'
 
-export type GroupWithIdentifiedOperators = Omit<CopilotDocV1.Group, 'opers'> & {
-  opers: (CopilotDocV1.Operator & { id: UniqueIdentifier })[]
-}
-
 interface EditorGroupItemProps extends Partial<SortableItemProps> {
   group: CopilotDocV1.Group
   editing?: boolean

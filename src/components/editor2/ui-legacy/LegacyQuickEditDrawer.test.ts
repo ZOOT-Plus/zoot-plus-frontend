@@ -76,6 +76,27 @@ it('moves by ID even between same-name video groups and undoes in one step', asy
   expect(store.get(editorAtoms.groups)).toEqual([squad, target])
 })
 
+it('keeps a same-identity member in its own group until explicitly deselected', async () => {
+  const other = { id: 'other', name: 'Another', opers: [{ ...member, id: 'other-member', skill: 2 }] }
+  const store = await openSheet([squad, other])
+  const editor = sheet.sheetGroup.SheetOperatorEditor
+  fireEvent.click(screen.getAllByTitle(editor.edit_operator_info)[0])
+  await screen.findByText(editor.confirm)
+  const [current, incoming] = screen
+    .getAllByRole('button', { name: getLocalizedOperatorName(member.name) })
+    .filter((el) => el.closest('[data-popover]'))
+  expect(current.getAttribute('aria-pressed')).toBe('true')
+  expect(incoming.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(current)
+  expect(incoming.hasAttribute('disabled')).toBe(false)
+  fireEvent.click(incoming)
+  fireEvent.submit(screen.getByText(editor.confirm).closest('form')!)
+  expect(store.get(editorAtoms.groups)).toEqual([
+    { ...squad, opers: other.opers },
+    { ...other, opers: [] },
+  ])
+})
+
 it('edits a group skill in place, keeping its ID and requirements', async () => {
   const store = await openSheet([squad])
   fireEvent.click(screen.getByText(i18n.models.operator.skill_number({ count: 1 })))

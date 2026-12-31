@@ -3,16 +3,7 @@ import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { FC } from 'react'
 
 import { useTranslation } from '../../../../../i18n/i18n'
-import { Group, Operator } from '../../EditorSheet'
-import { GroupListModifyProp } from '../SheetGroup'
 import s from '../SheetGroup.module.css'
-
-export interface SheetGroupOperatorSelectProp {
-  existedOperator?: Operator[]
-  existedGroup?: Group[]
-  groupInfo: Group
-  groupUpdateHandle?: GroupListModifyProp['groupUpdateHandle']
-}
 
 interface CollapseButtonProps {
   isCollapse: boolean
@@ -32,6 +23,7 @@ export const CollapseButton: FC<CollapseButtonProps> = ({ isCollapse, onClick, d
           : t.components.editor.operator.sheet.sheetGroup.CollapseButton.expand
       }
       minimal
+      aria-expanded={isCollapse}
       className={s.toggle}
       disabled={disabled}
       onClick={onClick}

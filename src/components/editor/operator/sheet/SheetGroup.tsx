@@ -18,17 +18,8 @@ import { useSheet } from './SheetProvider'
 import { SheetGroupItem, SheetGroupItemProp } from './sheetGroup/SheetGroupItem'
 import s from './SheetGroup.module.css'
 
-export interface SheetGroupProps {}
-
-export interface GroupListModifyProp {
-  groupAddHandle?: (value: Group) => void
-  groupRemoveHandle?: (_id: string) => void
-  groupPinHandle?: (value: Group) => void
-  groupUpdateHandle?: (value: Group) => void
-}
-
 const EditorGroupName: FC = () => {
-  const t = useTranslation()
+  const t = useTranslation().components.editor.operator.sheet.SheetGroup
   const [groupName, setGroupName] = useState('')
 
   const { submitGroupInSheet } = useSheet()
@@ -37,42 +28,38 @@ const EditorGroupName: FC = () => {
     const name = groupName.trim()
     if (!name) {
       AppToaster.show({
-        message: t.components.editor.operator.sheet.SheetGroup.group_name_empty,
+        message: t.group_name_empty,
         intent: 'danger',
       })
-    } else {
-      if (submitGroupInSheet({ name })) setGroupName('')
+    } else if (submitGroupInSheet({ name })) {
+      setGroupName('')
     }
   }
 
   return (
-    <div className={s.newGroup}>
+    <form
+      className={s.newGroup}
+      onSubmit={(event) => {
+        event.preventDefault()
+        addGroupHandle()
+      }}
+    >
       <InputGroup
         type="text"
         value={groupName}
-        placeholder={t.components.editor.operator.sheet.SheetGroup.enter_group_name}
+        placeholder={t.enter_group_name}
         onChange={(e) => setGroupName(e.target.value)}
         fill
       />
       <div className={s.actions}>
-        <Button
-          minimal
-          icon={Check}
-          title={t.components.editor.operator.sheet.SheetGroup.add}
-          onClick={addGroupHandle}
-        />
-        <Button
-          minimal
-          icon={RotateCcw}
-          title={t.components.editor.operator.sheet.SheetGroup.reset}
-          onClick={() => setGroupName('')}
-        />
+        <Button minimal icon={Check} title={t.add} type="submit" />
+        <Button minimal icon={RotateCcw} title={t.reset} onClick={() => setGroupName('')} />
       </div>
-    </div>
+    </form>
   )
 }
 
-const SheetGroup: FC<SheetGroupProps> = () => {
+const SheetGroup: FC = () => {
   const t = useTranslation()
   const { existedGroups, existedOperators } = useSheet()
 
@@ -151,7 +138,7 @@ const SheetGroup: FC<SheetGroupProps> = () => {
   )
 }
 
-export const SheetGroupContainer: FC<SheetGroupProps> = () => {
+export const SheetGroupContainer: FC = () => {
   const t = useTranslation()
   return (
     <SheetContainerSkeleton title={t.components.editor.operator.sheet.SheetGroup.set_operator_groups} icon={Users}>
