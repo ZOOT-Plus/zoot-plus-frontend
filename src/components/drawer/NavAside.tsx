@@ -1,13 +1,10 @@
 import s from './NavAside.module.css'
-import links from '../../links.module.css'
-import clsx from 'clsx'
+import { ExternalLinks, NavLinks } from '../../links'
 import { Drawer } from 'components/ui/Dialog'
 import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
 import { FolderPlus, Info } from 'lucide-react'
-import { useLinks } from 'hooks/useLinks'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
 
 import { navAtom, toggleExpandNavAtom } from 'store/nav'
 
@@ -25,8 +22,6 @@ export const NavAside = () => {
 
   const [showOperationSetDialog, setShowOperationSetDialog] = useState(false)
 
-  const { NAV_LINKS, SOCIAL_LINKS, FRIENDLY_LINKS } = useLinks()
-
   if (!isLG) return null
 
   return (
@@ -42,20 +37,7 @@ export const NavAside = () => {
         scrollClassName={s.scroll}
       >
         <Menu className={s.menu}>
-          {NAV_LINKS.map((link) => (
-            <NavLink key={link.to} to={link.to} className={s.link}>
-              {({ isActive }) => (
-                <MenuItem
-                  key={link.to}
-                  icon={link.icon}
-                  active={isActive}
-                  text={link.label}
-                  className={s.item}
-                  onClick={() => toggleNav()}
-                />
-              )}
-            </NavLink>
-          ))}
+          <NavLinks className={s.item} onNavigate={() => toggleNav()} />
           <MenuDivider />
           <MenuItem
             icon={FolderPlus}
@@ -79,37 +61,7 @@ export const NavAside = () => {
           />
           <MenuDivider />
         </Menu>
-        <div className={clsx(links.group, s.section)}>
-          {SOCIAL_LINKS.map((link) => (
-            <a href={link.href} target="_blank" rel="noopener noreferrer">
-              {link.icon}
-              <span>{link.label}</span>
-            </a>
-          )).reduce((prev, curr) => (
-            <>
-              {prev}
-              <div className={links.separator}>·</div>
-              {curr}
-            </>
-          ))}
-        </div>
-        <div className={s.section}>
-          <div className={links.title}>{t.links.friendly_links}</div>
-          <div className={clsx(links.group, s.friends)}>
-            {FRIENDLY_LINKS.map((link) => (
-              <a href={link.href} target="_blank" rel="noopener noreferrer">
-                {link.icon}
-                <span>{link.label}</span>
-              </a>
-            )).reduce((prev, curr) => (
-              <>
-                {prev}
-                <div className={links.separator}>·</div>
-                {curr}
-              </>
-            ))}
-          </div>
-        </div>
+        <ExternalLinks className={s.section} />
       </Drawer>
 
       <OperationSetEditorDialog isOpen={showOperationSetDialog} onClose={() => setShowOperationSetDialog(false)} />

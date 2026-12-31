@@ -61,6 +61,7 @@
         background: color-mix(in srgb, currentColor 9%, transparent);
       }
       &:active,
+      &[aria-current='page'],
       &[data-active] {
         background: color-mix(in srgb, currentColor 16%, transparent);
       }

@@ -63,10 +63,6 @@
 }
 .link {
   margin-left: 0.5rem;
-  color: var(--ui-muted);
-  &:hover {
-    text-decoration: none;
-  }
 }
 @media (width < 640px) {
   .beta {

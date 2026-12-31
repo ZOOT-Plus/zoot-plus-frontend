@@ -1,9 +1,7 @@
 import s from './index.module.css'
-import links from '../links.module.css'
-import clsx from 'clsx'
+import { ExternalLinks } from '../links'
 import { Card } from 'components/ui/Display'
 import { Plus } from 'lucide-react'
-import { useLinks } from 'hooks/useLinks'
 import { ComponentType } from 'react'
 
 import { CardTitle } from 'components/CardTitle'
@@ -20,8 +18,7 @@ import { useCurrentSize } from '../utils/useCurrenSize'
 
 export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
   const { isMD } = useCurrentSize()
-  const { pages, links: linkLabels } = useTranslation()
-  const { SOCIAL_LINKS, FRIENDLY_LINKS } = useLinks()
+  const { pages } = useTranslation()
   return (
     <div className={s.page}>
       {isMD && <Ad />}
@@ -42,38 +39,7 @@ export const IndexPage: ComponentType = withGlobalErrorBoundary(() => {
 
           <AnnPanel className={s.section} />
 
-          <div className={clsx(links.group, s.section)}>
-            {SOCIAL_LINKS.map((link) => (
-              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
-                {link.icon}
-                <span>{link.label}</span>
-              </a>
-            )).reduce((prev, curr) => (
-              <>
-                {prev}
-                <div className={links.separator}>·</div>
-                {curr}
-              </>
-            ))}
-          </div>
-
-          <div className={s.section}>
-            <div className={links.title}>{linkLabels.friendly_links}</div>
-            <div className={clsx(links.group, s.friends)}>
-              {FRIENDLY_LINKS.map((link) => (
-                <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
-                  {link.icon}
-                  <span>{link.label}</span>
-                </a>
-              )).reduce((prev, curr) => (
-                <>
-                  {prev}
-                  <div className={links.separator}>·</div>
-                  {curr}
-                </>
-              ))}
-            </div>
-          </div>
+          <ExternalLinks className={s.section} />
 
           <Ad />
         </div>

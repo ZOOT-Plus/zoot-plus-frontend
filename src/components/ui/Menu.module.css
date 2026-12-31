@@ -36,6 +36,7 @@
     }
 
     &:hover,
+    &[aria-current='page'],
     &[data-highlighted],
     &[data-popup-open] {
       text-decoration: none;

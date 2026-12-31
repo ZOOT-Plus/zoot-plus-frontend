@@ -1,8 +1,7 @@
 import s from './AppLayout.module.css'
-import { Button } from 'components/ui/Button'
 import { Tag } from 'components/ui/Display'
-import { useLinks } from 'hooks/useLinks'
-import { Link, NavLink } from 'react-router-dom'
+import { NavLinks } from '../links'
+import { Link } from 'react-router-dom'
 import { FCC } from 'types'
 
 import { AccountManager } from 'components/AccountManager'
@@ -13,8 +12,6 @@ import { ThemeSwitchButton } from 'components/ThemeSwitchButton'
 import { NavAside } from 'components/drawer/NavAside'
 
 export const AppLayout: FCC = ({ children }) => {
-  const { NAV_LINKS } = useLinks()
-
   return (
     <div className={s.layout}>
       <nav className={s.navbar}>
@@ -29,15 +26,7 @@ export const AppLayout: FCC = ({ children }) => {
         <div className={s.divider} />
 
         <div className={s.desktop}>
-          {NAV_LINKS.map((link) => (
-            <NavLink key={link.to} to={link.to} className={s.link}>
-              {({ isActive }) => (
-                <Button minimal icon={link.icon} active={isActive}>
-                  {link.label}
-                </Button>
-              )}
-            </NavLink>
-          ))}
+          <NavLinks className={s.link} />
         </div>
 
         <div className={s.actions}>

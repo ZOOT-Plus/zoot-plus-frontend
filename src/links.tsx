@@ -1,7 +1,12 @@
 import s from './links.module.css'
 import { Icon } from 'components/ui/Icon'
 import { FilePenLine, Globe, House, Info, Pencil, Plus as PlusIcon, TrendingUp } from 'lucide-react'
-import { i18n, i18nDefer } from './i18n/i18n'
+import clsx from 'clsx'
+import { Fragment } from 'react'
+import { NavLink } from 'react-router-dom'
+import { useTranslation } from './i18n/i18n'
+import button from './components/ui/Button.module.css'
+import menu from './components/ui/Menu.module.css'
 
 // Simple Icons 9.19.0 (CC0): https://github.com/simple-icons/simple-icons
 const github = (
@@ -21,71 +26,82 @@ const qq = (
   </svg>
 )
 
-export const NAV_CONFIG = [
-  {
-    to: '/',
-    labelKey: i18nDefer.links.home,
-    icon: <Icon icon={House} />,
-  },
-  {
-    to: '/create',
-    labelKey: i18nDefer.links.create_job,
-    icon: <Icon icon={PlusIcon} />,
-  },
-  {
-    to: '/editor',
-    labelKey: i18nDefer.links.editor,
-    icon: <Icon icon={FilePenLine} />,
-  },
-  {
-    to: '/recommendations',
-    labelKey: i18nDefer.links.recommendations,
-    icon: <Icon icon={TrendingUp} />,
-  },
-  {
-    to: '/about',
-    labelKey: i18nDefer.links.about,
-    icon: <Icon icon={Info} />,
-  },
-]
+export function NavLinks({ className, onNavigate }: { className: string; onNavigate?: () => void }) {
+  const { links } = useTranslation()
+  const items = [
+    { to: '/', label: links.home, icon: House },
+    { to: '/create', label: links.create_job, icon: PlusIcon },
+    { to: '/editor', label: links.editor, icon: FilePenLine },
+    { to: '/recommendations', label: links.recommendations, icon: TrendingUp },
+    { to: '/about', label: links.about, icon: Info },
+  ]
 
-export const SOCIAL_CONFIG = [
-  {
-    icon: <Icon icon={Pencil} className={s.icon} size={12} />,
-    href: 'https://github.com/ZOOT-Plus/zoot-plus-frontend/issues/new/choose',
-    labelKey: i18nDefer.links.feedback,
-  },
-  {
-    icon: github,
-    href: 'https://github.com/ZOOT-Plus/zoot-plus-frontend',
-    labelKey: i18nDefer.links.frontend_repo,
-  },
-  {
-    icon: github,
-    href: 'https://github.com/ZOOT-Plus/ZootPlusBackend',
-    labelKey: i18nDefer.links.backend_repo,
-  },
-  {
-    icon: qq,
-    href: 'https://jq.qq.com/?_wv=1027&k=ElimpMzQ',
-    labelKey: () => i18n.links.creator_group({ groupNumber: '1169188429' }),
-  },
-]
+  return items.map(({ to, label, icon }) => (
+    <NavLink
+      key={to}
+      to={to}
+      className={clsx(onNavigate ? menu.item : button.button, className)}
+      role={onNavigate ? 'menuitem' : undefined}
+      data-variant="minimal"
+      data-intent="none"
+      onClick={onNavigate}
+      onKeyDown={(event) => {
+        if (event.key !== ' ') return
+        event.preventDefault()
+        if (!event.repeat) event.currentTarget.click()
+      }}
+    >
+      <Icon icon={icon} />
+      <span>{label}</span>
+    </NavLink>
+  ))
+}
 
-export const FRIENDLY_LINKS_CONFIG = [
-  {
-    icon: <Icon icon={Globe} className={s.icon} size={12} />,
-    href: 'https://map.ark-nights.com/',
-    labelKey: i18nDefer.links.map_site,
-  },
-  {
-    icon: <Icon icon={Globe} className={s.icon} size={12} />,
-    href: 'https://theresa.wiki/',
-    labelKey: i18nDefer.links.theresa_site,
-  },
-  {
-    icon: <Icon icon={Globe} className={s.icon} size={12} />,
-    href: 'https://ark.yituliu.cn/',
-    labelKey: i18nDefer.links.yituliu_site,
-  },
-]
+export function ExternalLinks({ className }: { className: string }) {
+  const { links } = useTranslation()
+  const social = [
+    {
+      icon: <Icon icon={Pencil} className={s.icon} size={12} />,
+      href: 'https://github.com/ZOOT-Plus/zoot-plus-frontend/issues/new/choose',
+      label: links.feedback,
+    },
+    { icon: github, href: 'https://github.com/ZOOT-Plus/zoot-plus-frontend', label: links.frontend_repo },
+    { icon: github, href: 'https://github.com/ZOOT-Plus/ZootPlusBackend', label: links.backend_repo },
+    {
+      icon: qq,
+      href: 'https://jq.qq.com/?_wv=1027&k=ElimpMzQ',
+      label: links.creator_group({ groupNumber: '1169188429' }),
+    },
+  ]
+  const globe = <Icon icon={Globe} className={s.icon} size={12} />
+  const friends = [
+    { icon: globe, href: 'https://map.ark-nights.com/', label: links.map_site },
+    { icon: globe, href: 'https://theresa.wiki/', label: links.theresa_site },
+    { icon: globe, href: 'https://ark.yituliu.cn/', label: links.yituliu_site },
+  ]
+
+  const renderLinks = (items: typeof social) =>
+    items.map(({ icon, href, label }, index) => (
+      <Fragment key={href}>
+        {index > 0 && (
+          <span aria-hidden className={s.separator}>
+            ·
+          </span>
+        )}
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {icon}
+          <span>{label}</span>
+        </a>
+      </Fragment>
+    ))
+
+  return (
+    <>
+      <div className={clsx(s.group, className)}>{renderLinks(social)}</div>
+      <div className={className}>
+        <div className={s.title}>{links.friendly_links}</div>
+        <div className={clsx(s.group, s.friends)}>{renderLinks(friends)}</div>
+      </div>
+    </>
+  )
+}
