@@ -13,6 +13,7 @@ import { navAtom, toggleExpandNavAtom } from 'store/nav'
 
 import { useTranslation } from '../../i18n/i18n'
 import { useCurrentSize } from '../../utils/useCurrenSize'
+import { OperationUploaderLauncher } from '../uploader/OperationUploaderLauncher'
 import { AnnPanel } from '../announcement/AnnPanel'
 import { OperationSetEditorDialog } from '../operation-set/OperationSetEditor'
 
@@ -65,6 +66,7 @@ export const NavAside = () => {
               toggleNav()
             }}
           />
+          <OperationUploaderLauncher menuClassName={s.item} />
           <AnnPanel
             trigger={({ handleClick }) => (
               <MenuItem

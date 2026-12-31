@@ -1,13 +1,9 @@
-.drawerTitle {
-  margin-left: 0.5rem;
-  margin-right: 1rem;
-}
-
 .content {
   height: 100%;
   overflow: auto;
   margin-right: 0.125rem;
-  padding: 2rem 2rem 1rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
   line-height: 1.625;
 }
 
@@ -36,13 +32,9 @@
 }
 
 .operationTitle {
-  color: rgb(0 0 0 / 60%);
+  color: var(--ui-muted);
 }
 
 .fileError {
-  color: #ef4444;
-}
-
-:global(html:is([data-theme='dark'], [data-theme='high-contrast'])) :is(.operationTitle, .fileError) {
-  color: var(--ui-text);
+  color: var(--ui-danger);
 }

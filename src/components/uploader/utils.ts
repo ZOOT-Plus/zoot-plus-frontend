@@ -10,7 +10,7 @@ import { formatError } from '../../utils/error'
 import { AppToaster } from '../Toaster'
 
 export async function parseOperationFile(file: File): Promise<object> {
-  if (file.type !== 'application/json') {
+  if (file.type !== 'application/json' && !/\.json$/i.test(file.name)) {
     throw new Error(i18n.components.uploader.utils.select_json_file)
   }
 

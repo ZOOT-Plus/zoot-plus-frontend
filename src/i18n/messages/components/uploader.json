@@ -13,8 +13,12 @@
       "en": "Please select files"
     },
     "contains_uploaded": {
-      "cn": "文件列表中包含已上传的文件，请重新选择",
-      "en": "File list contains already uploaded files, please select again"
+      "cn": "全部文件已上传",
+      "en": "All files uploaded"
+    },
+    "retry_failed": {
+      "cn": "重试失败项",
+      "en": "Retry failed uploads"
     },
     "file_errors": {
       "cn": "文件存在错误，请修改内容",
@@ -34,7 +38,7 @@
     },
     "upload_local_jobs": {
       "cn": "上传本地作业",
-      "en": "Upload local Jobs"
+      "en": "Upload local jobs"
     },
     "edit_before_upload_message": {
       "cn": "若需要在上传前进行编辑，请在作业编辑器的",
@@ -83,12 +87,6 @@
     "untitled": {
       "cn": "无标题",
       "en": "Untitled"
-    }
-  },
-  "OperationUploaderLauncher": {
-    "upload_local_jobs": {
-      "cn": "上传本地作业",
-      "en": "Upload local Jobs"
     }
   },
   "utils": {

@@ -1,5 +1,10 @@
 .portal {
   z-index: 10;
+
+  /* The menu sits below the navbar; its nested drawers must cover the close button area. */
+  &:has([role='dialog'][data-nested]) {
+    z-index: 21;
+  }
 }
 .backdrop {
   background: transparent;
