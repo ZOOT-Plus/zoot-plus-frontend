@@ -5,7 +5,7 @@ import * as Sentry from '@sentry/react'
 import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
 import { initAnalytics } from 'utils/analytics'
-import { Route, Routes } from 'react-router-dom'
+import { matchPath, Route, Routes, useLocation, useParams } from 'react-router-dom'
 
 import { withSuspensable } from 'components/Suspensable'
 import { ViewPage } from 'pages/view'
@@ -57,13 +57,21 @@ clearOutdatedSwrCache()
   }
 })()
 
-const RecommendationsPageLazy = withSuspensable(
-  lazy(() => import('./pages/recommendations').then((m) => ({ default: m.RecommendationsPage }))),
-)
-const CreatePageLazy = withSuspensable(lazy(() => import('./pages/create').then((m) => ({ default: m.CreatePage }))))
-const EditorPageLazy = withSuspensable(lazy(() => import('./pages/editor').then((m) => ({ default: m.EditorPage }))))
-const AboutPageLazy = withSuspensable(lazy(() => import('./pages/about').then((m) => ({ default: m.AboutPage }))))
-const ProfilePageLazy = withSuspensable(lazy(() => import('./pages/profile').then((m) => ({ default: m.ProfilePage }))))
+// Start the first route alongside the language catalog instead of waiting for it to render.
+function page(path: string, load: () => Promise<React.ComponentType>) {
+  const initial = matchPath(path, location.pathname) ? load() : undefined
+  // Suspensable handles the original rejection once React mounts.
+  void initial?.catch(() => {})
+  const Page = withSuspensable(lazy(async () => ({ default: await (initial ?? load()) })))
+  // Different IDs must not share a live form, undo history or an error boundary.
+  const DocumentPage = () => {
+    const { id } = useParams()
+    const { key, state } = useLocation()
+    // Publishing promotes the open v1 form to its new ID. Keep edits made during the request.
+    return <Page key={path === '/create/:id?' ? (state?.draftKey ?? key) : id} />
+  }
+  return <Route path={path} element={<DocumentPage />} />
+}
 
 const app = (
   <React.StrictMode>
@@ -71,14 +79,12 @@ const app = (
       <AppLayout>
         <Routes>
           <Route path="/" element={<IndexPage />} />
-          <Route path="/recommendations" element={<RecommendationsPageLazy />} />
-          <Route path="/create/:id" element={<CreatePageLazy />} />
-          <Route path="/create" element={<CreatePageLazy />} />
-          <Route path="/about" element={<AboutPageLazy />} />
-          <Route path="/profile/:id" element={<ProfilePageLazy />} />
+          {page('/recommendations', async () => (await import('./pages/recommendations')).RecommendationsPage)}
+          {page('/create/:id?', async () => (await import('./pages/create')).CreatePage)}
+          {page('/about', async () => (await import('./pages/about')).AboutPage)}
+          {page('/profile/:id', async () => (await import('./pages/profile')).ProfilePage)}
           <Route path="/operation/:id" element={<ViewPage />} />
-          <Route path="/editor" element={<EditorPageLazy />} />
-          <Route path="/editor/:id" element={<EditorPageLazy />} />
+          {page('/editor/:id?', async () => (await import('./pages/editor')).EditorPage)}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AppLayout>
