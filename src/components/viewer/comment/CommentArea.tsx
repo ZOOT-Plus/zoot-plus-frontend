@@ -20,8 +20,8 @@ import {
   isMainComment,
   traverseComments,
 } from '../../../models/comment'
-import { Operation } from '../../../models/operation'
-import { authAtom } from '../../../store/auth'
+import { Operation, OpRatingType } from '../../../models/operation'
+import { authAtom, useViewerId } from '../../../store/auth'
 import { formatError } from '../../../utils/error'
 import { formatDateTime, formatRelativeTime } from '../../../utils/times'
 import { wrapErrorMessage } from '../../../utils/wrapErrorMessage'
@@ -41,7 +41,7 @@ interface CommentAreaContext {
   operationOwned: boolean
   replyTo?: CommentInfo
   setReplyTo: (replyTo?: CommentInfo) => void
-  reload: () => void
+  reload: () => Promise<unknown>
 }
 
 export const CommentAreaContext = createContext<CommentAreaContext>({} as any)
@@ -228,7 +228,7 @@ const CommentActions = ({ className, comment }: { className?: string; comment: C
       deleteComment({ commentId: comment.commentId }),
     ).catch(console.warn)
 
-    reload()
+    void reload()
     setPending(false)
   }
 
@@ -277,25 +277,24 @@ const CommentActions = ({ className, comment }: { className?: string; comment: C
 
 const CommentRatingButtons = ({ comment }: { comment: CommentInfo }) => {
   const t = useTranslation()
-  const { commentId, like } = comment
+  const viewer = useViewerId()
+  const { commentId, like, ratingType } = comment
   const { reload } = useContext(CommentAreaContext)
-
+  const liked = ratingType === OpRatingType.Like
+  const disliked = ratingType === OpRatingType.Dislike
   const [pending, setPending] = useState(false)
 
   const rate = async (rating: CommentRating) => {
-    if (pending) {
-      return
-    }
-
+    if (pending) return
     setPending(true)
-
-    await wrapErrorMessage(
-      (e) => t.components.viewer.comment.rating_failed({ error: formatError(e) }),
-      rateComment({ commentId, rating }),
-    ).catch(console.warn)
-
-    reload()
-    setPending(false)
+    try {
+      await wrapErrorMessage(
+        (e) => t.components.viewer.comment.rating_failed({ error: formatError(e) }),
+        rateComment({ commentId, rating }, viewer).then(reload),
+      ).catch(console.warn)
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -304,18 +303,26 @@ const CommentRatingButtons = ({ comment }: { comment: CommentInfo }) => {
         minimal
         small
         className={s.like}
+        aria-pressed={liked}
+        aria-disabled={pending || undefined}
+        active={liked}
+        intent={liked ? 'success' : 'none'}
         aria-label={t.components.viewer.comment.like({ count: like || 0 })}
         icon={<OutlinedIcon icon={ThumbsUp} size={14} />}
-        onClick={() => rate(CommentRating.Like)}
+        onClick={() => rate(liked ? CommentRating.None : CommentRating.Like)}
       >
         {like || ''}
       </Button>
       <Button
         minimal
         small
+        aria-pressed={disliked}
+        aria-disabled={pending || undefined}
+        active={disliked}
+        intent={disliked ? 'danger' : 'none'}
         aria-label={t.components.viewer.comment.dislike}
         icon={<OutlinedIcon icon={ThumbsDown} size={14} />}
-        onClick={() => rate(CommentRating.Dislike)}
+        onClick={() => rate(disliked ? CommentRating.None : CommentRating.Dislike)}
       />
     </>
   )
@@ -340,7 +347,7 @@ const CommentTopButton = ({ comment }: { comment: MainCommentInfo }) => {
       topComment({ commentId, topping: !topping }),
     ).catch(console.warn)
 
-    reload()
+    void reload()
     setPending(false)
   }
 

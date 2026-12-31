@@ -48,16 +48,31 @@ const responses = {
       height: 6,
     },
   ],
-  '/comments/query': { ...list, total: 0, data: [] },
+  '/comments/rating': '成功',
 }
 
 async function check(page, theme, mobile) {
   const errors = []
+  const comment = {
+    comment_id: 71,
+    uploader_id: '8',
+    uploader: 'Reader',
+    message: 'Test comment',
+    upload_time: job.upload_time,
+    like: 3,
+    rating_type: 1,
+    sub_comments_infos: [],
+  }
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url())
     if (url.origin === origin) return route.continue()
-    const data = responses[url.pathname]
+    if (url.pathname === '/comments/rating' && route.request().method() === 'POST') {
+      assert.deepEqual(route.request().postDataJSON(), { comment_id: 71, rating: 'None' })
+      comment.rating_type = 0
+      comment.like--
+    }
+    const data = url.pathname === '/comments/query' ? { ...list, data: [comment] } : responses[url.pathname]
     if (!data) return route.abort()
     return route.fulfill({ json: { status_code: 200, data }, headers: { 'access-control-allow-origin': origin } })
   })
@@ -90,6 +105,15 @@ async function check(page, theme, mobile) {
     await actions.press('Space')
     assert.equal(await actions.getAttribute('aria-expanded'), 'false')
   }
+  const name = /^(Like comment|赞同评论)/
+  const like = drawer.getByRole('button', { name, pressed: true })
+  const selected = await like.evaluate((el) => getComputedStyle(el).color)
+  if (mobile) await like.tap()
+  else await like.press('Space')
+  const cleared = drawer.getByRole('button', { name, pressed: false })
+  assert.equal(await cleared.innerText(), '2')
+  await cleared.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
+  assert.notEqual(await cleared.evaluate((el) => getComputedStyle(el).color), selected)
   await page.keyboard.press('Escape')
   await drawer.waitFor({ state: 'hidden' })
   if (!mobile) await page.waitForFunction((el) => el === document.activeElement, await link.elementHandle())

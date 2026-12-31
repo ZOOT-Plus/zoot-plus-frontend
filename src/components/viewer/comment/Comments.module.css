@@ -79,7 +79,7 @@
 }
 
 .actions [data-button] {
-  color: #94a3b8;
+  color: var(--intent-text, #94a3b8);
 }
 
 .actionText {

@@ -79,7 +79,7 @@ export const CommentForm = ({
       })(),
     ).catch(console.warn)
 
-    reload()
+    void reload()
     setIsSubmitting(false)
   }
 
