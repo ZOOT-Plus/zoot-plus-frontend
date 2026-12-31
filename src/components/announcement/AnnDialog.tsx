@@ -1,8 +1,8 @@
 import s from './AnnDialog.module.css'
 import { Button } from 'components/ui/Button'
 import { Dialog, DialogBody, DialogFooter, DialogProps } from 'components/ui/Dialog'
-import { NonIdealState } from 'components/ui/Display'
-import { CircleHelp, Info } from 'lucide-react'
+import { NonIdealState, Spinner } from 'components/ui/Display'
+import { CircleHelp, Info, RefreshCw } from 'lucide-react'
 import { FC, lazy } from 'react'
 
 import { announcementBaseURL } from '../../apis/announcement'
@@ -15,20 +15,29 @@ const Markdown = withSuspensable(lazy(() => import('../Markdown').then((m) => ({
 
 interface AnnDialogProps extends DialogProps {
   sections?: AnnouncementSection[]
+  failure?: string
+  retry?: () => void
 }
 
-export const AnnDialog: FC<AnnDialogProps> = ({ sections, ...dialogProps }) => {
+export const AnnDialog: FC<AnnDialogProps> = ({ sections, failure, retry, ...dialogProps }) => {
   const t = useTranslation()
   const content = sections?.map(({ raw }) => raw).join('\n\n')
 
   return (
     <Dialog title={t.components.announcement.AnnDialog.title} icon={Info} {...dialogProps}>
       <DialogBody>
-        {content ? (
+        {failure ? (
+          <NonIdealState
+            title={failure}
+            action={<Button icon={RefreshCw} text={t.components.Suspensable.retry} onClick={retry} />}
+          />
+        ) : !sections ? (
+          <Spinner aria-label={t.components.Suspensable.loading} />
+        ) : content ? (
           <Markdown
             baseUrl={announcementBaseURL}
             headingSuffix={(index) => {
-              const time = sections?.[index]?.meta?.time
+              const time = sections[index]?.meta?.time
               return (
                 time && (
                   <span className={s.time} title={formatDateTime(time)}>

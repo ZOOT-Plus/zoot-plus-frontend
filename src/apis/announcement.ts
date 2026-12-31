@@ -16,7 +16,10 @@ export function useAnnouncement() {
     announcementURL,
     (url) =>
       fetch(url)
-        .then((res) => res.text())
+        .then((res) => {
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          return res.text()
+        })
         .catch((e) => {
           if ((e as Error).message === 'Failed to fetch') {
             throw new Error(i18n.apis.announcement.network_error)

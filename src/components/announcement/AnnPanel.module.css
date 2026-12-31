@@ -1,3 +1,11 @@
+.panel {
+  position: relative;
+}
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
 .summary {
   display: flex;
 }
