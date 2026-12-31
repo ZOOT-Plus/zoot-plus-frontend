@@ -1,4 +1,4 @@
-import { Alert, Collapse } from 'components/ui/Dialog'
+import { Alert } from 'components/ui/Dialog'
 import { Button } from 'components/ui/Button'
 import { Callout, Card, H3, H4, H5, H6, NonIdealState, Spinner } from 'components/ui/Display'
 import { Icon } from 'components/ui/Icon'
@@ -22,7 +22,7 @@ import { useOperations, type OperationsData } from 'apis/operation'
 import { deleteOperationSet, useOperationSet, useRefreshOperationSets } from 'apis/operation-set'
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
-import { ComponentType, FC, Suspense, useEffect, useState, useId } from 'react'
+import { ComponentType, FC, Suspense, useEffect, useState } from 'react'
 
 import { FactItem } from 'components/FactItem'
 import { OperationListView } from 'components/OperationList'
@@ -33,7 +33,6 @@ import { withSuspensable } from 'components/Suspensable'
 import { AppToaster } from 'components/Toaster'
 import { DrawerLayout } from 'components/drawer/DrawerLayout'
 import { OperationSetEditorDialog } from 'components/operation-set/OperationSetEditor'
-import { OperatorsAndGroupsHelpNote } from 'components/viewer/OperatorsAndGroupsHelpNote'
 import { CopilotDocV1 } from 'models/copilot.schema'
 import { Operation } from 'models/operation'
 import { OPERATORS } from 'models/operator'
@@ -45,6 +44,7 @@ import { i18nDefer, useTranslation } from '../../i18n/i18n'
 import { formatError } from '../../utils/error'
 import { UserName } from '../UserName'
 import { CopyShortCodeButton } from './CopyShortCodeButton'
+import { ViewerSection } from './ViewerSection'
 import s from './Viewer.module.css'
 
 const ManageMenu: FC<{
@@ -132,19 +132,6 @@ export const OperationSetViewer: ComponentType<{
       id: operationSetId,
       suspense: true,
     })
-
-    useEffect(() => {
-      // on finished loading, scroll to #fragment if any
-      if (operationSet) {
-        const fragment = window.location.hash
-        if (fragment) {
-          const el = document.querySelector(fragment)
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth' })
-          }
-        }
-      }
-    }, [operationSet])
 
     const [auth] = useAtom(authAtom)
 
@@ -267,58 +254,40 @@ function useOperationSetOperations(operationSet: OperationSet) {
 
 function OperationSetViewerOperatorsSection({ operationSet }: { operationSet: OperationSet }) {
   const t = useTranslation()
-  const [showOperators, setShowOperators] = useState(true)
-  const operatorsContentId = useId()
   const exceedsAggregationLimit = operationSet.copilotIds.length > 50
 
   return (
     <div className={s.section}>
-      <H4 className={s.operatorsTitle}>
-        <button
-          type="button"
-          className={s.operatorsToggle}
-          aria-expanded={showOperators}
-          aria-controls={operatorsContentId}
-          onClick={() => setShowOperators((visible) => !visible)}
-        >
-          {t.components.viewer.OperationSetViewer.operators_and_groups}
-          <Icon icon={ChevronDown} className={clsx(s.chevron, showOperators && s.expanded)} />
-        </button>
-      </H4>
-      <OperatorsAndGroupsHelpNote />
-
-      <div id={operatorsContentId}>
-        <Collapse isOpen={showOperators}>
-          {exceedsAggregationLimit ? (
-            <Callout intent="warning" className={s.limitNotice}>
-              {t.components.viewer.OperationSetViewer.operations_over_limit}
-            </Callout>
-          ) : (
-            <ErrorBoundary
-              key={operationSet.id}
-              fallback={({ error }) => (
-                <NonIdealState
-                  icon={CircleAlert}
-                  title={t.components.Suspensable.loadFailed}
-                  description={formatError(error)}
-                  className={s.loadError}
-                />
-              )}
+      <ViewerSection kind="operators" title={t.components.viewer.OperationSetViewer.operators_and_groups}>
+        {exceedsAggregationLimit ? (
+          <Callout intent="warning" className={s.limitNotice}>
+            {t.components.viewer.OperationSetViewer.operations_over_limit}
+          </Callout>
+        ) : (
+          <ErrorBoundary
+            key={operationSet.id}
+            fallback={({ error }) => (
+              <NonIdealState
+                icon={CircleAlert}
+                title={t.components.Suspensable.loadFailed}
+                description={formatError(error)}
+                className={s.loadError}
+              />
+            )}
+          >
+            <Suspense
+              fallback={
+                <div className={s.loading}>
+                  <Spinner size={20} />
+                  <span>{t.components.viewer.OperationSetViewer.loading_task_set}</span>
+                </div>
+              }
             >
-              <Suspense
-                fallback={
-                  <div className={s.loading}>
-                    <Spinner size={20} />
-                    <span>{t.components.viewer.OperationSetViewer.loading_task_set}</span>
-                  </div>
-                }
-              >
-                <OperationSetViewerOperatorsLoader operationSet={operationSet} />
-              </Suspense>
-            </ErrorBoundary>
-          )}
-        </Collapse>
-      </div>
+              <OperationSetViewerOperatorsLoader operationSet={operationSet} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </ViewerSection>
     </div>
   )
 }

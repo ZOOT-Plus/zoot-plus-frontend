@@ -1,6 +1,5 @@
 import { AnchorButton, Button, ButtonGroup } from 'components/ui/Button'
 import { Card, H3, H4, H6, NonIdealState, Tag } from 'components/ui/Display'
-import { Collapse } from 'components/ui/Dialog'
 import { Icon } from 'components/ui/Icon'
 import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
 import { Popover, Tooltip } from 'components/ui/Popover'
@@ -28,7 +27,7 @@ import { ErrorBoundary } from '@sentry/react'
 import { banComments, deleteOperation, rateOperation, useOperation, useRefreshOperations } from 'apis/operation'
 import clsx from 'clsx'
 import { useAtom } from 'jotai'
-import { ComponentType, FC, useEffect, useId, useState } from 'react'
+import { ComponentType, FC, useEffect } from 'react'
 import { handleDownloadJSON } from 'services/operation'
 import { BanCommentsStatusEnum, CopilotSetStatus } from 'zoot-plus-client'
 
@@ -42,7 +41,6 @@ import { AppToaster } from 'components/Toaster'
 import { DrawerLayout } from 'components/drawer/DrawerLayout'
 import { EDifficultyLevel } from 'components/entity/ELevel'
 import { OperationRating } from 'components/viewer/OperationRating'
-import { OperatorsAndGroupsHelpNote } from 'components/viewer/OperatorsAndGroupsHelpNote'
 import { CopilotType, OpRatingType, Operation } from 'models/operation'
 import { authAtom } from 'store/auth'
 import { wrapErrorMessage } from 'utils/wrapErrorMessage'
@@ -61,6 +59,7 @@ import { Confirm } from '../Confirm'
 import { UserName } from '../UserName'
 import { CommentArea } from './comment/CommentArea'
 import { CopyShortCodeButton } from './CopyShortCodeButton'
+import { ViewerSection } from './ViewerSection'
 import s from './Viewer.module.css'
 
 const ManageMenu: FC<{
@@ -220,20 +219,10 @@ export const OperationViewer: ComponentType<{
       suspense: true,
     })
 
-    useEffect(() => {
-      // on finished loading, scroll to #fragment if any
-      if (operation) {
-        const fragment = window.location.hash
-        if (fragment) {
-          const el = document.querySelector(fragment)
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth' })
-          }
-        }
-      }
-    }, [operation])
-
     const { data: levels } = useLevels()
+    useEffect(() => {
+      if (window.location.hash === '#comment') document.getElementById('comment')?.scrollIntoView()
+    }, [operationId])
 
     const [auth] = useAtom(authAtom)
 
@@ -439,12 +428,10 @@ function OperationViewerInner({
 
       <div className={s.divider} />
 
-      <div className={s.section}>
+      <div id="comment" className={s.section}>
         {operation.commentStatus === BanCommentsStatusEnum.Disabled ? (
           <>
-            <H4 className={s.commentsHeading} id="comment">
-              {t.components.viewer.OperationViewer.comments}
-            </H4>
+            <H4 className={s.commentsHeading}>{t.components.viewer.OperationViewer.comments}</H4>
             <NonIdealState
               icon={Network}
               title={t.components.viewer.OperationViewer.comments_closed}
@@ -460,108 +447,86 @@ function OperationViewerInner({
 }
 function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
   const t = useTranslation()
-  const [showOperators, setShowOperators] = useState(true)
-  const [showActions, setShowActions] = useState(false)
   const [gridMode, setGridMode] = useAtom(gridModeAtom)
-  const operatorsContentId = useId()
 
   const isVideo = operation.type === CopilotType.VIDEO
 
   return (
     <div>
-      <H4 className={s.operatorsTitle}>
-        <button
-          type="button"
-          className={s.operatorsToggle}
-          aria-expanded={showOperators}
-          aria-controls={operatorsContentId}
-          onClick={() => setShowOperators((v) => !v)}
-        >
-          {t.components.viewer.OperationViewer.operators_and_groups}
-          <Icon icon={ChevronDown} className={clsx(s.chevron, showOperators && s.expanded)} />
-        </button>
-      </H4>
-      <OperatorsAndGroupsHelpNote />
-      <div id={operatorsContentId}>
-        <Collapse isOpen={showOperators}>
-          <div className={clsx(s.operators, s.operatorList)}>
-            {!operation.parsedContent.opers?.length && !operation.parsedContent.groups?.length && (
-              <NonIdealState
-                className={s.empty}
-                title={t.components.viewer.OperationViewer.no_operators}
-                description={t.components.viewer.OperationViewer.no_operators_added}
-                icon={Slash}
-                layout="horizontal"
-              />
-            )}
-            {operation.parsedContent.opers?.map((operator) => (
-              <OperatorCard key={operator.name} operator={operator} />
-            ))}
-          </div>
-          <div className={s.groups}>
-            {operation.parsedContent.groups?.map((group) => (
-              <Card elevation={1} className={s.group} key={group.name}>
-                <H6 className={s.groupTitle}>{group.name}</H6>
-                <div className={s.groupMembers}>
-                  {group.opers?.filter(Boolean).map((operator) => (
-                    <OperatorCard key={operator.name} operator={operator} />
-                  ))}
-
-                  {group.opers?.filter(Boolean).length === 0 && (
-                    <span className={s.emptyGroup}>{t.components.viewer.OperationViewer.no_operator}</span>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </div>
-        </Collapse>
-      </div>
-
-      <div className={s.actionsHeader}>
-        {isVideo ? (
-          <H4 className={s.videoTitle}>{t.components.viewer.OperationViewer.video_guide}</H4>
-        ) : (
-          <>
-            <H4 className={s.actionsToggle} onClick={() => setShowActions((v) => !v)}>
-              {t.components.viewer.OperationViewer.action_sequence}
-              <Icon icon={ChevronDown} className={clsx(s.chevron, showActions && s.expanded)} />
-            </H4>
-            {showActions && (
-              <Switch
-                checked={gridMode}
-                onChange={(e) => setGridMode(e.currentTarget.checked)}
-                label={t.components.viewer.OperationViewer.grid_mode}
-                className={s.gridMode}
-                innerLabel={t.components.viewer.OperationViewer.grid_off}
-                innerLabelChecked={t.components.viewer.OperationViewer.grid_on}
-              />
-            )}
-          </>
-        )}
-      </div>
-      {isVideo ? (
-        <div className={s.video}>
-          {operation.videoUrl ? (
-            <AnchorButton
-              large
-              intent="primary"
-              icon={Video}
-              href={operation.videoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              text={t.components.viewer.OperationViewer.watch_video}
-            />
-          ) : (
+      <ViewerSection kind="operators" title={t.components.viewer.OperationViewer.operators_and_groups}>
+        <div className={clsx(s.operators, s.operatorList)}>
+          {!operation.parsedContent.opers?.length && !operation.parsedContent.groups?.length && (
             <NonIdealState
               className={s.empty}
-              title={t.components.viewer.OperationViewer.no_video}
+              title={t.components.viewer.OperationViewer.no_operators}
+              description={t.components.viewer.OperationViewer.no_operators_added}
               icon={Slash}
               layout="horizontal"
             />
           )}
+          {operation.parsedContent.opers?.map((operator) => (
+            <OperatorCard key={operator.name} operator={operator} />
+          ))}
         </div>
+        <div className={s.groups}>
+          {operation.parsedContent.groups?.map((group) => (
+            <Card elevation={1} className={s.group} key={group.name}>
+              <H6 className={s.groupTitle}>{group.name}</H6>
+              <div className={s.groupMembers}>
+                {group.opers?.filter(Boolean).map((operator) => (
+                  <OperatorCard key={operator.name} operator={operator} />
+                ))}
+
+                {group.opers?.filter(Boolean).length === 0 && (
+                  <span className={s.emptyGroup}>{t.components.viewer.OperationViewer.no_operator}</span>
+                )}
+              </div>
+            </Card>
+          ))}
+        </div>
+      </ViewerSection>
+
+      {isVideo ? (
+        <>
+          <div className={s.actionsHeader}>
+            <H4 className={s.videoTitle}>{t.components.viewer.OperationViewer.video_guide}</H4>
+          </div>
+          <div className={s.video}>
+            {operation.videoUrl ? (
+              <AnchorButton
+                large
+                intent="primary"
+                icon={Video}
+                href={operation.videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                text={t.components.viewer.OperationViewer.watch_video}
+              />
+            ) : (
+              <NonIdealState
+                className={s.empty}
+                title={t.components.viewer.OperationViewer.no_video}
+                icon={Slash}
+                layout="horizontal"
+              />
+            )}
+          </div>
+        </>
       ) : (
-        <Collapse isOpen={showActions}>
+        <ViewerSection
+          kind="actions"
+          title={t.components.viewer.OperationViewer.action_sequence}
+          toolbar={
+            <Switch
+              checked={gridMode}
+              onChange={(e) => setGridMode(e.currentTarget.checked)}
+              label={t.components.viewer.OperationViewer.grid_mode}
+              className={s.gridMode}
+              innerLabel={t.components.viewer.OperationViewer.grid_off}
+              innerLabelChecked={t.components.viewer.OperationViewer.grid_on}
+            />
+          }
+        >
           {operation.parsedContent.actions?.length ? (
             <>
               <HelperText className={s.hint}>
@@ -594,7 +559,7 @@ function OperationViewerInnerDetails({ operation }: { operation: Operation }) {
               layout="horizontal"
             />
           )}
-        </Collapse>
+        </ViewerSection>
       )}
     </div>
   )

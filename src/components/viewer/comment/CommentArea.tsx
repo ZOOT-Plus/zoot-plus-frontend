@@ -83,9 +83,7 @@ export const CommentArea = withSuspensable(function ViewerComments({ operationId
   return (
     <CommentAreaContext.Provider value={contextValue}>
       <div>
-        <H4 className={s.heading} id="comment">
-          {t.components.viewer.OperationViewer.comments_count({ count: total })}
-        </H4>
+        <H4 className={s.heading}>{t.components.viewer.OperationViewer.comments_count({ count: total })}</H4>
         <CommentForm primary className={s.newComment} maxLength={maxLength} />
         {comments?.map((comment) => (
           <MainComment key={comment.commentId} className={s.thread} comment={comment}>
