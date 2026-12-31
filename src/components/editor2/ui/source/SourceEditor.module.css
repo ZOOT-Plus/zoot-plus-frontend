@@ -67,11 +67,21 @@
     }
   }
 }
-.idle [data-progress] {
-  transition: none;
+@keyframes countdown {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 .countdown [data-progress] {
-  transition: stroke-dashoffset var(--countdown) linear;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: countdown var(--countdown) linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    stroke-dashoffset: 0.5;
+  }
 }
 .recovery {
   max-width: 1280px;

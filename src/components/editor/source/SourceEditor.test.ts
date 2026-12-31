@@ -67,3 +67,15 @@ it('accepts incomplete drafts and leaves semantic validation to the form', () =>
   fireEvent.blur(input)
   expect(screen.getByText('Draft', { selector: 'output' })).toBeTruthy()
 })
+
+it('keeps incomplete JSON until the user explicitly discards it', async () => {
+  const input = openSource()
+  fireEvent.change(input, { target: { value: '{"doc":' } })
+  fireEvent.keyDown(input, { key: 'Escape' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+  expect(await screen.findByDisplayValue('{"doc":')).toBe(input)
+  fireEvent.keyDown(input, { key: 'Escape' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(screen.getByRole('status').textContent).toBe('Original')
+})

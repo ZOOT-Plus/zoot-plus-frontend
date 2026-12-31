@@ -1,17 +1,16 @@
 import { Button, ButtonProps } from 'components/ui/Button'
-import { Callout, Card, H4, H6, Spinner } from 'components/ui/Display'
-import { Drawer } from 'components/ui/Dialog'
+import { Callout, Card, H4, Spinner } from 'components/ui/Display'
 import { FormGroup } from 'components/ui/Forms'
 import { Icon } from 'components/ui/Icon'
 import { Popover } from 'components/ui/Popover'
 import { Ban, Braces, Check, ChevronDown, CircleAlert, SquarePen, TriangleAlert } from 'lucide-react'
 import { useAtom, useStore } from 'jotai'
 import { debounce, noop } from 'lodash-es'
-import { FC, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { FC, forwardRef, useEffect, useImperativeHandle, useReducer, useRef, useState } from 'react'
 
 import { useTranslation } from '../../../../i18n/i18n'
 import { formatError } from '../../../../utils/error'
-import { Confirm } from '../../../Confirm'
+import { SourceDrawer } from '../../../editor/source/SourceDrawer'
 import { DrawerLayout } from '../../../drawer/DrawerLayout'
 import { NumericInput2 } from '../../../editor/NumericInput2'
 import { SourceEditorToolbar } from '../../../editor/source/SourceEditorHeader'
@@ -23,18 +22,14 @@ import { formatSourceErrors, parseSourceText, SourceEditorSubmitter, useSourceEd
 import { IssuesDisplay } from '../Validator'
 import s from './SourceEditor.module.css'
 
-interface SourceEditorHandle {
-  requestClose: () => 'unsaved' | void
-}
-
-const SourceEditor = forwardRef<SourceEditorHandle>((_, ref) => {
+const SourceEditor = forwardRef<() => boolean>((_, ref) => {
   const t = useTranslation()
   const store = useStore()
   const [text] = useState(() => JSON.stringify(toMaaOperation(store.get(editorAtoms.operation)), null, 2))
   const [config, setConfig] = useAtom(editorAtoms.config)
   const [timeoutDraft, setTimeoutDraft] = useState<number | ''>()
   const workspaceRef = useRef<SourceEditorSubmitter>(null)
-  const syncCountdownRef = useRef<CountdownSpinnerHandle>(null)
+  const syncCountdownRef = useRef<() => void>(null)
   const autoSyncEnabled = config.sourceEditorSyncTimeout > 0
   const { sync, syncState, requestSync } = useSourceEditorSync(workspaceRef, config.sourceEditorSyncTimeout)
 
@@ -45,20 +40,14 @@ const SourceEditor = forwardRef<SourceEditorHandle>((_, ref) => {
     setConfig({ sourceEditorSyncTimeout: timeoutDraft === '' ? 0 : Math.max(0, timeoutDraft) })
   }
 
-  useImperativeHandle(ref, () => ({
-    requestClose: () => {
-      sync()
-      const result = sync.flush()
-      if (result === false) {
-        return 'unsaved'
-      }
-      return undefined
-    },
-  }))
+  useImperativeHandle(ref, () => () => {
+    sync()
+    return sync.flush() !== false
+  })
 
   const handleChange = () => {
     if (autoSyncEnabled) {
-      syncCountdownRef.current?.restart()
+      syncCountdownRef.current?.()
       requestSync()
     }
   }
@@ -129,40 +118,24 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
   ({ initialText, onChange, toolbar }, ref) => {
     const t = useTranslation()
     const [text, setText] = useState(initialText)
-    const [errors, setErrors] = useState<string[]>([])
-    const [warnings, setWarnings] = useState<string[]>([])
     const store = useStore()
-
-    const parse = useCallback(
-      (text: string): ParsedOperation | undefined => {
-        const result = parseSourceText(text, store.get(editorAtoms.metadata).type)
-        setErrors(result.errors)
-        setWarnings(result.warnings)
-        return result.parsed
-      },
-      [store],
-    )
+    const parse = () => parseSourceText(text, store.get(editorAtoms.metadata).type)
+    const [{ errors, warnings }, setIssues] = useState(parse)
 
     useImperativeHandle(ref, () => ({
       submit: (onSubmit) => {
-        const parsed = parse(text)
-        if (!parsed) return false
+        const result = parse()
+        setIssues(result)
+        if (!result.parsed) return false
         try {
-          onSubmit(parsed)
+          onSubmit(result.parsed)
+          return true
         } catch (e) {
-          setErrors(formatSourceErrors(e))
+          setIssues({ errors: formatSourceErrors(e), warnings: result.warnings })
           return false
         }
-        return true
       },
     }))
-
-    // this effect should only run once on mount to show validation errors for the initial text,
-    // so we intentionally do not put anything in the dependency array
-    useEffect(() => {
-      parse(text)
-      // oxlint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
 
     const handleChange = (text: string) => {
       setText(text)
@@ -218,7 +191,13 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
               </details>
             ) : null}
           </Callout>
-          <textarea className={s.source} value={text} onChange={(e) => handleChange(e.target.value)} />
+          <textarea
+            aria-label={t.components.editor.source.SourceEditorHeader.edit_json}
+            spellCheck={false}
+            className={s.source}
+            value={text}
+            onChange={(e) => handleChange(e.target.value)}
+          />
         </div>
       </DrawerLayout>
     )
@@ -226,91 +205,46 @@ const SourceEditorWorkspace = forwardRef<SourceEditorSubmitter, SourceEditorWork
 )
 SourceEditorWorkspace.displayName = 'SourceEditorWorkspace'
 
-interface CountdownSpinnerHandle {
-  restart: () => void
-}
+// Restart the CSS animation on each keystroke without rerendering the workspace.
+const CountdownSpinner = forwardRef<() => void, { countdown: number }>(({ countdown }, ref) => {
+  const [revision, restart] = useReducer((n) => n + 1, 0)
+  useImperativeHandle(ref, () => restart)
+  return (
+    <Spinner
+      key={revision}
+      size={16}
+      className={s.countdown}
+      style={{ ['--countdown' as string]: `${countdown}ms` }}
+      value={1}
+    />
+  )
+})
 
-const CountdownSpinner = memo(
-  forwardRef<CountdownSpinnerHandle, { countdown: number }>(({ countdown }, ref) => {
-    const [phase, setPhase] = useState<'idle' | 'active'>('idle')
-    const [value, setValue] = useState(0)
-
-    useImperativeHandle(ref, () => ({
-      restart: () => {
-        setPhase('idle')
-        setValue(0)
-      },
-    }))
-
-    useEffect(() => {
-      if (value !== 1) {
-        setValue(1)
-        if (phase === 'idle') {
-          setPhase('active')
-        }
-      }
-    }, [phase, value])
-
-    return (
-      <Spinner
-        size={16}
-        className={phase === 'idle' ? s.idle : s.countdown}
-        style={{
-          ['--countdown' as string]: `${countdown}ms`,
-        }}
-        value={value}
-      />
-    )
-  }),
-)
-
-interface SourceEditorButtonProps extends ButtonProps {
-  className?: string
-}
-
-export const SourceEditorButton: FC<SourceEditorButtonProps> = memo(({ className, ...buttonProps }) => {
+export function SourceEditorButton(props: ButtonProps) {
   const t = useTranslation()
   const [isOpen, setIsOpen] = useAtom(editorAtoms.sourceEditorIsOpen)
-  const sourceEditorRef = useRef<SourceEditorHandle>(null)
+  const flush = useRef<() => boolean>(null)
 
   return (
     <>
       <Button
-        className={className}
         icon={SquarePen}
         text={t.components.editor2.SourceEditor.edit_json}
-        {...buttonProps}
+        {...props}
         onClick={() => setIsOpen(true)}
       />
-      <Confirm
-        intent="danger"
-        confirmButtonText={t.common.close}
-        onConfirm={() => setIsOpen(false)}
-        trigger={({ handleClick }) => (
-          <Drawer
-            className={s.drawer}
-            size={'90%'}
-            isOpen={isOpen}
-            onClose={async () => {
-              const result = sourceEditorRef.current?.requestClose()
-              if (result === 'unsaved') {
-                handleClick()
-              } else {
-                setIsOpen(false)
-              }
-            }}
-          >
-            {isOpen && <SourceEditor ref={sourceEditorRef} />}
-          </Drawer>
-        )}
+      <SourceDrawer
+        className={s.drawer}
+        size="90%"
+        open={isOpen}
+        flush={() => flush.current?.() !== false}
+        close={() => setIsOpen(false)}
       >
-        <H6>{t.components.editor2.SourceEditor.unsaved_changes}</H6>
-        <p>{t.components.editor2.SourceEditor.unsaved_warning}</p>
-      </Confirm>
+        <SourceEditor ref={flush} />
+      </SourceDrawer>
     </>
   )
-})
-SourceEditorButton.displayName = 'SourceEditorButton'
+}
 
 const RECOVERY_VALIDATION_DELAY = 500
 
@@ -321,40 +255,27 @@ export const SourceEditorForRecovery: FC<{ input: string; onRecover: (parsed: Pa
   const t = useTranslation()
   const [validationState, setValidationState] = useState<'idle' | 'pending' | 'failed'>('idle')
   const workspaceRef = useRef<SourceEditorSubmitter>(null)
-  const validationCountdownRef = useRef<CountdownSpinnerHandle>(null)
+  const validationCountdownRef = useRef<() => void>(null)
 
-  const validate = useMemo(
-    () =>
-      debounce(() => {
-        if (!workspaceRef.current) {
-          return
-        }
-        const success = workspaceRef.current.submit(noop)
-        setValidationState(success ? 'idle' : 'failed')
-      }, RECOVERY_VALIDATION_DELAY),
-    [],
+  const [validate] = useState(() =>
+    debounce(() => {
+      if (workspaceRef.current) setValidationState(workspaceRef.current.submit(noop) ? 'idle' : 'failed')
+    }, RECOVERY_VALIDATION_DELAY),
   )
 
-  useEffect(() => {
-    return () => {
-      validate.flush()
-    }
-  }, [validate])
+  useEffect(() => () => validate.cancel(), [validate])
 
   const handleChange = () => {
     setValidationState('pending')
-    validationCountdownRef.current?.restart()
+    validationCountdownRef.current?.()
     validate()
   }
 
   const submit = () => {
-    if (validationState === 'pending' || !workspaceRef.current) {
-      return
-    }
-    const success = workspaceRef.current?.submit((parsed) => {
-      onRecover(parsed)
-    })
-    if (!success) {
+    if (!workspaceRef.current) return
+    validate.cancel()
+    if (!workspaceRef.current.submit(onRecover)) {
+      setValidationState('failed')
       AppToaster.show({
         intent: 'danger',
         message: t.components.editor2.SourceEditor.recovery_submit_failed,

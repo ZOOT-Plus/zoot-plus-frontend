@@ -1,9 +1,9 @@
 import { Button } from 'components/ui/Button'
-import { Drawer } from 'components/ui/Dialog'
 import { SquarePen } from 'lucide-react'
 import { FC, useRef, useState } from 'react'
 
 import { useTranslation } from '../../../i18n/i18n'
+import { SourceDrawer } from './SourceDrawer'
 import { SourceEditor, SourceEditorProps } from './SourceEditor'
 
 interface SourceEditorButtonProps extends SourceEditorProps {
@@ -13,7 +13,7 @@ interface SourceEditorButtonProps extends SourceEditorProps {
 export const SourceEditorButton: FC<SourceEditorButtonProps> = ({ className, triggerValidation, ...editorProps }) => {
   const t = useTranslation()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const flushRef = useRef<() => void>(null)
+  const flushRef = useRef<() => boolean>(null)
 
   return (
     <>
@@ -27,17 +27,14 @@ export const SourceEditorButton: FC<SourceEditorButtonProps> = ({ className, tri
           setDrawerOpen(true)
         }}
       />
-      <Drawer
-        isOpen={drawerOpen}
+      <SourceDrawer
+        open={drawerOpen}
         size="clamp(50%, 28rem, 90%)"
-        onClose={() => {
-          // Escape can unmount the textarea without a blur event.
-          flushRef.current?.()
-          setDrawerOpen(false)
-        }}
+        flush={() => flushRef.current?.() !== false}
+        close={() => setDrawerOpen(false)}
       >
-        {drawerOpen && <SourceEditor flushRef={flushRef} triggerValidation={triggerValidation} {...editorProps} />}
-      </Drawer>
+        <SourceEditor flushRef={flushRef} triggerValidation={triggerValidation} {...editorProps} />
+      </SourceDrawer>
     </>
   )
 }

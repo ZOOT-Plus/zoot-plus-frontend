@@ -20,7 +20,7 @@ export interface SourceEditorProps {
   triggerValidation: () => void
 }
 
-export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => void> }> = ({
+export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => boolean> }> = ({
   form: {
     getValues,
     reset,
@@ -53,12 +53,12 @@ export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => void> }>
       const draft = camelcaseKeys(json, { deep: true })
       if (!canRenderSource(draft)) {
         setJsonError(t.components.editor.source.SourceEditor.structure_error)
-        return
+        return false
       }
       setJsonError(undefined)
       const current = getValues()
       const previous = toMaaOperation(current)
-      if (isEqual(json, previous)) return
+      if (isEqual(json, previous)) return true
 
       // Editing a title or formatting JSON must not orphan an open row editor.
       const next = toEditableOperation(draft)
@@ -67,6 +67,7 @@ export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => void> }>
       if (isEqual(json.actions, previous.actions)) next.actions = current.actions
       reset(next, { keepDefaultValues: true })
       void afterRender(triggerValidation)
+      return true
     } catch (e) {
       if (e instanceof SyntaxError) {
         setJsonError(t.components.editor.source.SourceEditor.syntax_error_short)
@@ -74,13 +75,14 @@ export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => void> }>
         console.warn(e)
         setJsonError(t.components.editor.source.SourceEditor.structure_error)
       }
+      return false
     }
   })
 
   // Resetting a large action list on each keystroke would remount every row.
   const [sync] = useState(() => debounce(apply, 300))
   useEffect(() => () => sync.cancel(), [sync])
-  useImperativeHandle(flushRef, () => () => sync.flush(), [sync])
+  useImperativeHandle(flushRef, () => () => sync.flush() !== false, [sync])
 
   return (
     <DrawerLayout
@@ -88,9 +90,9 @@ export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => void> }>
         <SourceEditorHeader
           text={text}
           onChange={(text) => {
-            sync.cancel()
             setText(text)
-            apply(text)
+            sync(text)
+            sync.flush()
           }}
         />
       }
@@ -127,6 +129,8 @@ export const SourceEditor: FC<SourceEditorProps & { flushRef: Ref<() => void> }>
           </Tooltip>
         </div>
         <textarea
+          aria-label={t.components.editor.source.SourceEditorHeader.edit_json}
+          spellCheck={false}
           className={s.code}
           value={text}
           onChange={(e) => {
