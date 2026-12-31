@@ -1,5 +1,6 @@
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, render, renderHook } from '@testing-library/react'
 import { createStore } from 'jotai'
+import { createElement as h, useLayoutEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const toaster = vi.hoisted(() => ({ show: vi.fn() }))
@@ -11,17 +12,11 @@ vi.mock('../../../Toaster', () => ({
 import { createStoreWrapper } from '../../../../../tests/jotai'
 import { defaultEditorState, editorAtoms } from '../editor-state'
 import { hydrateOperation, toMaaOperation } from '../reconciliation'
-import {
-  AUTO_SAVE_INTERVAL,
-  AUTO_SAVE_LIMIT,
-  NotChangedError,
-  editorArchiveAtom,
-  editorSaveAtom,
-  useAutosave,
-} from '../autosave'
+import { AUTO_SAVE_INTERVAL, AUTO_SAVE_LIMIT, editorArchiveAtom, editorSaveAtom, useAutosave } from '../autosave'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -36,16 +31,17 @@ function setDocumentTitle(store: ReturnType<typeof createStore>, title: string) 
 }
 
 describe('editorSaveAtom', () => {
-  it('rejects the default state and an unchanged repeat save', () => {
+  it('skips the default state and an unchanged repeat save without reporting an error', () => {
     const store = createStore()
     store.set(editorArchiveAtom, [])
     store.set(editorAtoms.reset)
 
-    expect(() => store.set(editorSaveAtom)).toThrow(NotChangedError)
+    expect(store.set(editorSaveAtom)).toBe(false)
 
     setDocumentTitle(store, 'Saved operation')
-    store.set(editorSaveAtom)
-    expect(() => store.set(editorSaveAtom)).toThrow(NotChangedError)
+    expect(store.set(editorSaveAtom)).toBe(true)
+    expect(store.set(editorSaveAtom)).toBe(false)
+    expect(store.get(editorArchiveAtom)).toHaveLength(1)
   })
 
   it('restores individual and grouped skill levels from a draft without exporting their memory', () => {
@@ -138,4 +134,35 @@ describe('useAutosave', () => {
     act(() => void vi.advanceTimersByTime(AUTO_SAVE_INTERVAL))
     expect(store.get(editorArchiveAtom)).toHaveLength(3)
   })
+})
+
+it('saves before the next route initializes the shared editor store', () => {
+  const store = createStore()
+  store.set(editorArchiveAtom, [])
+  function Editor() {
+    useAutosave()
+    useLayoutEffect(() => {
+      store.set(editorAtoms.reset)
+    }, [])
+    return null
+  }
+  const view = render(h(Editor, { key: '1' }), { wrapper: createStoreWrapper(store) })
+  setDocumentTitle(store, 'outgoing draft')
+  view.rerender(h(Editor, { key: 'new' }))
+  expect(store.get(editorArchiveAtom)).toMatchObject([{ v: { operation: { doc: { title: 'outgoing draft' } } } }])
+})
+
+it('keeps the previous archive readable when even a single new draft exceeds storage quota', () => {
+  const store = createStore()
+  const previous = [{ v: defaultEditorState, t: 123 }]
+  store.set(editorArchiveAtom, previous)
+  setDocumentTitle(store, 'large document')
+  const quota = new DOMException('out of space', 'QuotaExceededError')
+  const write = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+    throw quota
+  })
+  expect(() => store.set(editorSaveAtom)).toThrow(quota)
+  expect(write).toHaveBeenCalledTimes(2)
+  expect(store.get(editorArchiveAtom)).toEqual(previous)
+  expect(JSON.parse(localStorage.getItem('zoot-plus-editor2-autosave')!)).toEqual(JSON.parse(JSON.stringify(previous)))
 })

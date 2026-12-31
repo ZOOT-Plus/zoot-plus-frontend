@@ -1,11 +1,17 @@
 import SemVer from 'semver/classes/semver'
 
-import { ArkLevelInfo, CopilotInfo } from 'zoot-plus-client'
+import { ArkLevelInfo, CopilotInfo, type CopilotSetStatus } from 'zoot-plus-client'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
 
 export type Operation = CopilotInfo & {
   parsedContent: CopilotDocV1.Operation
+}
+
+export interface PublicationSettings {
+  type: CopilotType
+  videoUrl: string
+  status: CopilotSetStatus
 }
 
 export type Level = ArkLevelInfo

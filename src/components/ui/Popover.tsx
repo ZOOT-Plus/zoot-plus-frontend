@@ -67,8 +67,6 @@ interface PopoverProps {
   disabled?: boolean
   isOpen?: boolean
   onClose?: () => void
-  onOpening?: () => void
-  onClosed?: () => void
 }
 
 // Keep submenu choices directly after their trigger in the parent's native Tab order.
@@ -113,8 +111,6 @@ export function Popover({
   disabled,
   isOpen,
   onClose,
-  onOpening,
-  onClosed,
 }: PopoverProps) {
   const { common } = useTranslation()
   const { panelProps, tabStop } = usePanelFocus()
@@ -126,9 +122,8 @@ export function Popover({
       actionsRef={actionsRef}
       modal="trap-focus"
       open={isOpen}
-      onOpenChange={(open) => (open ? onOpening?.() : onClose?.())}
-      onOpenChangeComplete={(open) => {
-        if (!open) onClosed?.()
+      onOpenChange={(open) => {
+        if (!open) onClose?.()
       }}
     >
       <span ref={anchor} className={clsx(s.trigger, className)}>

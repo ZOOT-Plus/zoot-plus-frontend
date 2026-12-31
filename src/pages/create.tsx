@@ -6,23 +6,23 @@ import { isEqual } from 'lodash-es'
 import { CopilotSetStatus } from 'zoot-plus-client'
 import { ComponentType, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { withGlobalErrorBoundary } from 'components/GlobalErrorBoundary'
 import { OperationEditor } from 'components/editor/OperationEditor'
 import { TypeSwitchConfirmAlert, useTypeSwitchConfirm } from 'components/editor/CopilotTypePicker'
 import type { CopilotDocV1 } from 'models/copilot.schema'
 
-import { createOperation, updateOperation, useOperation } from '../apis/operation'
+import { useEditableOperation } from '../apis/operation'
 import { withSuspensable } from '../components/Suspensable'
 import { AppToaster } from '../components/Toaster'
 import { patchOperation, toMaaOperation, withEditorIds, withoutEditorIds } from '../components/editor/converter'
 import { SourceEditorButton } from '../components/editor/source/SourceEditorButton'
-import { AutosaveOptions, AutosaveSheet, useAutosave } from '../components/editor/useAutosave'
+import { type AutosaveOptions, AutosaveSheet, type FormDraft, useAutosave } from '../components/editor/useAutosave'
 import { validateOperation } from '../components/editor/validation'
 import { useTranslation } from '../i18n/i18n'
 import { toCopilotOperation } from '../models/converter'
-import { CopilotType, DEFAULT_MINIMUM_REQUIRED, Operation } from '../models/operation'
+import { CopilotType, DEFAULT_MINIMUM_REQUIRED } from '../models/operation'
 import { NetworkError, formatError } from '../utils/error'
 import s from './create.module.css'
 
@@ -39,7 +39,8 @@ const defaultOperation: CopilotDocV1.Operation = {
   opers: [],
 }
 
-const isDirty = (operation: CopilotDocV1.Operation) => !isEqual(operation, defaultOperation)
+type Saved = FormDraft<CopilotDocV1.Operation>
+const defaultSettings = { type: CopilotType.PRTS, videoUrl: '', status: CopilotSetStatus.Public }
 
 export const CreatePage: ComponentType = withGlobalErrorBoundary(
   withSuspensable(() => {
@@ -50,7 +51,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
     const isNew = !id
     const submitAction = isNew ? t.publish : t.update
 
-    const { data: apiOperation, mutate: refreshOperation } = useOperation({ id, suspense: true })
+    const { data: apiOperation, save } = useEditableOperation(id)
 
     const defaultValues = useMemo(
       () => (apiOperation ? withEditorIds(toCopilotOperation(apiOperation)) : defaultOperation),
@@ -86,31 +87,34 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
       apply: applyTypeChange,
     })
 
-    const restoredDraft = useRef<CopilotDocV1.Operation>()
-    const autosaveOptions: AutosaveOptions<CopilotDocV1.Operation> = useMemo(
-      () => ({
-        key: 'zoot-plus-editor',
-        interval: 1000 * 60,
-        limit: 20,
-        // Old archives may contain session-specific IDs. Restoring an older
-        // entry is not itself an edit and must not evict another draft.
-        shouldSave: (draft, [latest]) =>
-          isDirty(draft) &&
-          !isEqual(draft, restoredDraft.current) &&
-          (!latest || !isEqual(draft, withoutEditorIds(latest.v))),
-        onSave: () => {
-          restoredDraft.current = undefined
-        },
-      }),
-      [],
+    const [operationStatus, setOperationStatus] = useState<CopilotSetStatus>(
+      apiOperation?.status ?? CopilotSetStatus.Public,
     )
-
+    const restoredDraft = useRef<Pick<Saved, 'v' | 'settings'>>()
+    const settings = { type, videoUrl, status: operationStatus }
+    const autosaveOptions: AutosaveOptions<CopilotDocV1.Operation> = {
+      key: 'zoot-plus-editor',
+      interval: 60_000,
+      limit: 20,
+      settings,
+      shouldSave: (v, [latest]) => {
+        // No new record for a blank form, an unmodified restore, or legacy rows with temporary IDs.
+        if (isEqual(v, defaultOperation) && isEqual(settings, defaultSettings)) return false
+        if (isEqual({ v, settings }, restoredDraft.current)) return false
+        return (
+          !latest || !isEqual(settings, latest.settings ?? defaultSettings) || !isEqual(v, withoutEditorIds(latest.v))
+        )
+      },
+      onSave: () => {
+        restoredDraft.current = undefined
+      },
+    }
     const { archive } = useAutosave(() => withoutEditorIds(getValues()), autosaveOptions)
+    const { key } = useLocation()
+    const [createdId, setCreatedId] = useState<number>()
+    const uploading = form.formState.isSubmitting || (isNew && !!createdId)
 
-    const [operationStatus, setOperationStatus] = useState<Operation['status']>(
-      apiOperation ? apiOperation.status : CopilotSetStatus.Public,
-    )
-    const [uploading, setUploading] = useState(false)
+    const typeLocked = !isNew || uploading
 
     const triggerValidation = async () => {
       clearErrors()
@@ -126,8 +130,6 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
 
     const onSubmit = handleSubmit(async (raw: CopilotDocV1.Operation) => {
       try {
-        setUploading(true)
-
         if (type === CopilotType.VIDEO && !videoUrl.trim()) {
           setError('global' as any, {
             message: t.video_url_required,
@@ -143,28 +145,9 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
           return
         }
 
-        // VIDEO 类型把视频链接写进 content；PRTS 类型不带该字段
-        const content =
-          type === CopilotType.VIDEO
-            ? JSON.stringify({ ...operation, video_url: videoUrl.trim() })
-            : JSON.stringify(operation)
-
         try {
-          if (isNew) {
-            await createOperation({
-              content,
-              status: operationStatus,
-              type,
-            })
-          } else {
-            await updateOperation({
-              id,
-              content,
-              status: operationStatus,
-              type,
-            })
-            await refreshOperation()
-          }
+          const savedId = await save(operation, settings)
+          if (isNew && savedId) setCreatedId(savedId)
         } catch (e) {
           // handle a special error
           if (e instanceof Error && e.message.includes('is less than or equal to 0')) {
@@ -196,8 +179,6 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                 : t.task_update_failed({ error: e.message })
               : formatError(e),
         })
-      } finally {
-        setUploading(false)
       }
     })
 
@@ -206,7 +187,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
         <OperationEditor
           form={form}
           type={type}
-          typeLocked={!isNew}
+          typeLocked={typeLocked}
           videoUrl={videoUrl}
           onChangeType={handleTypeChange}
           onChangeVideoUrl={setVideoUrl}
@@ -218,9 +199,17 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                 archive={archive}
                 options={autosaveOptions}
                 itemTitle={(record) => record.v.doc?.title || t.untitled}
-                onRestore={(value) => {
-                  restoredDraft.current = withoutEditorIds(value)
-                  reset(withEditorIds(value), { keepDefaultValues: true })
+                lockedType={typeLocked ? type : undefined}
+                onRestore={({ v, settings: saved }) => {
+                  if (typeLocked && saved && saved.type !== type) return
+                  const restored = { ...(saved ?? settings) }
+                  // Restoring a draft must never make an existing private operation public.
+                  if (operationStatus === CopilotSetStatus.Private) restored.status = operationStatus
+                  restoredDraft.current = { v: withoutEditorIds(v), settings: restored }
+                  setOperationStatus(restored.status)
+                  setType(restored.type)
+                  setVideoUrl(restored.videoUrl)
+                  reset(withEditorIds(v), { keepDefaultValues: true })
                 }}
               />
               <SourceEditorButton className={s.toolbarAction} form={form} triggerValidation={triggerValidation} />
@@ -233,7 +222,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
                 onClick={() => {
                   // manually clear the `global` error or else the submission will be blocked
                   clearErrors()
-                  onSubmit()
+                  void onSubmit()
                 }}
               />
               <div className={s.toolbarBreak} />
@@ -262,6 +251,7 @@ export const CreatePage: ComponentType = withGlobalErrorBoundary(
             </>
           }
         />
+        {isNew && createdId && <Navigate replace to={'/create/' + createdId} state={{ draftKey: key }} />}
         <TypeSwitchConfirmAlert pendingType={pendingType} onCancel={cancel} onConfirm={confirm} />
       </>
     )

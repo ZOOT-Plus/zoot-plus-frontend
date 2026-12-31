@@ -4,7 +4,7 @@ import useSWR, { type Cache, SWRConfiguration, useSWRConfig } from 'swr'
 import useSWRInfinite from 'swr/infinite'
 
 import { toCopilotOperation } from 'models/converter'
-import { CopilotType, OpRatingType, Operation } from 'models/operation'
+import { CopilotType, OpRatingType, Operation, type PublicationSettings } from 'models/operation'
 import { ShortCodeContent, parseShortCode } from 'models/shortCode'
 import { OperationApi } from 'utils/zoot-plus-client'
 import { useViewerId } from 'store/auth'
@@ -255,6 +255,34 @@ export function useOperation({ id, ...config }: UseOperationParams) {
   return useSWR(id ? ['operation', id, viewer] : null, () => getOperation({ id: id! }), config)
 }
 
+export function useEditableOperation(id?: number) {
+  const { data, mutate } = useOperation({
+    id,
+    suspense: true,
+    revalidateOnFocus: false,
+    revalidateIfStale: false,
+    revalidateOnReconnect: false,
+  })
+  const refresh: (scope?: 'mine' | 'all') => void = useRefreshOperations()
+  async function save(operation: object, { type, status, videoUrl }: PublicationSettings) {
+    const content = JSON.stringify(
+      type === CopilotType.VIDEO ? { ...operation, video_url: videoUrl.trim() } : operation,
+    )
+    const request = { content, status, type }
+    if (!id) {
+      const created = await createOperation(request)
+      refresh(status === CopilotSetStatus.Private ? 'mine' : 'all')
+      return created
+    }
+    await new OperationApi().updateCopilot({ uploadCopilotRequest: { ...request, id } })
+    // A visibility change can remove the job from public results, too.
+    refresh()
+    await mutate()
+    return id
+  }
+  return { data, save }
+}
+
 export async function getOperation(req: { id: number }): Promise<Operation> {
   const res = await new OperationApi({
     sendToken: 'optional', // 如果有 token 会用来获取用户是否点赞
@@ -269,15 +297,6 @@ export async function getOperation(req: { id: number }): Promise<Operation> {
 
 export async function createOperation(req: { content: string; status: CopilotSetStatus; type: CopilotType }) {
   return (await new OperationApi().uploadCopilot({ uploadCopilotRequest: { ...req } })).data
-}
-
-export async function updateOperation(req: {
-  id: number
-  content: string
-  status: CopilotSetStatus
-  type: CopilotType
-}) {
-  await new OperationApi().updateCopilot({ uploadCopilotRequest: { ...req } })
 }
 
 export async function deleteOperation(req: { id: number }) {

@@ -1208,6 +1208,10 @@
     }
   },
   "useAutosave": {
+    "autosave_error": {
+      "cn": "自动保存失败：{{error}}",
+      "en": "Failed to autosave: {{error}}"
+    },
     "autosave_info": {
       "cn": "每隔 {{minutes}} 分钟自动保存编辑过的内容，记录上限为 {{limit}} 条",
       "en": "Auto-saves edited content every {{minutes}} minutes, with a maximum of {{limit}} records"

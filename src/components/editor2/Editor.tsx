@@ -9,20 +9,14 @@ import { useEditorHistoryKeyboard } from './core/hotkey'
 import { LegacyEditor } from './ui-legacy/LegacyEditor'
 import { ActionEditor } from './ui/action/ActionEditor'
 import { EditorSplit } from './ui/EditorSplit'
-import { EditorToolbar } from './ui/EditorToolbar'
+import { EditorToolbar, type EditorToolbarProps } from './ui/EditorToolbar'
 import { InfoEditor } from './ui/info/InfoEditor'
 import { OperatorEditor } from './ui/operator/OperatorEditor'
 import { SelectorPanel } from './ui/SelectorPanel'
 import { Validator } from './ui/Validator'
 import s from './Editor.module.css'
 
-interface OperationEditorProps {
-  subtitle?: string
-  submitAction: string
-  onSubmit: () => void
-}
-
-export const OperationEditor: FC<OperationEditorProps> = memo(({ subtitle, submitAction, onSubmit }) => {
+export const OperationEditor: FC<EditorToolbarProps> = memo(({ subtitle, submitAction, onSubmit }) => {
   useAutosave()
   useEditorHistoryKeyboard()
   const { isMD } = useCurrentSize()

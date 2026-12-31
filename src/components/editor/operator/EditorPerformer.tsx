@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { uniqueId } from 'lodash-es'
-import { FC, useEffect, useMemo, useState } from 'react'
+import { FC, useMemo, useState } from 'react'
 import { Control, UseFormGetValues, useFieldArray, useWatch } from 'react-hook-form'
 
 import { CopilotDocV1 } from 'models/copilot.schema'
@@ -155,7 +155,12 @@ const AdditionalOperatorsFromActions: FC<AdditionalOperatorsFromActionsProps> = 
 export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }) => {
   const t = useTranslation()
 
-  const [editMode, setEditMode] = useState<PerformerType>('operator')
+  const [editing, setEditing] = useState<{ mode: 'operator'; operator?: Operator } | { mode: 'group'; group?: Group }>({
+    mode: 'operator',
+  })
+  const editingOperator = editing.mode === 'operator' ? editing.operator : undefined
+  const editingGroup = editing.mode === 'group' ? editing.group : undefined
+  const resetEditor = (mode: PerformerType) => setEditing({ mode })
   const sensors = useSensors(useSensor(PointerSensor))
 
   const {
@@ -189,35 +194,10 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
   const [draggingOperator, setDraggingOperator] = useState<Operator>()
   const [draggingGroup, setDraggingGroup] = useState<Group>()
-  const [editingOperator, setEditingOperator] = useState<Operator>()
-  const [editingGroup, setEditingGroup] = useState<Group>()
-
-  const isOperatorEditing = (operator: Operator) => !!editingOperator && getId(editingOperator) === getId(operator)
-  const isGroupEditing = (group: Group) => !!editingGroup && getId(editingGroup) === getId(group)
-
-  useEffect(() => {
-    if (editingOperator) {
-      setEditMode('operator')
-      setEditingGroup(undefined)
-    }
-  }, [editingOperator])
-
-  useEffect(() => {
-    if (editingGroup) {
-      setEditMode('group')
-      setEditingOperator(undefined)
-    }
-  }, [editingGroup])
-
-  useEffect(() => {
-    if (editMode === 'operator') {
-      setEditingGroup(undefined)
-    } else {
-      setEditingOperator(undefined)
-    }
-  }, [editMode])
-
-  const findGroupById = (id?: UniqueIdentifier) => groups.find((group) => getId(group) === id)
+  const isOperatorEditing = (operator: Operator) => editingOperator?._id === getId(operator)
+  const isGroupEditing = (group: Group) => editingGroup?._id === getId(group)
+  const editOperator = (operator: Operator) =>
+    setEditing({ mode: 'operator', operator: isOperatorEditing(operator) ? undefined : operator })
 
   const getType = (item: Active | Over) => item.data.current?.type as 'operator' | 'group' | undefined
 
@@ -467,7 +447,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
         updateOperator(location.index, operator)
       }
 
-      setEditingOperator(undefined)
+      if (editingOperator?._id === existingId) resetEditor('operator')
     } else {
       operator._id = uniqueId()
 
@@ -489,15 +469,24 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
 
   const submitGroup: EditorPerformerAddProps['submitGroup'] = (group, setError, fromSheet) => {
     const currentGroups = getValues('groups') || []
-    const submittedId = group._id ? getId(group) : undefined
-
-    if (isGroupNameTaken(group.name, submittedId, currentGroups)) {
+    const id = fromSheet ? group._id : editingGroup?._id
+    const index = currentGroups.findIndex((item) => item?._id === id)
+    if (id && index === -1) {
+      setError?.('global' as any, { message: t.components.editor.operator.EditorPerformer.update_group_not_found })
+      return false
+    }
+    if (isGroupNameTaken(group.name, id, currentGroups)) {
       const message = t.components.editor.operator.EditorPerformer.group_already_exists
       if (fromSheet) AppToaster.show({ message, intent: 'danger' })
       else setError?.('name', { message })
       return false
     }
-
+    // The name form has no member fields. Its initial snapshot may predate a drag or removal.
+    if (id && !fromSheet) {
+      updateGroup(index, { ...currentGroups[index], name: group.name })
+      resetEditor('group')
+      return true
+    }
     const opers = normalizeOperators(group.opers)
     const duplicate = findDuplicateOperator(opers)
     if (duplicate) {
@@ -510,45 +499,19 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
       return false
     }
 
-    if (fromSheet ? group._id : editingGroup) {
-      const existingGroup = fromSheet ? group : findGroupById(getId(editingGroup!))
-      if (existingGroup) {
-        const groupIndex = currentGroups.findIndex((item) => item?._id === getId(existingGroup))
-        if (groupIndex === -1) {
-          setError?.('global' as any, {
-            message: t.components.editor.operator.EditorPerformer.update_group_not_found,
-          })
-          return false
-        }
-
-        if (fromSheet) {
-          const moved = new Set(opers.map(getId))
-          currentGroups.forEach((source, index) => {
-            if (index === groupIndex || !source?.opers?.length) return
-            const remaining = source.opers.filter((op) => !moved.has(getId(op)))
-            if (remaining.length !== source.opers.length) updateGroup(index, { ...source, opers: remaining })
-          })
-        }
-        updateGroup(groupIndex, {
-          ...group,
-          _id: getId(existingGroup),
-          opers,
-        })
-        setEditingGroup(undefined)
-      } else {
-        setError?.('global' as any, {
-          message: t.components.editor.operator.EditorPerformer.update_group_not_found,
-        })
-        return false
-      }
-    } else {
-      appendGroup({
-        ...group,
-        _id: uniqueId(),
-        opers,
+    if (id) {
+      const moved = new Set(opers.map(getId))
+      currentGroups.forEach((source, sourceIndex) => {
+        if (sourceIndex === index || !source?.opers?.length) return
+        const remaining = source.opers.filter((op) => !moved.has(getId(op)))
+        if (remaining.length !== source.opers.length) updateGroup(sourceIndex, { ...source, opers: remaining })
       })
+      updateGroup(index, { ...group, opers })
+      if (editingGroup?._id === id) resetEditor('group')
+    } else {
+      appendGroup({ ...group, _id: uniqueId(), opers })
     }
-    if (opers.length && (fromSheet || !editingGroup)) {
+    if (opers.length) {
       const currentOperators = getValues('opers') || []
       const operatorIds = new Set(opers.map(getId))
       const topLevelIndices = currentOperators.flatMap((operator, index) =>
@@ -577,15 +540,12 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
             />
           </div>
           <EditorPerformerAdd
-            mode={editMode}
+            mode={editing.mode}
             operator={editingOperator}
             group={editingGroup}
             groups={groups}
-            onModeChange={setEditMode}
-            onCancel={() => {
-              setEditingOperator(undefined)
-              setEditingGroup(undefined)
-            }}
+            onModeChange={resetEditor}
+            onCancel={() => resetEditor(editing.mode)}
             submitOperator={submitOperator}
             submitGroup={submitGroup}
           />
@@ -624,7 +584,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                           <EditorOperatorItem
                             operator={operator}
                             editing={isOperatorEditing(operator)}
-                            onEdit={() => setEditingOperator(isOperatorEditing(operator) ? undefined : operator)}
+                            onEdit={() => editOperator(operator)}
                             onRemove={() => {
                               const currentOperators = getValues('opers') || []
                               const currentIndex = currentOperators.findIndex((item) => item?._id === getId(operator))
@@ -662,7 +622,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                         <EditorGroupItem
                           group={group}
                           editing={isGroupEditing(group)}
-                          onEdit={() => setEditingGroup(isGroupEditing(group) ? undefined : group)}
+                          onEdit={() => setEditing({ mode: 'group', group: isGroupEditing(group) ? undefined : group })}
                           onRemove={() => {
                             const groupIndex = groups.findIndex((item) => getId(item) === getId(group))
                             if (groupIndex !== -1) {
@@ -671,9 +631,7 @@ export const EditorPerformer: FC<EditorPerformerProps> = ({ control, getValues }
                           }}
                           getOperatorId={getId}
                           isOperatorEditing={isOperatorEditing}
-                          onOperatorEdit={(operator) =>
-                            setEditingOperator(isOperatorEditing(operator) ? undefined : operator)
-                          }
+                          onOperatorEdit={editOperator}
                           onOperatorRemove={(operatorIndexInGroup, operator) => {
                             const currentGroups = getValues('groups') || []
                             const groupIndex = currentGroups.findIndex((item) => item?._id === getId(group))

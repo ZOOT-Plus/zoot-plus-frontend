@@ -4,9 +4,7 @@ import { Icon } from 'components/ui/Icon'
 import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
 import { Popover } from 'components/ui/Popover'
 import {
-  Check,
   CircleX,
-  Clock,
   Eye,
   FolderClock,
   History as HistoryIcon,
@@ -19,11 +17,11 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { FC, useRef, useState } from 'react'
+import { FC, useState } from 'react'
 
 import { i18n, useTranslation } from '../../../i18n/i18n'
 import { formatError } from '../../../utils/error'
-import { formatRelativeTime } from '../../../utils/times'
+import { DraftMenu } from '../../editor/useAutosave'
 import { useCurrentSize } from '../../../utils/useCurrenSize'
 import { RelativeTime } from '../../RelativeTime'
 import { AppToaster } from '../../Toaster'
@@ -37,12 +35,15 @@ import { SourceEditorButton } from './source/SourceEditor'
 import { IssuesDisplay } from './Validator'
 import s from './EditorToolbar.module.css'
 
-interface EditorToolbarProps extends SubmitButtonProps {
+export interface EditorToolbarProps {
+  submitAction: string
+  onSubmit: () => Promise<boolean>
   subtitle?: string
 }
 
 export const EditorToolbar: FC<EditorToolbarProps> = ({ subtitle, submitAction, onSubmit }) => {
   const t = useTranslation()
+  const [submitting, setSubmitting] = useState(false)
   const { isLG } = useCurrentSize()
   const buttonProps = {
     minimal: true,
@@ -68,54 +69,27 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({ subtitle, submitAction, 
         <ErrorButton {...buttonProps} />
         <SourceEditorButton {...buttonProps} />
         <span className={s.submitSpacer} />
-        <SubmitButton submitAction={submitAction} onSubmit={onSubmit} />
+        <Button
+          large
+          className={s.submit}
+          intent="primary"
+          icon={Upload}
+          loading={submitting}
+          text={submitAction}
+          onClick={async () => {
+            setSubmitting(true)
+            try {
+              await onSubmit()
+            } catch (error) {
+              // The editor reports validation and API failures in a toast.
+              console.error(error)
+            } finally {
+              setSubmitting(false)
+            }
+          }}
+        />
       </div>
     </div>
-  )
-}
-
-interface SubmitButtonProps extends ButtonProps {
-  submitAction: string
-  onSubmit: () => Promise<void | false> | false | void
-}
-
-const SubmitButton = ({ submitAction, onSubmit, className, ...buttonProps }: SubmitButtonProps) => {
-  const [submitting, setSubmitting] = useState(false)
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle')
-  const statusResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const handleSubmit = async () => {
-    if (submitting || status !== 'idle') return
-    setSubmitting(true)
-    try {
-      const result = await onSubmit()
-      if (result !== false) {
-        setStatus('success')
-      } else {
-        setStatus('error')
-      }
-    } catch (e) {
-      setStatus('error')
-      console.error(e)
-    } finally {
-      statusResetTimer.current = setTimeout(() => {
-        statusResetTimer.current = null
-        setStatus('idle')
-      }, 2000)
-      setSubmitting(false)
-    }
-  }
-  return (
-    <Button
-      large
-      {...buttonProps}
-      intent={status === 'success' ? 'success' : status === 'error' ? 'danger' : 'primary'}
-      className={clsx(s.submit, className)}
-      icon={status === 'success' ? Check : Upload}
-      loading={submitting}
-      text={submitAction}
-      onClick={handleSubmit}
-    />
   )
 }
 
@@ -124,69 +98,61 @@ const AutoSaveButton = (buttonProps: ButtonProps) => {
   const edit = useEdit()
   const archive = useAtomValue(editorArchiveAtom)
   const save = useSetAtom(editorSaveAtom)
-  const setEditorState = useSetAtom(editorAtoms.editor)
-  const [isOpen, setIsOpen] = useState(false)
+  const current = useAtomValue(editorAtoms.metadata)
   return (
     <Popover
       content={
-        isOpen ? (
-          <>
-            <Callout intent="primary" icon={null} className={s.autoSave}>
-              {t.components.editor2.EditorToolbar.auto_save_interval({
-                count: AUTO_SAVE_INTERVAL / 1000 / 60,
-                records: archive.length,
-                limit: AUTO_SAVE_LIMIT,
-              })}
-              <Button
-                icon={Save}
-                intent="primary"
-                onClick={() => {
-                  try {
-                    save()
-                  } catch (e) {
-                    AppToaster.show({
-                      message: i18n.components.editor2.EditorToolbar.cannot_save({
-                        error: formatError(e),
-                      }),
-                      intent: 'danger',
-                    })
-                  }
-                }}
-              >
-                {t.components.editor2.EditorToolbar.save_now}
-              </Button>
-            </Callout>
-            <Menu className={s.archive}>
-              {archive.map((record) => (
-                <MenuItem
-                  multiline
-                  icon={Clock}
-                  text={record.v.operation.doc.title || t.components.editor2.EditorToolbar.untitled}
-                  label={formatRelativeTime(record.t)}
-                  key={record.t}
-                  onClick={() => {
-                    edit(() => {
-                      setEditorState({
-                        ...record.v,
-                        operation: hydrateOperation(record.v.operation),
-                      })
-                      return {
-                        action: 'restore',
-                        desc: i18n.actions.editor2.restore_from_autosave,
-                      }
-                    })
-                  }}
-                />
-              ))}
-            </Menu>
-          </>
-        ) : (
-          <span />
-        )
+        <>
+          <Callout intent="primary" icon={null} className={s.autoSave}>
+            {t.components.editor2.EditorToolbar.auto_save_interval({
+              count: AUTO_SAVE_INTERVAL / 1000 / 60,
+              records: archive.length,
+              limit: AUTO_SAVE_LIMIT,
+            })}
+            <Button
+              icon={Save}
+              intent="primary"
+              onClick={() => {
+                try {
+                  if (!save()) AppToaster.show({ message: t.components.editor2.EditorToolbar.no_changes })
+                } catch (e) {
+                  AppToaster.show({
+                    message: i18n.components.editor2.EditorToolbar.cannot_save({
+                      error: formatError(e),
+                    }),
+                    intent: 'danger',
+                  })
+                }
+              }}
+            >
+              {t.components.editor2.EditorToolbar.save_now}
+            </Button>
+          </Callout>
+          <DraftMenu
+            archive={archive}
+            lockedType={current.typeLocked ? current.type : undefined}
+            describe={({ v }) => ({
+              title: v.operation.doc.title || t.components.editor2.EditorToolbar.untitled,
+              type: v.metadata?.type,
+            })}
+            onRestore={({ v }) =>
+              edit((_, set) => {
+                set(editorAtoms.editor, {
+                  operation: hydrateOperation(v.operation),
+                  metadata: {
+                    ...current,
+                    ...v.metadata,
+                    typeLocked: current.typeLocked,
+                    visibility:
+                      current.visibility === 'private' ? 'private' : (v.metadata?.visibility ?? current.visibility),
+                  },
+                })
+                return { action: 'restore', desc: i18n.actions.editor2.restore_from_autosave }
+              })
+            }
+          />
+        </>
       }
-      placement="bottom"
-      onOpening={() => setIsOpen(true)}
-      onClosed={() => setIsOpen(false)}
     >
       <Button {...buttonProps} icon={FolderClock} title={t.components.editor2.EditorToolbar.auto_save} />
     </Popover>
@@ -196,8 +162,7 @@ const AutoSaveButton = (buttonProps: ButtonProps) => {
 const HistoryButtons = (buttonProps: ButtonProps) => {
   const t = useTranslation()
   const { history, canRedo, canUndo } = useHistoryValue(historyAtom)
-  const { undo, redo, checkout } = useHistoryControls(historyAtom)
-  const [isOpen, setIsOpen] = useState(false)
+  const { undo, redo } = useHistoryControls(historyAtom)
   return (
     <>
       <Button
@@ -214,37 +179,7 @@ const HistoryButtons = (buttonProps: ButtonProps) => {
         disabled={!canRedo}
         onClick={redo}
       />
-      <Popover
-        content={
-          isOpen ? (
-            <Menu>
-              <MenuDivider
-                className={s.menuTitle}
-                title={t.components.editor2.EditorToolbar.undo_history_header({
-                  limit: history.limit,
-                })}
-              />
-              {[...history.stack].reverse().map((record, reversedIndex) => {
-                const index = history.stack.length - 1 - reversedIndex
-                return (
-                  <MenuItem
-                    key={index}
-                    className={clsx(index === 0 && s.initialRecord, index === history.index && s.currentRecord)}
-                    text={index + 1 + '. ' + (record.action === 'init' ? t.actions.editor2.init : record.desc)}
-                    labelElement={<RelativeTime className={s.timestamp} moment={record.time} />}
-                    onClick={() => checkout(index)}
-                  />
-                )
-              })}
-            </Menu>
-          ) : (
-            <span />
-          )
-        }
-        placement="bottom"
-        onOpening={() => setIsOpen(true)}
-        onClosed={() => setIsOpen(false)}
-      >
+      <Popover content={<HistoryMenu />}>
         <Button
           {...buttonProps}
           icon={HistoryIcon}
@@ -257,49 +192,61 @@ const HistoryButtons = (buttonProps: ButtonProps) => {
   )
 }
 
+function HistoryMenu() {
+  const t = useTranslation()
+  const history = useAtomValue(historyAtom)
+  const { checkout } = useHistoryControls(historyAtom)
+  return (
+    <Menu>
+      <MenuDivider
+        className={s.menuTitle}
+        title={t.components.editor2.EditorToolbar.undo_history_header({
+          limit: history.limit,
+        })}
+      />
+      {[...history.stack].reverse().map((record, reversedIndex) => {
+        const index = history.stack.length - 1 - reversedIndex
+        return (
+          <MenuItem
+            key={index}
+            className={clsx(index === 0 && s.initialRecord, index === history.index && s.currentRecord)}
+            text={index + 1 + '. ' + (record.action === 'init' ? t.actions.editor2.init : record.desc)}
+            labelElement={<RelativeTime className={s.timestamp} moment={record.time} />}
+            onClick={() => checkout(index)}
+          />
+        )
+      })}
+    </Menu>
+  )
+}
+
 const ErrorButton = (buttonProps: ButtonProps) => {
   const t = useTranslation()
   const globalErrors = useAtomValue(editorAtoms.globalErrors)
   const entityErrors = useAtomValue(editorAtoms.entityErrors)
   const globalWarnings = useAtomValue(editorAtoms.globalWarnings)
   const entityWarnings = useAtomValue(editorAtoms.entityWarnings)
-  const [isOpen, setIsOpen] = useState(false)
   const allErrors = [...globalErrors, ...Object.values(entityErrors).flat()]
   const allWarnings = [...globalWarnings, ...Object.values(entityWarnings).flat()]
+  const renderIssue = ({ path, message }: (typeof allErrors)[number]) => (
+    <>
+      {path && <b>{getLabeledPath(t, path)}: </b>}
+      {message}
+    </>
+  )
   return (
     <Popover
       content={
-        isOpen ? (
-          <>
-            <MenuDivider className={s.menuTitle} title={t.components.editor2.EditorToolbar.errors_header} />
-            <div className={s.issues}>
-              {allErrors.length === 0 && allWarnings.length === 0 && (
-                <p className={s.empty}>{t.components.editor2.EditorToolbar.no_errors}</p>
-              )}
-              <IssuesDisplay
-                minimal
-                errors={allErrors.map(({ path, message }) => (
-                  <>
-                    {path && <b>{getLabeledPath(t, path)}: </b>}
-                    {message}
-                  </>
-                ))}
-                warnings={allWarnings.map(({ path, message }) => (
-                  <>
-                    {path && <b>{getLabeledPath(t, path)}: </b>}
-                    {message}
-                  </>
-                ))}
-              />
-            </div>
-          </>
-        ) : (
-          <span />
-        )
+        <>
+          <MenuDivider className={s.menuTitle} title={t.components.editor2.EditorToolbar.errors_header} />
+          <div className={s.issues}>
+            {allErrors.length === 0 && allWarnings.length === 0 && (
+              <p className={s.empty}>{t.components.editor2.EditorToolbar.no_errors}</p>
+            )}
+            <IssuesDisplay minimal errors={allErrors.map(renderIssue)} warnings={allWarnings.map(renderIssue)} />
+          </div>
+        </>
       }
-      placement="bottom"
-      onOpening={() => setIsOpen(true)}
-      onClosed={() => setIsOpen(false)}
     >
       <Button {...buttonProps} title={t.components.editor2.EditorToolbar.errors_header}>
         <div className={s.issueCounts}>

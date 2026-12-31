@@ -275,6 +275,10 @@
       "cn": "立即保存",
       "en": "Save Now"
     },
+    "no_changes": {
+      "cn": "没有需要保存的更改",
+      "en": "No changes to save"
+    },
     "cannot_save": {
       "cn": "无法保存: {{error}}",
       "en": "Cannot save: {{error}}"
@@ -869,10 +873,6 @@
     "already_exists": {
       "cn": "干员 \"{{name}}\" 已存在",
       "en": "Operator \"{{name}}\" already exists"
-    },
-    "autosave_error": {
-      "cn": "自动保存失败：{{error}}",
-      "en": "Failed to autosave: {{error}}"
     }
   }
 }
