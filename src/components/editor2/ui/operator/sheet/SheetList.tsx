@@ -1,9 +1,6 @@
-import { Button } from 'components/ui/Button'
-import { Popover } from 'components/ui/Popover'
-import { ListFilter } from 'lucide-react'
 import { useAtomValue } from 'jotai'
 import { uniqWith } from 'lodash-es'
-import { FC, useCallback, useEffect, useRef } from 'react'
+import { FC, useCallback, useRef } from 'react'
 
 import { OperatorBackToTop } from 'components/editor/operator/sheet/sheetOperator/toolBox/OperatorBackToTop'
 import { OperatorRaritySelect } from 'components/editor/operator/sheet/sheetOperator/toolBox/OperatorRaritySelect'
@@ -14,7 +11,6 @@ import { favGroupAtom } from '../../../../../store/useFavGroups'
 import { OperatorNoData } from '../../../../editor/operator/sheet/SheetNoneData'
 import {
   DEFAULTPROFID,
-  defaultPagination,
   useOperatorFilterProvider,
 } from '../../../../editor/operator/sheet/sheetOperator/SheetOperatorFilterProvider'
 import { OperatorGrid } from '../../../../editor/operator/sheet/sheetOperator/OperatorGrid'
@@ -22,7 +18,7 @@ import { FavGroupList } from './FavGroupList'
 import { OperatorFilterSummary } from './OperatorFilterSummary'
 import { ProfClassification } from './ProfClassification'
 import { SheetOperatorItem } from './SheetOperatorItem'
-import { OperatorMutipleSelect } from './toolBox/OperatorMutipleSelect'
+import { BulkSelection } from 'components/editor/operator/sheet/sheetOperator/toolBox/BulkSelection'
 import s from './SheetList.module.css'
 
 interface SheetListProps {
@@ -38,20 +34,13 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
   const operatorScrollRef = useRef<HTMLDivElement>(null)
 
   const toTop = useCallback(() => {
-    operatorScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    operatorScrollRef.current?.scrollTo({ top: 0 })
   }, [])
 
   const {
     operatorFiltered: { data: operatorFilteredData },
     useProfFilterState: [{ selectedProf }],
-    useRarityFilterState: [{ selectedRarity, reverse }],
-    usePaginationFilterState: [_, setPaginationFilter],
   } = useOperatorFilterProvider()
-
-  useEffect(() => {
-    toTop()
-    setPaginationFilter(defaultPagination)
-  }, [reverse, selectedProf, selectedRarity, setPaginationFilter, toTop])
 
   const favGroups = useAtomValue(favGroupAtom)
   const fromFavorites = selectedProf[0] === DEFAULTPROFID.FAV
@@ -92,16 +81,8 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
           {showGroups && <FavGroupList />}
         </div>
         <div className={s.tools}>
-          <Popover
-            content={
-              <div className={s.rarity}>
-                <OperatorRaritySelect />
-              </div>
-            }
-          >
-            <Button minimal icon={ListFilter} />
-          </Popover>
-          <OperatorMutipleSelect
+          <OperatorRaritySelect className={s.rarity} />
+          <BulkSelection
             count={items.length}
             selectedCount={selectedIds.length}
             selectAllDisabled={!missing.length}
@@ -113,7 +94,7 @@ export const SheetList: FC<SheetListProps> = ({ getSelection, submitOperators, r
           <OperatorBackToTop toTop={toTop} scrollRef={operatorScrollRef} />
         </div>
       </div>
-      <ProfClassification />
+      <ProfClassification toTop={toTop} />
     </div>
   )
 }

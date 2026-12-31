@@ -116,8 +116,20 @@ export const OperatorFilterProvider: FC<OperatorFilterProviderProp> = ({ childre
       value={{
         ...useProfessionOptions(profFilter.selectedProf[0]),
         usePaginationFilterState: [paginationFilter, setPaginationFilter],
-        useProfFilterState: [profFilter, setProfFilter],
-        useRarityFilterState: [rarityFilter, setRarityFilter],
+        useProfFilterState: [
+          profFilter,
+          (next) => {
+            setPaginationFilter(defaultPagination)
+            setProfFilter(next)
+          },
+        ],
+        useRarityFilterState: [
+          rarityFilter,
+          (next) => {
+            setPaginationFilter(defaultPagination)
+            setRarityFilter(next)
+          },
+        ],
         operatorFiltered: useOperatorFiltered(profFilter, paginationFilter, rarityFilter, existedOperators, isSelected),
       }}
     >

@@ -1,18 +1,30 @@
 import { Button } from 'components/ui/Button'
 import { Divider, H5 } from 'components/ui/Display'
-import { ArrowDown, ArrowUp, RotateCcw, Star } from 'lucide-react'
+import { Popover } from 'components/ui/Popover'
+import { ArrowDown, ArrowUp, ListFilter, RotateCcw, Star } from 'lucide-react'
 import { Icon } from 'components/ui/Icon'
-import { debounce } from 'lodash-es'
-import { FC } from 'react'
 
 import { useTranslation } from '../../../../../../i18n/i18n'
 import { defaultRarityFilter, useOperatorFilterProvider } from '../SheetOperatorFilterProvider'
 import s from '../ProfClassificationWithFilters.module.css'
 
-export interface OperatorRaritySelectProp {}
+export function OperatorRaritySelect({ className }: { className?: string }) {
+  const t = useTranslation().components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect
+  return (
+    <Popover
+      content={
+        <div className={className}>
+          <RarityOptions />
+        </div>
+      }
+    >
+      <Button minimal icon={ListFilter} aria-label={t.display_by_rarity} />
+    </Popover>
+  )
+}
 
-export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
-  const t = useTranslation()
+function RarityOptions() {
+  const t = useTranslation().components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect
   const {
     useRarityFilterState: [{ selectedRarity, reverse }, setRarityFilter],
   } = useOperatorFilterProvider()
@@ -20,13 +32,11 @@ export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
   return (
     <>
       <div className={s.rarityHeader}>
-        <H5 className={s.rarityTitle}>
-          {t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect.display_by_rarity}
-        </H5>
+        <H5 className={s.rarityTitle}>{t.display_by_rarity}</H5>
         <Button
           icon={RotateCcw}
           minimal
-          title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect.reset_selection}
+          title={t.reset_selection}
           onClick={() => setRarityFilter(defaultRarityFilter)}
         />
       </div>
@@ -40,45 +50,31 @@ export const OperatorRaritySelect: FC<OperatorRaritySelectProp> = () => {
               text={rarityIndex}
               minimal
               rightIcon={<Icon icon={Star} filled />}
-              onClick={debounce(
-                () =>
-                  setRarityFilter(({ selectedRarity, ...rest }) => ({
-                    ...rest,
-                    selectedRarity: isSelect
-                      ? selectedRarity.filter((selectedRarityIndex) => selectedRarityIndex !== rarityIndex)
-                      : [...selectedRarity, rarityIndex],
-                  })),
-                150,
-              )}
+              aria-pressed={isSelect}
+              onClick={() =>
+                setRarityFilter({
+                  reverse,
+                  selectedRarity: isSelect
+                    ? selectedRarity.filter((r) => r !== rarityIndex)
+                    : [...selectedRarity, rarityIndex],
+                })
+              }
             />
           )
         })}
       </div>
       <div className={s.sort}>
-        <Button
-          minimal
-          icon={ArrowUp}
-          active={!reverse}
-          onClick={() =>
-            setRarityFilter((prev) => ({
-              ...prev,
-              reverse: false,
-            }))
-          }
-          title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect.sort_ascending}
-        />
-        <Button
-          minimal
-          icon={ArrowDown}
-          active={reverse}
-          onClick={() =>
-            setRarityFilter((prev) => ({
-              ...prev,
-              reverse: true,
-            }))
-          }
-          title={t.components.editor.operator.sheet.sheetOperator.toolbox.OperatorRaritySelect.sort_descending}
-        />
+        {[false, true].map((reversed) => (
+          <Button
+            key={String(reversed)}
+            minimal
+            icon={reversed ? ArrowDown : ArrowUp}
+            active={reverse === reversed}
+            aria-pressed={reverse === reversed}
+            onClick={() => setRarityFilter({ selectedRarity, reverse: reversed })}
+            title={reversed ? t.sort_descending : t.sort_ascending}
+          />
+        ))}
       </div>
       <Divider />
     </>

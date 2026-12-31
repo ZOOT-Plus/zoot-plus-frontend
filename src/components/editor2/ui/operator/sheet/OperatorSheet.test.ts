@@ -34,13 +34,28 @@ it('selected profession and branch labels stay in sync with the toolbar', () => 
   const { store } = renderSheet()
   const summary = i18n.components.editor2.OperatorFilterSummary
   act(() => store.set(languageAtom, 'en'))
-  fireEvent.click(screen.getAllByTitle('Vanguard')[0])
-  fireEvent.click(screen.getByText('Pioneer'))
+  const role = screen.getByRole('button', { name: 'Vanguard', pressed: false })
+  fireEvent.click(role)
+  expect(role.getAttribute('aria-pressed')).toBe('true')
+  const branch = screen.getByRole('button', { name: 'Pioneer', pressed: false })
+  fireEvent.click(branch)
+  expect(branch.getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByText(summary.profession({ name: 'Vanguard' }))).toBeTruthy()
   expect(screen.getByText(summary.sub_profession({ name: 'Pioneer' }))).toBeTruthy()
   act(() => store.set(languageAtom, 'cn'))
   expect(screen.getByText(summary.profession({ name: '先锋' }))).toBeTruthy()
   expect(screen.getByText(summary.sub_profession({ name: '尖兵' }))).toBeTruthy()
+})
+
+it('applies a rarity toggle synchronously so a quick reset wins', async () => {
+  renderSheet()
+  const labels = sheet.sheetOperator.toolbox.OperatorRaritySelect
+  fireEvent.click(screen.getByRole('button', { name: labels.display_by_rarity }))
+  const six = await screen.findByRole('button', { name: '6', pressed: true })
+  fireEvent.click(six)
+  expect(six.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(screen.getByTitle(labels.reset_selection))
+  expect(six.getAttribute('aria-pressed')).toBe('true')
 })
 
 it('shows a newly saved group even when there are no individual favorites', () => {

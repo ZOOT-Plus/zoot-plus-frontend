@@ -35,7 +35,7 @@ it('only removes a matching operator once when multiple favorites share its name
   })
   renderSheet({ existedOperators: opers, removeOperator: result.current.remove })
   fireEvent.click(screen.getByTitle(sheet.ProfClassificationWithFilters.favorites))
-  fireEvent.click(screen.getByTitle(sheet.toolbox.OperatorMutipleSelect.deselect_all_operators({ count: 2 })))
+  fireEvent.click(screen.getByTitle(sheet.toolbox.OperatorMutipleSelect.deselect_all_operators({ count: 1 })))
   expect(result.current.get()).toEqual([{ name: '芬' }])
 })
 
@@ -46,7 +46,7 @@ it('only removes the listed role on both single and bulk deselection', () => {
   localStorage.setItem('zoot-plus-fav-operator', JSON.stringify([medic]))
   renderSheet({ existedOperators: [token, medic], removeOperator })
   fireEvent.click(screen.getByTitle(sheet.ProfClassificationWithFilters.favorites))
-  fireEvent.click(screen.getByTitle(sheet.toolbox.OperatorMutipleSelect.deselect_all_operators({ count: 2 })))
+  fireEvent.click(screen.getByTitle(sheet.toolbox.OperatorMutipleSelect.deselect_all_operators({ count: 1 })))
   expect(removeOperator).toHaveBeenCalledWith([1])
   fireEvent.click(screen.getByText('Mon3tr'))
   expect(removeOperator).toHaveBeenLastCalledWith(1)
