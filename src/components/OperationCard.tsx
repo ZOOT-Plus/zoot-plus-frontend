@@ -134,7 +134,6 @@ const CardActions = ({ onAdd, operation, selected, selectable, onSelect }: Opera
   return selectable ? (
     <Button
       small
-      minimal={!selected}
       outlined={!selected}
       intent="primary"
       className={s.actions}

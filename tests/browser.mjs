@@ -100,6 +100,7 @@ async function check(page, theme, mobile) {
     await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme),
     theme === 'light' ? 'light' : 'dark',
   )
+  await checkMultiSelect(page, mobile)
   if (mobile) await link.tap()
   else await link.press('Enter')
   const drawer = page.getByRole('dialog', { name: /.+/ })
@@ -121,6 +122,25 @@ async function check(page, theme, mobile) {
   }
   assert.deepEqual(errors, [])
   console.log('Passed:', theme, mobile ? 'touch' : 'desktop')
+}
+
+async function checkMultiSelect(page, mobile) {
+  const toggle = page.getByRole('button', { name: /Enable Multi-select|启动多选/ })
+  const box = page.getByRole('button', { name: /^(Select Job: |选择作业：)Smoke job$/ })
+  const activate = (button) => (mobile ? button.tap() : button.click())
+  await activate(toggle)
+  await box.waitFor()
+  const visible = await box.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return parseFloat(style.borderTopWidth) > 0 && style.borderTopColor !== 'rgba(0, 0, 0, 0)'
+  })
+  assert.ok(visible, 'Unchecked job must have a visible border')
+  await activate(box)
+  assert.equal(await box.getAttribute('aria-pressed'), 'true')
+  await activate(box)
+  assert.equal(await box.getAttribute('aria-pressed'), 'false')
+  await activate(toggle)
+  await box.waitFor({ state: 'hidden' })
 }
 
 async function checkCommentLikes(drawer, mobile) {
