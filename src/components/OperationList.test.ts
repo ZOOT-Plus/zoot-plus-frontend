@@ -187,3 +187,60 @@ it('limits automatic empty-page loading and still permits manual continuation', 
   expect(await screen.findByRole('link', { name: 'Later usable' })).toBeTruthy()
   expect(fetchPage).toHaveBeenCalledTimes(7)
 })
+
+it('stops automatic paging when an appended request fails, without losing visible results', async () => {
+  const firstPage = [groupOperation(1, 'Excluded', [['银灰']]), groupOperation(2, 'Available', [['史尔特尔']])]
+  let failAppend!: (error: Error) => void
+  const pendingAppend = new Promise<Response>((_, reject) => {
+    failAppend = reject
+  })
+  const fetchPage = vi.fn(async (url: string) => {
+    if (new URL(url).searchParams.get('page') !== '1') return pendingAppend
+    return Response.json({
+      status_code: 200,
+      data: { data: firstPage.map(CopilotInfoToJSON), has_next: true, total: 4 },
+    })
+  })
+  vi.stubGlobal('fetch', fetchPage)
+  renderSearch({ limit: 2, orderBy: 'hot', operator: { included: [], excluded: ['银灰'] } })
+  expect(await screen.findByRole('link', { name: 'Available' })).toBeTruthy()
+  await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2))
+  await act(async () => {
+    failAppend(new Error('Connection failed'))
+  })
+  const more = await screen.findByRole('button', { name: 'Load More' })
+  await waitFor(() => expect((more as HTMLButtonElement).disabled).toBe(false))
+  expect(screen.getByRole('link', { name: 'Available' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Excluded' })).toBeNull()
+  expect(fetchPage).toHaveBeenCalledTimes(2)
+})
+
+it('handles a rejected setSize promise and defers further automatic requests after an error', async () => {
+  let rejectAppend!: (error: Error) => void
+  const pending = new Promise<undefined>((_, reject) => {
+    rejectAppend = reject
+  })
+  const catchAppend = vi.spyOn(pending, 'catch')
+  const setSize = vi.fn(() => pending)
+  const data = {
+    operations: [groupOperation(1, 'Excluded', [['银灰']])],
+    total: 2,
+    isLoading: false,
+    isValidating: false,
+    isReachingEnd: false,
+    error: undefined as Error | undefined,
+    mutate: vi.fn(),
+    setSize,
+  }
+  const excludedOperators = ['银灰']
+  const renderList = () => h(MemoryRouter, null, h(OperationListView, { data: { ...data }, excludedOperators }))
+  const { rerender } = render(renderList())
+  expect(setSize).toHaveBeenCalledTimes(1)
+  expect(catchAppend).toHaveBeenCalledTimes(1)
+  await act(async () => {
+    data.error = new Error('Append failed')
+    rejectAppend(data.error)
+    rerender(renderList())
+  })
+  expect(setSize).toHaveBeenCalledTimes(1)
+})
