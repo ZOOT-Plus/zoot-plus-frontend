@@ -148,8 +148,8 @@ export function OperationListView({
       return
     }
 
-    void setSize((size) => size + 1)
     autoLoadCount.current += 1
+    void setSize((size) => size + 1)?.catch(() => undefined)
   }, [error, isReachingEnd, isValidating, hasLocalFilter, limit, setSize, visibleOperations])
 
   const { data: levels } = useLevels()
@@ -268,7 +268,7 @@ export function OperationListView({
             remember(event)
             visibleTarget.current = visibleOperations.length + limit
             autoLoadCount.current = 0
-            void setSize((size) => size + 1)
+            void setSize((size) => size + 1)?.catch(() => undefined)
           }}
         />
       )}
