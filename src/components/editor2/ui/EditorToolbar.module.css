@@ -60,6 +60,10 @@
   min-width: 2.5rem;
   height: 2.5rem;
 }
+.keepEditing {
+  margin-right: 0.5rem;
+  white-space: nowrap;
+}
 .submit {
   width: 10rem;
 }

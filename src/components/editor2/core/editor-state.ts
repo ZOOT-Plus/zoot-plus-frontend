@@ -173,6 +173,7 @@ interface EditorConfig {
   showLinkerButtons: boolean
   toggleSelectorPanel: boolean
   legacyUI: boolean
+  keepEditingAfterSave: boolean
   historyLimit: number
   showErrorsByDefault: boolean
   sourceEditorSyncTimeout: number
@@ -192,6 +193,7 @@ const defaultConfig: EditorConfig = {
   showLinkerButtons: false,
   toggleSelectorPanel: true,
   legacyUI: false,
+  keepEditingAfterSave: false,
   historyLimit: 20,
   showErrorsByDefault: false,
   sourceEditorSyncTimeout: 1000,

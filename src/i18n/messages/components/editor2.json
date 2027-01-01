@@ -271,6 +271,10 @@
         "other": "Auto save every {{count}} minutes ({{records}}/{{limit}})"
       }
     },
+    "keep_editing_after_save": {
+      "cn": "保存后继续编辑",
+      "en": "Keep editing after saving"
+    },
     "save_now": {
       "cn": "立即保存",
       "en": "Save Now"

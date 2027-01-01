@@ -64,8 +64,18 @@ function page(path: string, load: () => Promise<React.ComponentType>) {
   const DocumentPage = () => {
     const { id } = useParams()
     const { key, state } = useLocation()
-    // Publishing promotes the open v1 form to its new ID. Keep edits made during the request.
-    return <Page key={path === '/create/:id?' ? (state?.draftKey ?? key) : id} />
+    // Publishing can promote the open form to its new ID. Keep edits made during the request.
+    return (
+      <Page
+        key={
+          path === '/create/:id?'
+            ? (state?.draftKey ?? key)
+            : path === '/editor/:id?'
+              ? (state?.draftKey ?? id ?? key)
+              : id
+        }
+      />
+    )
   }
   return <Route path={path} element={<DocumentPage />} />
 }
