@@ -17,26 +17,32 @@ const GetLevelDescription: FC<{
   layout?: 'horizontal' | 'vertical'
 }> = ({ operation, layout }) => {
   const t = useTranslation()
-  const likePercent = Math.round((operation.like / (operation.like + operation.dislike)) * 100)
-  const likeRatio = `${operation.like}/${operation.like + operation.dislike}`
+  const total = operation.like + operation.dislike
+  const likePercent = total > 0 ? Math.round((operation.like / total) * 100) : 0
+  const likeRatio = `${operation.like}/${total}`
 
-  return operation.notEnoughRating ? (
-    layout === 'vertical' ? (
-      <span>{t.components.viewer.OperationRating.not_enough_ratings_long}</span>
-    ) : (
-      <span>{t.components.viewer.OperationRating.not_enough_ratings_short}</span>
-    )
-  ) : (
-    <Tooltip
-      className={s.hint}
-      content={t.components.viewer.OperationRating.liked_percentage({
-        percent: likePercent,
-        ratio: likeRatio,
-      })}
-      placement="bottom-start"
-    >
-      {ratingLevelToString(operation.ratingLevel)}
-    </Tooltip>
+  return (
+    <>
+      {operation.notEnoughRating ? (
+        layout === 'vertical' ? (
+          <span>{t.components.viewer.OperationRating.not_enough_ratings_long}</span>
+        ) : (
+          <span>{t.components.viewer.OperationRating.not_enough_ratings_short}</span>
+        )
+      ) : (
+        <Tooltip
+          className={s.hint}
+          content={t.components.viewer.OperationRating.liked_percentage({
+            percent: likePercent,
+            ratio: likeRatio,
+          })}
+          placement="bottom-start"
+        >
+          {ratingLevelToString(operation.ratingLevel)}
+        </Tooltip>
+      )}
+      {layout === 'vertical' && <div>{t.components.viewer.OperationRating.liked_count({ ratio: likeRatio })}</div>}
+    </>
   )
 }
 
