@@ -1,10 +1,10 @@
-import Fuse from 'fuse.js/basic'
 import { Highlighter } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { useLevels } from '../apis/level'
 import { useTranslation } from '../i18n/i18n'
 import { createCustomLevel, findLevelByStageName, isCustomLevel, isHardMode } from '../models/level'
+import { createLevelSearch } from '../models/levelSearch'
 import type { Level } from '../models/operation'
 import { useDebouncedQuery } from '../utils/useDebouncedQuery'
 import { MenuDivider, MenuItem } from './ui/Menu'
@@ -52,16 +52,7 @@ export function useLevelPicker(value: string | undefined, mode: 'filter' | 'edit
   }, [classic, levels, value])
 
   // Browsing and opening the editor don't require a full-text index.
-  const search = useMemo(() => {
-    let index: Fuse<Level> | undefined
-    return (text: string) => {
-      index ??= new Fuse(levels, {
-        keys: ['name', 'catTwo', 'catThree', 'stageId', 'catOne'],
-        threshold: 0.3,
-      })
-      return index.search(text).map(({ item }) => item)
-    }
-  }, [levels])
+  const search = useMemo(() => createLevelSearch(levels), [levels])
   const results = useMemo(() => {
     if (debouncedQuery.trim()) return search(debouncedQuery)
     return selected && !classic ? related(levels, selected, t) : levels
