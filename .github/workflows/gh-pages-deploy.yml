@@ -32,17 +32,7 @@ jobs:
         with:
           show-progress: false
 
-      - name: Install pnpm
-        uses: pnpm/setup@v2
-
-      - name: Setup Node.js environment
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-dependencies
 
       - name: Build
         run: pnpm build:fast

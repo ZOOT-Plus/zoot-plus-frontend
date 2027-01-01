@@ -546,7 +546,7 @@ it('clears the popup query without selecting a result or closing the list', asyn
   enter(clear)
   expect(input.value).toBe('')
   expect(document.activeElement).toBe(input)
-  expect(screen.getByRole('listbox')).toBeTruthy()
+  screen.getByRole('listbox')
   expect(onItemSelect).not.toHaveBeenCalled()
 })
 
@@ -702,7 +702,7 @@ it('clears the multi-select search without closing and focuses a tag before remo
   fireEvent.click(await screen.findByRole('option', { name: 'Token' }))
   expect(onItemSelect).toHaveBeenCalledOnce()
   expect(input.value).toBe('')
-  expect(screen.getByRole('listbox')).toBeTruthy()
+  screen.getByRole('listbox')
   fireEvent.keyDown(input, { key: 'Backspace' })
   expect(onRemove).not.toHaveBeenCalled()
   fireEvent.keyDown(input, { key: 'Backspace' })

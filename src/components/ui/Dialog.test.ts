@@ -85,9 +85,9 @@ it('requires opt-in for alert dismissal and disables both actions while loading'
 it('unmounts collapsed content and remounts it when reopened', async () => {
   const panel = (isOpen: boolean) => h(Collapse, { isOpen }, 'Actions')
   const { rerender } = render(panel(true))
-  expect(screen.getByText('Actions')).toBeTruthy()
+  screen.getByText('Actions')
   rerender(panel(false))
   await waitFor(() => expect(screen.queryByText('Actions')).toBeNull())
   rerender(panel(true))
-  expect(screen.getByText('Actions')).toBeTruthy()
+  screen.getByText('Actions')
 })

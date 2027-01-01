@@ -158,7 +158,8 @@ it('keeps the previous archive readable when even a single new draft exceeds sto
   store.set(editorArchiveAtom, previous)
   setDocumentTitle(store, 'large document')
   const quota = new DOMException('out of space', 'QuotaExceededError')
-  const write = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+  // happy-dom proxies Storage methods; reset the spy itself even if an assertion fails.
+  using write = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
     throw quota
   })
   expect(() => store.set(editorSaveAtom)).toThrow(quota)

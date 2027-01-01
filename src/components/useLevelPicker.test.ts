@@ -32,12 +32,17 @@ vi.mock('../apis/level', () => {
 afterEach(cleanup)
 
 it('uses literal code matching for all stage pickers after debouncing', async () => {
-  for (const mode of ['filter', 'editor', 'classic'] as const) {
-    const { result, unmount } = renderHook(() => useLevelPicker('', mode))
-    const matches = () => result.current.options.itemListPredicate().map((level) => level.catThree)
-    expect(matches()).toEqual(['R8-1', 'JT8-2'])
-    act(() => result.current.options.onQueryChange('8-1'))
-    await waitFor(() => expect(matches()).toEqual(['R8-1']))
-    unmount()
+  const { result } = renderHook(() => [
+    useLevelPicker('', 'filter'),
+    useLevelPicker('', 'editor'),
+    useLevelPicker('', 'classic'),
+  ])
+  const expectMatches = (codes: string[]) => {
+    for (const { options } of result.current) {
+      expect(options.itemListPredicate().map((level) => level.catThree)).toEqual(codes)
+    }
   }
+  expectMatches(['R8-1', 'JT8-2'])
+  act(() => result.current.forEach(({ options }) => options.onQueryChange('8-1')))
+  await waitFor(() => expectMatches(['R8-1']))
 })

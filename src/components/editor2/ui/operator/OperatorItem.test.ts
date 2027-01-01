@@ -28,11 +28,10 @@ function renderEditor(requirements: CopilotDocV1.Requirements) {
   store.set(translationsAtom, getDefaultStore().get(translationsAtom))
   store.set(editorAtoms.operators, [{ id: 'op', name: '能天使', skill: 1, requirements }])
   render(createElement(TestOperator), { wrapper })
-  const history = renderHook(() => useHistoryControls(historyAtom), { wrapper })
 
   return {
+    wrapper,
     getOperator: () => store.get(editorAtoms.operators)[0],
-    undo: () => act(() => history.result.current.undo()),
     submitSource: (edit: (source: ParsedOperation) => void) => {
       const source = toMaaOperation(store.get(editorAtoms.operation))
       edit(source)
@@ -48,6 +47,12 @@ function renderEditor(requirements: CopilotDocV1.Requirements) {
 }
 
 const renderOperator = (requirements: CopilotDocV1.Requirements) => renderEditor(requirements).getOperator
+
+function renderWithHistory() {
+  const { wrapper, getOperator } = renderEditor({ elite: 2, level: 60, skillLevel: 10 })
+  const { result } = renderHook(() => useHistoryControls(historyAtom), { wrapper })
+  return { getOperator, undo: () => act(() => result.current.undo()) }
+}
 
 const clickElite = (level: number) => fireEvent.click(screen.getByTitle(labels.elite({ level })))
 const skillTitle = (count: number) => i18n.models.operator.skill_number({ count })
@@ -90,7 +95,7 @@ it('keeps the elite 2 skill level when the level is edited at a lower elite leve
 })
 
 it('keeps the elite 2 skill level after an edit at a lower elite level is undone', () => {
-  const { getOperator, undo } = renderEditor({ elite: 2, level: 60, skillLevel: 10 })
+  const { getOperator, undo } = renderWithHistory()
 
   clickElite(2)
   typeSkillLevel(5)
@@ -151,7 +156,7 @@ it('starts at level one when scrolling up from an unset skill level', () => {
 })
 
 it('restores the elite 2 skill level that belongs to the checked out history record', () => {
-  const { getOperator, undo } = renderEditor({ elite: 2, level: 60, skillLevel: 10 })
+  const { getOperator, undo } = renderWithHistory()
 
   clickElite(2)
   typeSkillLevel(5)

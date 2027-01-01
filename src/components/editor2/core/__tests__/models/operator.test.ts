@@ -12,6 +12,7 @@ import { createStoreWrapper } from '../../../../../../tests/jotai'
 import { CopilotDocV1 } from '../../../../../models/copilot.schema'
 import { findOperatorById, identityFromInfo } from '../../../../../models/operator'
 import { defaultEditorState, editorAtoms } from '../../editor-state'
+import { createGroup } from '../../models/group'
 import { createOperator, inheritSkillLevelMemory, useOperatorControl, useOperatorDragEnd } from '../../models/operator'
 
 beforeEach(() => {
@@ -51,6 +52,14 @@ describe('inheritSkillLevelMemory', () => {
     expect(result.opers).toEqual([{ id: 'x', name: '芬' }, oper('d', 10)])
     expect(result.groups.map(({ opers }) => opers)).toEqual([[oper('e')], [oper('f', 9)], [oper('h', 8)]])
   })
+})
+
+it('creates an empty group with a fresh ID and an optional name', () => {
+  const group = createGroup()
+  const named = createGroup({ name: 'Squad' })
+  expect(group).toEqual({ id: expect.any(String), name: '', opers: [] })
+  expect(named).toEqual({ id: expect.any(String), name: 'Squad', opers: [] })
+  expect(named.id).not.toBe(group.id)
 })
 
 describe('createOperator', () => {

@@ -15,7 +15,7 @@ afterEach(cleanup)
 it('shows a level error without a render loop and clears it on recovery', () => {
   levels.mockReturnValue({ data: [], error: new Error('levels unavailable') })
   const view = render(createElement(OperationUploader))
-  expect(screen.getByText('levels unavailable')).toBeTruthy()
+  screen.getByText('levels unavailable')
   levels.mockReturnValue({ data: [] })
   view.rerender(createElement(OperationUploader))
   expect(screen.queryByText('levels unavailable')).toBeNull()

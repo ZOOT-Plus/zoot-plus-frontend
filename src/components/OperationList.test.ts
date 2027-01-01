@@ -51,10 +51,10 @@ it('allows individual selection in list mode and preserves it across layout chan
   const toggle = (pressed: boolean) => within(screen.getByRole('listitem')).getByRole('button', { pressed })
   act(() => store.set(neoLayoutAtom, false))
   fireEvent.click(toggle(false))
-  expect(screen.getByText('1 Jobs selected')).toBeTruthy()
+  screen.getByText('1 Jobs selected')
   act(() => store.set(neoLayoutAtom, true))
   fireEvent.click(toggle(true))
-  expect(screen.getByText('0 Jobs selected')).toBeTruthy()
+  screen.getByText('0 Jobs selected')
 })
 
 function groupOperation(id: number, title: string, groups: string[][]): Operation {
@@ -112,8 +112,8 @@ it('hides fully excluded groups and automatically loads enough usable results', 
   vi.stubGlobal('fetch', fetchPage)
 
   renderSearch({ limit: 2, orderBy: 'hot', operator: { included: [], excluded: ['能天使', '银灰'] } })
-  expect(await screen.findByRole('link', { name: 'Alternative usable' })).toBeTruthy()
-  expect(await screen.findByRole('link', { name: 'Second page usable' })).toBeTruthy()
+  await screen.findByRole('link', { name: 'Alternative usable' })
+  await screen.findByRole('link', { name: 'Second page usable' })
   expect(screen.queryByRole('link', { name: 'All excluded' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Second group excluded' })).toBeNull()
   expect(fetchPage.mock.calls.map(([url]) => new URL(url).searchParams.get('page'))).toEqual(['1', '2'])
@@ -140,7 +140,7 @@ it.each(['银灰', ' 银 灰\t'])('does not count excluded %s as roster-ready', 
     operator: { included: [], excluded: [excluded] },
     operatorMatcher: { modes: ['ready'], ownedOperators },
   })
-  expect(await screen.findByRole('link', { name: 'Ready alternative' })).toBeTruthy()
+  await screen.findByRole('link', { name: 'Ready alternative' })
   expect(screen.queryByRole('link', { name: 'Needs support' })).toBeNull()
   expect(ownedOperators.has('银灰')).toBe(true)
 })
@@ -160,7 +160,7 @@ it.each(['prts://1', 'maa://1'])(
     })
     vi.stubGlobal('fetch', fetchPage)
     renderSearch({ keyword, operator: { included: [], excluded: ['银灰'] } })
-    expect(await screen.findByRole('link', { name: 'Exact lookup' })).toBeTruthy()
+    await screen.findByRole('link', { name: 'Exact lookup' })
     expect(fetchPage).toHaveBeenCalledTimes(1)
   },
 )
@@ -184,7 +184,7 @@ it('limits automatic empty-page loading and still permits manual continuation', 
   await waitFor(() => expect((more as HTMLButtonElement).disabled).toBe(false))
   expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   fireEvent.click(more)
-  expect(await screen.findByRole('link', { name: 'Later usable' })).toBeTruthy()
+  await screen.findByRole('link', { name: 'Later usable' })
   expect(fetchPage).toHaveBeenCalledTimes(7)
 })
 
@@ -203,14 +203,14 @@ it('stops automatic paging when an appended request fails, without losing visibl
   })
   vi.stubGlobal('fetch', fetchPage)
   renderSearch({ limit: 2, orderBy: 'hot', operator: { included: [], excluded: ['银灰'] } })
-  expect(await screen.findByRole('link', { name: 'Available' })).toBeTruthy()
+  await screen.findByRole('link', { name: 'Available' })
   await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2))
   await act(async () => {
     failAppend(new Error('Connection failed'))
   })
   const more = await screen.findByRole('button', { name: 'Load More' })
   await waitFor(() => expect((more as HTMLButtonElement).disabled).toBe(false))
-  expect(screen.getByRole('link', { name: 'Available' })).toBeTruthy()
+  screen.getByRole('link', { name: 'Available' })
   expect(screen.queryByRole('link', { name: 'Excluded' })).toBeNull()
   expect(fetchPage).toHaveBeenCalledTimes(2)
 })

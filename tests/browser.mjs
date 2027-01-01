@@ -51,7 +51,7 @@ const responses = {
   '/comments/rating': '成功',
 }
 
-async function check(page, theme, mobile) {
+async function check(page, theme, mobile, origin, label) {
   const errors = []
   const comment = {
     comment_id: 71,
@@ -91,9 +91,10 @@ async function check(page, theme, mobile) {
     },
     { theme, mobile },
   )
-  await page.goto(origin)
+  await page.goto('/')
   const link = page.getByRole('link', { name: 'Smoke job', exact: true })
   await link.waitFor()
+  console.timeLog(label, 'first result visible')
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
   assert.equal(
@@ -128,7 +129,6 @@ async function check(page, theme, mobile) {
     else await sortActions(page)
   }
   assert.deepEqual(errors, [])
-  console.log('Passed:', theme, mobile ? 'touch' : 'desktop')
 }
 
 // A legacy mobile browser may report success without actually copying.
@@ -228,7 +228,7 @@ async function checkCommentLikes(drawer, mobile) {
 }
 
 async function touchHelp(page) {
-  await page.goto(origin + '/create/42')
+  await page.goto('/create/42')
   const help = page.getByRole('button', { name: '帮助说明' }).first()
   await help.tap()
   const explanation = page.getByRole('dialog', { name: '帮助说明' })
@@ -251,7 +251,7 @@ async function startDrag(page, handle) {
 }
 
 async function sortActions(page) {
-  await page.goto(origin + '/editor/42')
+  await page.goto('/editor/42')
   const skill = page.locator('button[role=combobox]').filter({ hasText: 'Manual Activation' })
   await skill.press('Enter')
   await page.getByRole('listbox').waitFor()
@@ -294,26 +294,47 @@ async function sortActions(page) {
   assert.deepEqual(await handles.allTextContents(), before.reverse())
 }
 
-const browser = await chromium.launch({
-  executablePath:
-    process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : '/usr/bin/google-chrome'),
-})
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-const origin = new URL(server.resolvedUrls.local[0]).origin
+const executablePath =
+  process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : '/usr/bin/google-chrome')
+console.log('Launching', executablePath)
+console.time('Chromium launch')
+const browser = await chromium.launch({ executablePath })
+console.timeEnd('Chromium launch')
+
+// Each newPage gets its own browser context, including storage and mocked API state.
+async function runCase(origin, theme, mobile) {
+  const label = theme + (mobile ? ' touch' : ' desktop')
+  console.time(label)
+  const page = await browser.newPage({
+    baseURL: origin,
+    hasTouch: mobile,
+    isMobile: mobile,
+    viewport: { width: mobile ? 390 : 1440, height: 900 },
+  })
+  console.timeLog(label, 'page created')
+  try {
+    page.setDefaultTimeout(6000)
+    await check(page, theme, mobile, origin, label)
+    console.log('Passed:', label)
+  } catch (cause) {
+    throw new Error('Browser smoke failed: ' + label, { cause })
+  } finally {
+    console.timeEnd(label)
+    await page.close()
+  }
+}
+
+let server
 try {
+  console.time('Vite preview')
+  server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+  const origin = new URL(server.resolvedUrls.local[0]).origin
+  console.timeEnd('Vite preview')
   for (const theme of ['light', 'dark', 'high-contrast']) {
-    for (const mobile of [false, true]) {
-      const page = await browser.newPage({
-        hasTouch: mobile,
-        isMobile: mobile,
-        viewport: { width: mobile ? 390 : 1440, height: 900 },
-      })
-      page.setDefaultTimeout(6000)
-      await check(page, theme, mobile)
-      await page.close()
-    }
+    const results = await Promise.allSettled([runCase(origin, theme, false), runCase(origin, theme, true)])
+    const failures = results.filter((result) => result.status === 'rejected').map((result) => result.reason)
+    if (failures.length) throw new AggregateError(failures, 'Browser smoke failed: ' + theme)
   }
 } finally {
-  await browser.close()
-  await server.close()
+  await Promise.all([browser.close(), server?.close()])
 }

@@ -40,11 +40,11 @@ it('selected profession and branch labels stay in sync with the toolbar', () => 
   const branch = screen.getByRole('button', { name: 'Pioneer', pressed: false })
   fireEvent.click(branch)
   expect(branch.getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getByText(summary.profession({ name: 'Vanguard' }))).toBeTruthy()
-  expect(screen.getByText(summary.sub_profession({ name: 'Pioneer' }))).toBeTruthy()
+  screen.getByText(summary.profession({ name: 'Vanguard' }))
+  screen.getByText(summary.sub_profession({ name: 'Pioneer' }))
   act(() => store.set(languageAtom, 'cn'))
-  expect(screen.getByText(summary.profession({ name: '先锋' }))).toBeTruthy()
-  expect(screen.getByText(summary.sub_profession({ name: '尖兵' }))).toBeTruthy()
+  screen.getByText(summary.profession({ name: '先锋' }))
+  screen.getByText(summary.sub_profession({ name: '尖兵' }))
 })
 
 it('applies a rarity toggle synchronously so a quick reset wins', async () => {

@@ -72,7 +72,7 @@ it('skips oversized sets only while matching, and matches 100 jobs in a single q
   expect(api.operations).not.toHaveBeenCalled()
   ui.rerender(list('ready'))
   await screen.findByText('Set 1')
-  expect(screen.getByText('Set 3')).toBeTruthy()
+  screen.getByText('Set 3')
   expect(screen.queryByText('Set 2')).toBeNull()
   expect(screen.queryByText('Set 4')).toBeNull()
   expect(api.operations).toHaveBeenCalledExactlyOnceWith(
@@ -80,7 +80,7 @@ it('skips oversized sets only while matching, and matches 100 jobs in a single q
     expect.objectContaining({ signal: expect.any(AbortSignal) }),
   )
   ui.rerender(list('blocked'))
-  expect(screen.getByText('Set 4')).toBeTruthy()
+  screen.getByText('Set 4')
   expect(screen.queryByText('Set 2')).toBeNull()
   expect(api.operations).toHaveBeenCalledTimes(1)
 })
@@ -94,7 +94,7 @@ it('treats an omitted ID as blocked and refreshes both missing and returned jobs
   }
   render(createElement(Page), { wrapper })
   await screen.findByText('Set 2')
-  expect(screen.getByText('Set 3')).toBeTruthy()
+  screen.getByText('Set 3')
   expect(screen.queryByText('Set 1')).toBeNull()
   fireEvent.click(screen.getByText('Refresh'))
   await screen.findByText('Set 1')
@@ -123,10 +123,10 @@ it('keeps prior cards during pagination and retries only failed batches', async 
   await waitFor(() => expect(api.operations).toHaveBeenCalledTimes(2))
   expect(api.sets.mock.calls.map(([req]) => req.copilotSetQuery.page)).toEqual([1, 2])
   expect(api.operations.mock.calls[1][0].copilotIds).toEqual([51])
-  expect(screen.getByText('Set 1')).toBeTruthy()
+  screen.getByText('Set 1')
   await act(async () => fail(new Error('offline')))
   await screen.findByText(i18n.components.OperationSetList.match_failed)
-  expect(screen.getByText('Set 1')).toBeTruthy()
+  screen.getByText('Set 1')
   expect(screen.queryByText('Set 51')).toBeNull()
   fireEvent.click(screen.getByText(i18n.components.Suspensable.retry))
   await screen.findByText('Set 51')
@@ -173,7 +173,7 @@ it('skips both unmounted and already queued batches when switching searches twic
   await act(async () => finish.forEach((resolve) => resolve()))
   expect(api.operations.mock.calls[3][0].copilotIds).toEqual([601])
   expect(api.operations).toHaveBeenCalledTimes(4)
-  expect(screen.getByText('Set 6')).toBeTruthy()
+  screen.getByText('Set 6')
   expect(screen.queryByText('Set 1')).toBeNull()
 
   api.operations.mockResolvedValue(jobs([501]))
@@ -209,7 +209,7 @@ it('keeps a queued batch when its first subscriber unmounts but another list sti
   await act(async () => finish.forEach((resolve) => resolve()))
   await waitFor(() => expect(finish).toHaveLength(4))
   await act(async () => finish[3]())
-  expect(screen.getByText('Set 6')).toBeTruthy()
+  screen.getByText('Set 6')
   expect(api.operations).toHaveBeenCalledTimes(4)
 })
 
@@ -226,7 +226,7 @@ it('cancels a queued batch independently of the same IDs in another SWR cache', 
   old.unmount()
   await act(async () => finish.forEach((resolve) => resolve()))
   await act(async () => finish[3]())
-  expect(screen.getByText('Set 5')).toBeTruthy()
+  screen.getByText('Set 5')
   expect(api.operations).toHaveBeenCalledTimes(4)
 })
 

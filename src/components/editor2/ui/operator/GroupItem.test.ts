@@ -81,5 +81,5 @@ it('overwrites only the same-name favorite chosen in the group menu', async () =
 it('never matches two identical legacy members to one favorite member', async () => {
   renderGroup(['芬', '芬'])
   fireEvent.click(screen.getByRole('button', { name: labels.group_actions }))
-  expect(await screen.findByText(labels.add_to_favorites)).toBeTruthy()
+  await screen.findByText(labels.add_to_favorites)
 })
