@@ -10,7 +10,7 @@ import s from './CopyShortCodeButton.module.css'
 
 export function CopyShortCodeButton(target: ShortCodeContent) {
   const t = useTranslation().components.viewer.CopyShortCodeButton
-  const copying = useRef(false)
+  const latestAttempt = useRef(0)
   const [successCount, setSuccessCount] = useState(0)
   const copied = successCount > 0
 
@@ -21,10 +21,9 @@ export function CopyShortCodeButton(target: ShortCodeContent) {
   }, [successCount])
 
   const handleCopy = async () => {
-    if (copying.current) return
-    copying.current = true
+    const attempt = ++latestAttempt.current
     const success = await copyShortCode(target, { successToast: false })
-    copying.current = false
+    if (attempt !== latestAttempt.current) return
     setSuccessCount((count) => (success ? count + 1 : 0))
   }
 

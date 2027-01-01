@@ -1,28 +1,21 @@
-type CopyResult = 'clipboard' | 'legacy' | 'superseded'
-let pendingWrite: Promise<CopyResult> | undefined
-
-export async function writeTextToClipboard(text: string, isCurrent = () => true): Promise<CopyResult> {
-  // Native writes cannot be cancelled. Start the first write in the click handler
-  // for user activation, then serialize overlapping writes even after a failure.
-  const write = () => writeNow(text, isCurrent)
-  const current = pendingWrite ? pendingWrite.then(write, write) : write()
-  pendingWrite = current
-  try {
-    return await current
-  } finally {
-    if (pendingWrite === current) pendingWrite = undefined
-  }
-}
+const WRITE_TIMEOUT_MS = 3000
+type CopyResult = 'clipboard' | 'legacy' | 'timeout' | 'superseded'
 
 // The old execCommand API can return true even when a mobile browser fails
 // to update the system clipboard. Report that separately from a resolved
 // Clipboard API write so callers can provide a manual copy option.
-async function writeNow(text: string, isCurrent: () => boolean): Promise<CopyResult> {
+export async function writeTextToClipboard(text: string, isCurrent = () => true): Promise<CopyResult> {
   if (!isCurrent()) return 'superseded'
   if (typeof navigator.clipboard?.writeText === 'function') {
+    let timer: number | undefined
     try {
-      await navigator.clipboard.writeText(text)
-      return 'clipboard'
+      // Start in this click's activation window. A previous write may never settle.
+      const write = navigator.clipboard.writeText(text)
+      // A timeout cannot cancel the native write. Offer manual copy, not a second write.
+      const timeout = new Promise<'timeout'>((resolve) => {
+        timer = window.setTimeout(() => resolve('timeout'), WRITE_TIMEOUT_MS)
+      })
+      return await Promise.race([write.then(() => 'clipboard' as const), timeout])
     } catch (error) {
       // An older rejected asynchronous write must not start a new legacy
       // write after the user has requested a different copy.
@@ -33,6 +26,8 @@ async function writeNow(text: string, isCurrent: () => boolean): Promise<CopyRes
       } catch {
         throw error
       }
+    } finally {
+      window.clearTimeout(timer)
     }
   }
 
