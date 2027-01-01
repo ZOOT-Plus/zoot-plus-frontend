@@ -1,3 +1,4 @@
+import { copyWithManualFallback } from 'components/ManualCopyDialog'
 import { AppToaster } from 'components/Toaster'
 
 import { i18n } from '../i18n/i18n'
@@ -7,7 +8,6 @@ import { formatError } from '../utils/error'
 import { OperationApi } from '../utils/zoot-plus-client'
 import { snakeCaseKeysUnicode } from '../utils/object'
 import { wrapErrorMessage } from '../utils/wrapErrorMessage'
-import { writeTextToClipboard } from 'utils/clipboard'
 
 const doTriggerDownloadJSON = (content: string, filename: string) => {
   const blob = new Blob([content], {
@@ -61,17 +61,15 @@ export const handleLazyDownloadJSON = async (id: number, title: string) => {
 }
 
 export const copyShortCode = async (target: ShortCodeContent, { successToast = true } = {}) => {
-  try {
-    await writeTextToClipboard(toShortCode(target))
-  } catch (e) {
+  const success = await copyWithManualFallback(toShortCode(target), (error) => {
     AppToaster.show({
       message: i18n.services.operation.shortcode_copy_failed({
-        error: formatError(e),
+        error: formatError(error),
       }),
       intent: 'danger',
     })
-    return false
-  }
+  })
+  if (!success) return false
 
   if (successToast) {
     AppToaster.show({

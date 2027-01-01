@@ -62,7 +62,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({ subtitle, submitAction, 
       </div>
       <div className={s.actions}>
         <span className={s.spacer} />
-        <Settings {...buttonProps} />
+        <Settings {...buttonProps} submitting={submitting} />
         <AutoSaveButton {...buttonProps} />
         <HistoryButtons {...buttonProps} />
         <ErrorVisibleButton {...buttonProps} />

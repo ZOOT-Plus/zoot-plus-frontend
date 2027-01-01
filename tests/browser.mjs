@@ -101,6 +101,9 @@ async function check(page, theme, mobile) {
     theme === 'light' ? 'light' : 'dark',
   )
   await checkMultiSelect(page, mobile)
+  if (theme === 'dark' && mobile) await installUnconfirmedClipboard(page)
+  if (theme === 'dark' && mobile)
+    await checkManualCopy(page, page.getByRole('button', { name: '复制神秘代码' }).first())
   if (mobile) await link.tap()
   else await link.press('Enter')
   const drawer = page.getByRole('dialog', { name: /.+/ })
@@ -112,6 +115,10 @@ async function check(page, theme, mobile) {
     await actions.press('Space')
     assert.equal(await actions.getAttribute('aria-expanded'), 'false')
   }
+  if (theme === 'dark' && mobile) {
+    await checkManualCopy(page, drawer.getByRole('button', { name: '复制神秘代码' }))
+    await drawer.getByText('Details', { exact: true }).first().waitFor()
+  }
   await checkCommentLikes(drawer, mobile)
   await page.keyboard.press('Escape')
   await drawer.waitFor({ state: 'hidden' })
@@ -122,6 +129,54 @@ async function check(page, theme, mobile) {
   }
   assert.deepEqual(errors, [])
   console.log('Passed:', theme, mobile ? 'touch' : 'desktop')
+}
+
+// A legacy mobile browser may report success without actually copying.
+async function installUnconfirmedClipboard(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+    document.execCommand = (command) => {
+      const field = document.activeElement
+      window.lastCopyAttempt = {
+        command,
+        value: field.value,
+        selectionStart: field.selectionStart,
+        selectionEnd: field.selectionEnd,
+        readOnly: field.readOnly,
+      }
+      return true
+    }
+  })
+}
+
+async function checkManualCopy(page, copyButton) {
+  await copyButton.tap()
+  const manual = page.getByRole('dialog', { name: '手动复制', exact: true })
+  await manual.waitFor()
+  const field = manual.getByRole('textbox', { name: '待复制内容' })
+  await manual.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
+  const bounds = await manual.boundingBox()
+  const fieldBounds = await field.boundingBox()
+  const closeBounds = await manual.getByRole('button', { name: '关闭' }).boundingBox()
+  const width = await page.evaluate(() => innerWidth)
+  assert.equal(width, 390)
+  for (const box of [bounds, fieldBounds, closeBounds]) {
+    assert.ok(box && box.x >= 0 && box.x + box.width <= width, 'Manual copy controls must fit the mobile viewport')
+  }
+  const code = await field.inputValue()
+  assert.match(code, /^(prts|maa):\/\/42$/)
+  assert.deepEqual(await page.evaluate(() => window.lastCopyAttempt), {
+    command: 'copy',
+    value: code,
+    selectionStart: 0,
+    selectionEnd: code.length,
+    readOnly: true,
+  })
+  await field.tap()
+  assert.equal(await field.evaluate((el) => el === document.activeElement), true)
+  assert.equal(await page.getByRole('button', { name: '复制成功' }).count(), 0)
+  await manual.getByRole('button', { name: '关闭' }).tap()
+  await manual.waitFor({ state: 'hidden' })
 }
 
 async function checkMultiSelect(page, mobile) {

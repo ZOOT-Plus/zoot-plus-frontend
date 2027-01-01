@@ -14,6 +14,7 @@ import { neoLayoutAtom } from 'store/pref'
 import { useTranslation } from '../i18n/i18n'
 import { OperatorMatcherFilter, getOperationMatchResult, matchesOperationModes } from '../models/operatorMatcher'
 import { Operation } from '../models/operation'
+import { parseShortCode } from '../models/shortCode'
 import { OperationCard } from './OperationCard'
 import { withSuspensable } from './Suspensable'
 import { useLevels } from '../apis/level'
@@ -31,6 +32,10 @@ interface OperationListProps extends UseOperationsParams {
 export const OperationList: ComponentType<OperationListProps> = withSuspensable(
   ({ multiselect, onUpdate, operatorMatcher, ...params }) => {
     const viewer = useViewerId()
+    const code = params.keyword ? parseShortCode(params.keyword) : null
+    // 神秘代码查询只按 ID 获取作业，不附加手动干员筛选。
+    const excludedOperators =
+      code?.type === 'operation' || code?.type === 'legacy' ? undefined : params.operator?.excluded
     const data = useOperations({
       ...params,
       suspense: true,
@@ -42,6 +47,7 @@ export const OperationList: ComponentType<OperationListProps> = withSuspensable(
         multiselect={multiselect}
         onUpdate={onUpdate}
         operatorMatcher={operatorMatcher}
+        excludedOperators={excludedOperators}
         data={data}
         limit={params.limit}
         queryKey={JSON.stringify(params)}
@@ -66,6 +72,7 @@ export function OperationListView({
   multiselect,
   onUpdate,
   operatorMatcher,
+  excludedOperators,
   data,
   limit = 50,
   queryKey,
@@ -73,6 +80,7 @@ export function OperationListView({
   multiselect?: boolean
   onUpdate?: (params: { total: number }) => void
   operatorMatcher?: OperatorMatcherFilter
+  excludedOperators?: string[]
   data: OperationsData
   limit?: number
   queryKey?: string
@@ -85,13 +93,36 @@ export function OperationListView({
   // make TS happy: we got Suspense out there
   if (!operations) throw new Error('unreachable')
 
+  const hasExcludedOperators = !!excludedOperators?.length
+  const hasLocalFilter = !!operatorMatcher || hasExcludedOperators
   const visibleOperations = useMemo(() => {
-    if (!operatorMatcher) return operations
-    const { ownedOperators, modes } = operatorMatcher
-    return operations.filter((operation) =>
-      matchesOperationModes(getOperationMatchResult(operation, ownedOperators), modes),
-    )
-  }, [operations, operatorMatcher])
+    if (!hasLocalFilter) return operations
+    // 后端已筛选直属干员；干员组只须有一名候选未被排除。
+    // 与后端 removeQuotes() 使用相同的名称规范化。
+    const normalizeName = (name: string) => name.replace(/["“”]/g, '')
+    const excluded = new Set(excludedOperators?.map(normalizeName))
+    // 组合筛选时，已排除的候选不能让 BOX 把该组判为「可以直接打」。
+    const availableOperators =
+      operatorMatcher && hasExcludedOperators
+        ? new Map([...operatorMatcher.ownedOperators].filter(([, op]) => !excluded.has(normalizeName(op.name))))
+        : operatorMatcher?.ownedOperators
+    return operations.filter((operation) => {
+      if (
+        hasExcludedOperators &&
+        operation.parsedContent.groups?.some(
+          (group) =>
+            group.opers?.length &&
+            group.opers.every(
+              (candidate) => typeof candidate?.name === 'string' && excluded.has(normalizeName(candidate.name)),
+            ),
+        )
+      ) {
+        return false
+      }
+      if (!operatorMatcher || !availableOperators) return true
+      return matchesOperationModes(getOperationMatchResult(operation, availableOperators), operatorMatcher.modes)
+    })
+  }, [operations, operatorMatcher, excludedOperators, hasLocalFilter, hasExcludedOperators])
   const visibleTarget = useRef(limit)
   const autoLoadCount = useRef(0)
   const { list, remember } = useAppendFocus<HTMLUListElement>(visibleOperations.length, isValidating)
@@ -103,11 +134,11 @@ export function OperationListView({
   useEffect(() => {
     visibleTarget.current = limit
     autoLoadCount.current = 0
-  }, [operatorMatcher, queryKey, limit])
+  }, [operatorMatcher, excludedOperators, queryKey, limit])
 
   useEffect(() => {
     if (
-      !operatorMatcher ||
+      !hasLocalFilter ||
       visibleOperations.length >= visibleTarget.current ||
       isReachingEnd ||
       isValidating ||
@@ -117,9 +148,9 @@ export function OperationListView({
       return
     }
 
-    void setSize((size) => size + 1)
     autoLoadCount.current += 1
-  }, [error, isReachingEnd, isValidating, operatorMatcher, limit, setSize, visibleOperations])
+    void setSize((size) => size + 1)?.catch(() => undefined)
+  }, [error, isReachingEnd, isValidating, hasLocalFilter, limit, setSize, visibleOperations])
 
   const { data: levels } = useLevels()
   const [adding, setAdding] = useState({ open: false, ids: [] as number[] })
@@ -237,7 +268,7 @@ export function OperationListView({
             remember(event)
             visibleTarget.current = visibleOperations.length + limit
             autoLoadCount.current = 0
-            void setSize((size) => size + 1)
+            void setSize((size) => size + 1)?.catch(() => undefined)
           }}
         />
       )}

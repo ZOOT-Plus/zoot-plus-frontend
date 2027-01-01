@@ -121,6 +121,10 @@
     "liked_percentage": {
       "cn": "有{{percent}}%的人为本作业点了个赞（{{ratio}}）",
       "en": "{{percent}}% of users liked this Job ({{ratio}})"
+    },
+    "liked_count": {
+      "cn": "好评/总评价：{{ratio}}",
+      "en": "Positive / total: {{ratio}}"
     }
   },
   "CopyShortCodeButton": {
