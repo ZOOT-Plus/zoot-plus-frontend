@@ -97,7 +97,7 @@ function renderSearch(props: ComponentProps<typeof OperationList>) {
 it('hides fully excluded groups and automatically loads enough usable results', async () => {
   const blocked = groupOperation(1, 'All excluded', [['能天使', '银灰']])
   const partiallyAllowed = groupOperation(2, 'Alternative usable', [['银灰', '史尔特尔']])
-  const secondGroupBlocked = groupOperation(3, 'Second group excluded', [['史尔特尔'], ['“银灰”']])
+  const secondGroupBlocked = groupOperation(3, 'Second group excluded', [['史尔特尔'], ['“银灰”', ' 能\u3000天使\t']])
   const allowed = groupOperation(4, 'Second page usable', [['史尔特尔']])
   const fetchPage = vi.fn(async (url: string) => {
     const params = new URL(url).searchParams
@@ -119,7 +119,7 @@ it('hides fully excluded groups and automatically loads enough usable results', 
   expect(fetchPage.mock.calls.map(([url]) => new URL(url).searchParams.get('page'))).toEqual(['1', '2'])
 })
 
-it('does not count an excluded group member as ready when matching the player roster', async () => {
+it.each(['银灰', ' 银 灰\t'])('does not count excluded %s as roster-ready', async (excluded) => {
   const ownedOperators = new Map(
     ['银灰', '能天使'].map((name) => [
       name,
@@ -137,7 +137,7 @@ it('does not count an excluded group member as ready when matching the player ro
     }),
   )
   renderSearch({
-    operator: { included: [], excluded: ['银灰'] },
+    operator: { included: [], excluded: [excluded] },
     operatorMatcher: { modes: ['ready'], ownedOperators },
   })
   expect(await screen.findByRole('link', { name: 'Ready alternative' })).toBeTruthy()

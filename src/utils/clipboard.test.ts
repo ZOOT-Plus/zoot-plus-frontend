@@ -189,7 +189,26 @@ it('removes the transient textarea and restores focus even if execCommand throws
   expect(document.activeElement).toBe(original)
 })
 
-it('ignores a late rejected copy instead of overwriting a newer manual-copy dialog', async () => {
+it('keeps the latest clipboard contents when a previous write is slow', async () => {
+  let finishOld!: () => void
+  const pending = new Promise<void>((resolve) => (finishOld = resolve))
+  let clipboard = ''
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(async (text) => {
+    if (text === toShortCode(target)) await pending
+    clipboard = text
+  })
+
+  const old = copyShortCode(target)
+  const skipped = copyShortCode({ type: 'operation', id: 99 })
+  const latest = copyWithManualFallback('{}', vi.fn())
+  finishOld()
+  expect(await Promise.all([old, skipped, latest])).toEqual([false, false, true])
+  expect(clipboard).toBe('{}')
+  expect(write.mock.calls).toEqual([[toShortCode(target)], ['{}']])
+  expect(toaster.show).not.toHaveBeenCalled()
+})
+
+it('ignores a late rejected copy and only offers manual copying for the latest request', async () => {
   let rejectOld!: (error: Error) => void
   const write = vi.spyOn(navigator.clipboard, 'writeText')
   write.mockReturnValueOnce(new Promise<void>((_, reject) => (rejectOld = reject)))
@@ -198,19 +217,15 @@ it('ignores a late rejected copy instead of overwriting a newer manual-copy dial
   const second = { type: 'operation-set', id: 77 } as const
   render(createElement(ManualCopyDialog))
 
-  let old!: Promise<boolean>
   await act(async () => {
-    old = copyShortCode(target)
-    await copyShortCode(second)
+    const old = copyShortCode(target)
+    const latest = copyShortCode(second)
+    rejectOld(new Error('old copy denied'))
+    expect(await old).toBe(false)
+    expect(await latest).toBe(false)
   })
   const labels = i18n.common.manual_copy
   const field = await screen.findByRole('textbox', { name: labels.content })
-  expect((field as HTMLTextAreaElement).value).toBe(toShortCode(second))
-
-  await act(async () => {
-    rejectOld(new Error('old copy denied'))
-    expect(await old).toBe(false)
-  })
   expect(legacy).toHaveBeenCalledExactlyOnceWith('copy')
   expect((field as HTMLTextAreaElement).value).toBe(toShortCode(second))
   expect(toaster.show).not.toHaveBeenCalled()
@@ -227,9 +242,10 @@ it('a newer JSON copy supersedes any in-flight short-code fallback', async () =>
 
   const old = copyShortCode(target)
   await act(async () => {
-    expect(await copyWithManualFallback('{}', onError)).toBe(true)
+    const latest = copyWithManualFallback('{}', onError)
     rejectOld(new Error('old copy denied'))
     expect(await old).toBe(false)
+    expect(await latest).toBe(true)
   })
   expect(legacy).not.toHaveBeenCalled()
   expect(screen.queryByRole('dialog', { name: i18n.common.manual_copy.title })).toBeNull()

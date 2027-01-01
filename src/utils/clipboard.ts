@@ -1,7 +1,24 @@
+type CopyResult = 'clipboard' | 'legacy' | 'superseded'
+let pendingWrite: Promise<CopyResult> | undefined
+
+export async function writeTextToClipboard(text: string, isCurrent = () => true): Promise<CopyResult> {
+  // Native writes cannot be cancelled. Start the first write in the click handler
+  // for user activation, then serialize overlapping writes even after a failure.
+  const write = () => writeNow(text, isCurrent)
+  const current = pendingWrite ? pendingWrite.then(write, write) : write()
+  pendingWrite = current
+  try {
+    return await current
+  } finally {
+    if (pendingWrite === current) pendingWrite = undefined
+  }
+}
+
 // The old execCommand API can return true even when a mobile browser fails
 // to update the system clipboard. Report that separately from a resolved
 // Clipboard API write so callers can provide a manual copy option.
-export async function writeTextToClipboard(text: string, isCurrent = () => true): Promise<'clipboard' | 'legacy'> {
+async function writeNow(text: string, isCurrent: () => boolean): Promise<CopyResult> {
+  if (!isCurrent()) return 'superseded'
   if (typeof navigator.clipboard?.writeText === 'function') {
     try {
       await navigator.clipboard.writeText(text)
