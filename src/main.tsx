@@ -5,8 +5,9 @@ import * as Sentry from '@sentry/react'
 import React, { lazy } from 'react'
 import ReactDOM from 'react-dom/client'
 import { initAnalytics } from 'utils/analytics'
-import { matchPath, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { matchPath, Route, Routes } from 'react-router-dom'
 
+import { DocumentPage } from 'components/DocumentPage'
 import { withSuspensable } from 'components/Suspensable'
 import { ViewPage } from 'pages/view'
 import { clearOutdatedSwrCache } from 'utils/swr'
@@ -60,24 +61,7 @@ function page(path: string, load: () => Promise<React.ComponentType>) {
   // Suspensable handles the original rejection once React mounts.
   void initial?.catch(() => {})
   const Page = withSuspensable(lazy(async () => ({ default: await (initial ?? load()) })))
-  // Different IDs must not share a live form, undo history or an error boundary.
-  const DocumentPage = () => {
-    const { id } = useParams()
-    const { key, state } = useLocation()
-    // Publishing can promote the open form to its new ID. Keep edits made during the request.
-    return (
-      <Page
-        key={
-          path === '/create/:id?'
-            ? (state?.draftKey ?? key)
-            : path === '/editor/:id?'
-              ? (state?.draftKey ?? id ?? key)
-              : id
-        }
-      />
-    )
-  }
-  return <Route path={path} element={<DocumentPage />} />
+  return <Route path={path} element={<DocumentPage path={path} page={Page} />} />
 }
 
 const app = (

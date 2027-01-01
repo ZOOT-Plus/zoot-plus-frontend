@@ -10,9 +10,11 @@ import { NumericInput2 } from '../../../editor-shared/NumericInput2'
 import { HISTORY_LIMIT_MIN, editorAtoms } from '../../core/editor-state'
 import { OperatorPresetSettings } from './OperatorPresetSettings'
 
-interface SettingsProps extends ButtonProps {}
+interface SettingsProps extends ButtonProps {
+  submitting?: boolean
+}
 
-export const Settings = (props: SettingsProps) => {
+export const Settings = ({ submitting, ...props }: SettingsProps) => {
   const [isOpen, setIsOpen] = useState(false)
   // 编辑中的值只保存在本地，失焦或关窗时才写入配置：
   // 逐键写入会把「想输 30 时的 3」这类中间值立即应用到 historyAtom，
@@ -67,6 +69,17 @@ export const Settings = (props: SettingsProps) => {
               checked={config.legacyUI}
               label={t.components.editor2.Settings.legacy_ui}
               onChange={(e) => setConfig({ legacyUI: e.currentTarget.checked })}
+            />
+          </FormGroup>
+          <FormGroup
+            label={t.components.editor2.Settings.saving}
+            helperText={t.components.editor2.Settings.keep_editing_after_save_note}
+          >
+            <Switch
+              checked={config.keepEditingAfterSave}
+              disabled={submitting}
+              label={t.components.editor2.Settings.keep_editing_after_save}
+              onChange={(e) => setConfig({ keepEditingAfterSave: e.currentTarget.checked })}
             />
           </FormGroup>
           <FormGroup label={t.components.editor2.Settings.operator_presets}>

@@ -18,7 +18,6 @@ import { editorValidationAtom, normalizeIssues } from '../components/editor2/cor
 import { i18n, useTranslation } from '../i18n/i18n'
 import { CopilotType } from '../models/operation'
 import { formatError } from '../utils/error'
-import { wrapErrorMessage } from '../utils/wrapErrorMessage'
 
 export const EditorPage = withSuspensable(() => {
   const params = useParams()
@@ -107,14 +106,18 @@ export const EditorPage = withSuspensable(() => {
         if (operation.doc) operation.doc.details ||= operation.doc.title
 
         const keepEditing = get(editorAtoms.config).keepEditingAfterSave
-        const savedId = await wrapErrorMessage(
-          (e) => i18n.pages.editor.upload_failed({ error: formatError(e) }),
-          save(operation, { type, status, videoUrl: metadata.videoUrl }),
-        )
-        const message = id ? i18n.pages.editor.edit.success : i18n.pages.editor.create.success
-        AppToaster.show({ message, intent: 'success' })
+        let savedId
+        try {
+          savedId = await save(operation, { type, status, videoUrl: metadata.videoUrl })
+        } catch (error) {
+          if (!active.current) return false
+          AppToaster.show({ message: i18n.pages.editor.upload_failed({ error: formatError(error) }), intent: 'danger' })
+          throw error
+        }
         // The response may arrive after this document has been closed.
         if (!active.current) return true
+        const message = id ? i18n.pages.editor.edit.success : i18n.pages.editor.create.success
+        AppToaster.show({ message, intent: 'success' })
         if (keepEditing && savedId) {
           if (isNew) {
             // Promote the open editor to the created ID so the next save updates it.

@@ -271,10 +271,6 @@
         "other": "Auto save every {{count}} minutes ({{records}}/{{limit}})"
       }
     },
-    "keep_editing_after_save": {
-      "cn": "保存后继续编辑",
-      "en": "Keep editing after saving"
-    },
     "save_now": {
       "cn": "立即保存",
       "en": "Save Now"
@@ -442,6 +438,18 @@
     "legacy_ui": {
       "cn": "使用旧版编辑器布局",
       "en": "Use Legacy Editor Layout"
+    },
+    "saving": {
+      "cn": "保存",
+      "en": "Saving"
+    },
+    "keep_editing_after_save": {
+      "cn": "保存后继续编辑",
+      "en": "Keep editing after saving"
+    },
+    "keep_editing_after_save_note": {
+      "cn": "开启后，创建或更新作业成功时不再返回首页。",
+      "en": "Stay in the editor instead of returning to the home page after creating or updating a job."
     },
     "operator_presets": {
       "cn": "干员预设",

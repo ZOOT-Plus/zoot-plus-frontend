@@ -1,6 +1,5 @@
 import { Button, ButtonProps } from 'components/ui/Button'
 import { Callout, H2, Tag } from 'components/ui/Display'
-import { Checkbox } from 'components/ui/Forms'
 import { Icon } from 'components/ui/Icon'
 import { Menu, MenuDivider, MenuItem } from 'components/ui/Menu'
 import { Popover } from 'components/ui/Popover'
@@ -45,7 +44,6 @@ export interface EditorToolbarProps {
 export const EditorToolbar: FC<EditorToolbarProps> = ({ subtitle, submitAction, onSubmit }) => {
   const t = useTranslation()
   const [submitting, setSubmitting] = useState(false)
-  const [config, setConfig] = useAtom(editorAtoms.config)
   const { isLG } = useCurrentSize()
   const buttonProps = {
     minimal: true,
@@ -64,21 +62,13 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({ subtitle, submitAction, 
       </div>
       <div className={s.actions}>
         <span className={s.spacer} />
-        <Settings {...buttonProps} />
+        <Settings {...buttonProps} submitting={submitting} />
         <AutoSaveButton {...buttonProps} />
         <HistoryButtons {...buttonProps} />
         <ErrorVisibleButton {...buttonProps} />
         <ErrorButton {...buttonProps} />
         <SourceEditorButton {...buttonProps} />
         <span className={s.submitSpacer} />
-        <Checkbox
-          inline
-          className={s.keepEditing}
-          checked={config.keepEditingAfterSave}
-          disabled={submitting}
-          label={t.components.editor2.EditorToolbar.keep_editing_after_save}
-          onChange={(e) => setConfig({ keepEditingAfterSave: e.currentTarget.checked })}
-        />
         <Button
           large
           className={s.submit}
