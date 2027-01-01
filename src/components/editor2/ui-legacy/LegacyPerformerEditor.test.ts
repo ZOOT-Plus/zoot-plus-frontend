@@ -52,8 +52,8 @@ it('keeps role, skill zero and order when editing inside the second of two same-
   render(createElement(LegacyPerformerEditor))
   expect(screen.queryByText(new RegExp(labels.EditorPerformer.ungrouped_operators))).toBeNull()
   edit(3)
-  expect(screen.getByDisplayValue(tokenLabel)).toBeTruthy()
-  expect(screen.getByDisplayValue('#2: Team')).toBeTruthy()
+  screen.getByDisplayValue(tokenLabel)
+  screen.getByDisplayValue('#2: Team')
   save()
   expect(store.get(editorAtoms.groups).map((group) => group.opers)).toEqual([
     [{ ...token, id: 'other' }],
@@ -96,7 +96,7 @@ it('checks only the selected group ID before moving, without removing the source
   }
   await selectTeam('#2: Team')
   save()
-  expect(screen.getByText(labels.EditorPerformer.operator_already_exists)).toBeTruthy()
+  screen.getByText(labels.EditorPerformer.operator_already_exists)
   expect(store.get(editorAtoms.operators)).toEqual([token])
   expect(store.get(historyAtom).index).toBe(0)
   await selectTeam('#1: Team')
@@ -119,7 +119,7 @@ it('does not recreate a group or discard redo when its creation is undone during
   fireEvent.change(screen.getByDisplayValue('Team'), { target: { value: 'Renamed' } })
   act(() => store.set(historyAtom, (prev) => ({ ...prev, index: 0 })))
   save()
-  expect(screen.getByText(labels.EditorPerformer.update_group_not_found)).toBeTruthy()
+  screen.getByText(labels.EditorPerformer.update_group_not_found)
   expect(store.get(editorAtoms.groups)).toEqual([])
   expect(store.get(historyAtom).index).toBe(0)
   expect(store.get(historyAtom).stack).toHaveLength(2)
@@ -134,7 +134,7 @@ it('rejects a stale membership instead of using a replacement with the same name
   fireEvent.click(within(await screen.findByRole('listbox')).getByText('Team'))
   act(() => store.set(editorAtoms.groups, [{ id: 'new', name: 'Team', opers: [] }]))
   save()
-  expect(screen.getByText(labels.EditorPerformer.update_group_not_found)).toBeTruthy()
+  screen.getByText(labels.EditorPerformer.update_group_not_found)
   expect(store.get(editorAtoms.operators)).toEqual([token])
   expect(store.get(historyAtom).index).toBe(0)
 })

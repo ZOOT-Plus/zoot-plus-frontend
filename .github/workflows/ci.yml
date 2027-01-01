@@ -8,30 +8,25 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
-    name: Typecheck, Test, Lint & Build
+    name: Typecheck, Format, Lint & Vitest
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Install pnpm
-        uses: pnpm/setup@v2
-
-      - name: Setup Node.js environment
-        uses: actions/setup-node@v6
+      - uses: ./.github/actions/setup-dependencies
         with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          save-modules: 'true'
 
       # Typecheck generates i18n first (see the `typecheck` script) so it works
       # on a clean checkout. Enforced gate: type errors fail the job.
@@ -41,16 +36,23 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-      - name: Test
-        run: pnpm test
-
       # Lint is an enforced gate: errors fail the job. Warnings do not fail
       # oxlint, so the remaining warnings stay visible without blocking.
       - name: Lint
         run: pnpm lint
 
-      # Build uses build:fast (vite build only); typecheck above already ran
-      # generate:i18n and tsrs --noEmit, so we skip the redundant work here.
+      - name: Test
+        run: pnpm test
+
+  browser:
+    name: Build & Browser Smoke Tests
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-dependencies
+
+      # Vite generates translations when it loads the config on a clean runner.
       - name: Build
         run: pnpm build:fast
 

@@ -1,0 +1,42 @@
+name: Install frontend dependencies
+description: Restore the installed tree or fall back to the pnpm store, then verify the frozen lockfile.
+
+inputs:
+  save-modules:
+    description: Only one parallel job needs to populate the installed dependency cache.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/setup@v2
+      with:
+        # Otherwise this action installs everything before the cache is restored.
+        install: false
+
+    # .node-version pins the Node major (native ABI); package.json pins pnpm.
+    # Never restore a partially matching dependency tree.
+    - name: Restore node_modules
+      id: modules
+      uses: actions/cache/restore@v5
+      with:
+        path: node_modules
+        key: modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', '.pnpmfile.*', 'patches/**') }}
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: .node-version
+        # Avoid downloading both caches on a hit.
+        cache: ${{ steps.modules.outputs.cache-hit != 'true' && 'pnpm' || '' }}
+
+    - name: Install and verify dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    # Save before tests or builds can put generated files in node_modules.
+    - name: Save node_modules
+      if: inputs.save-modules == 'true' && steps.modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: node_modules
+        key: ${{ steps.modules.outputs.cache-primary-key }}

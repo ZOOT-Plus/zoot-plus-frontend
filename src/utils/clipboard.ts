@@ -1,11 +1,21 @@
+const WRITE_TIMEOUT_MS = 3000
+type CopyResult = 'clipboard' | 'legacy' | 'timeout' | 'superseded'
+
 // The old execCommand API can return true even when a mobile browser fails
 // to update the system clipboard. Report that separately from a resolved
 // Clipboard API write so callers can provide a manual copy option.
-export async function writeTextToClipboard(text: string, isCurrent = () => true): Promise<'clipboard' | 'legacy'> {
+export async function writeTextToClipboard(text: string, isCurrent = () => true): Promise<CopyResult> {
+  if (!isCurrent()) return 'superseded'
   if (typeof navigator.clipboard?.writeText === 'function') {
+    let timer: number | undefined
     try {
-      await navigator.clipboard.writeText(text)
-      return 'clipboard'
+      // Start in this click's activation window. A previous write may never settle.
+      const write = navigator.clipboard.writeText(text)
+      // A timeout cannot cancel the native write. Offer manual copy, not a second write.
+      const timeout = new Promise<'timeout'>((resolve) => {
+        timer = window.setTimeout(() => resolve('timeout'), WRITE_TIMEOUT_MS)
+      })
+      return await Promise.race([write.then(() => 'clipboard' as const), timeout])
     } catch (error) {
       // An older rejected asynchronous write must not start a new legacy
       // write after the user has requested a different copy.
@@ -16,6 +26,8 @@ export async function writeTextToClipboard(text: string, isCurrent = () => true)
       } catch {
         throw error
       }
+    } finally {
+      window.clearTimeout(timer)
     }
   }
 

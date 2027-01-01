@@ -1,4 +1,4 @@
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { cleanup, fireEvent, renderHook } from '@testing-library/react'
 import { createStore } from 'jotai'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -38,7 +38,7 @@ describe('useEditorHistoryKeyboard', () => {
       ctrlKey: true,
       cancelable: true,
     })
-    act(() => document.dispatchEvent(undoEvent))
+    fireEvent(document, undoEvent)
 
     expect(undoEvent.defaultPrevented).toBe(true)
     expect(store.get(editorAtoms.editor)).toEqual(previousState)
@@ -49,14 +49,14 @@ describe('useEditorHistoryKeyboard', () => {
       shiftKey,
       cancelable: true,
     })
-    act(() => document.dispatchEvent(redoEvent))
+    fireEvent(document, redoEvent)
 
     expect(redoEvent.defaultPrevented).toBe(true)
     expect(store.get(editorAtoms.editor)).toEqual(nextState)
 
     const beforeInput = new Event('beforeinput', { cancelable: true })
     Object.defineProperty(beforeInput, 'inputType', { value: 'historyUndo' })
-    act(() => document.dispatchEvent(beforeInput))
+    fireEvent(document, beforeInput)
     expect(beforeInput.defaultPrevented).toBe(true)
   })
 
@@ -75,26 +75,24 @@ describe('useEditorHistoryKeyboard', () => {
     })
     const beforeInput = new Event('beforeinput', { cancelable: true })
     Object.defineProperty(beforeInput, 'inputType', { value: 'historyUndo' })
-    act(() => {
-      document.dispatchEvent(keyEvent)
-      document.dispatchEvent(beforeInput)
-    })
+    fireEvent(document, keyEvent)
+    fireEvent(document, beforeInput)
 
     const redo = new KeyboardEvent('keydown', { code: 'KeyY', ctrlKey: true, cancelable: true })
-    document.dispatchEvent(redo)
+    fireEvent(document, redo)
     expect(redo.defaultPrevented).toBe(false)
     expect(keyEvent.defaultPrevented).toBe(false)
     expect(beforeInput.defaultPrevented).toBe(false)
     expect(store.get(editorAtoms.editor)).toEqual(nextState)
 
-    act(() => unmount())
+    unmount()
     store.set(editorAtoms.sourceEditorIsOpen, false)
     const afterUnmount = new KeyboardEvent('keydown', {
       code: 'KeyZ',
       ctrlKey: true,
       cancelable: true,
     })
-    document.dispatchEvent(afterUnmount)
+    fireEvent(document, afterUnmount)
 
     expect(afterUnmount.defaultPrevented).toBe(false)
     expect(store.get(editorAtoms.editor)).toEqual(nextState)

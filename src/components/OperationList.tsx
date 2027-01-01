@@ -98,8 +98,8 @@ export function OperationListView({
   const visibleOperations = useMemo(() => {
     if (!hasLocalFilter) return operations
     // 后端已筛选直属干员；干员组只须有一名候选未被排除。
-    // 与后端 removeQuotes() 使用相同的名称规范化。
-    const normalizeName = (name: string) => name.replace(/["“”]/g, '')
+    // 与后端 removeQuotes() 一样去掉引号，并与 BOX 匹配一样忽略空白。
+    const normalizeName = (name: string) => name.replace(/[\s"“”]/g, '')
     const excluded = new Set(excludedOperators?.map(normalizeName))
     // 组合筛选时，已排除的候选不能让 BOX 把该组判为「可以直接打」。
     const availableOperators =

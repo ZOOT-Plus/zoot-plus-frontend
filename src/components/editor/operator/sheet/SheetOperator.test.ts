@@ -97,7 +97,7 @@ it('allows replacing the only saved variant after a skill change in v1', async (
   renderSheet({ existedOperators: [{ name: '阿米娅', skill: 2 }] })
   fireEvent.click(screen.getByTitle(sheet.ProfClassificationWithFilters.favorites))
   fireEvent.click(screen.getByRole('button', { name: sheet.SheetOperatorItem.will_replace_operator }))
-  expect(await screen.findByText(sheet.SheetOperatorItem.will_replace_operator)).toBeTruthy()
+  await screen.findByText(sheet.SheetOperatorItem.will_replace_operator)
 })
 
 it('unpins just the chosen group when v1 opens same-name favorites', async () => {

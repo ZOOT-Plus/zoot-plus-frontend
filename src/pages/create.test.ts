@@ -50,7 +50,7 @@ it('keeps the active operator editable across source formatting and metadata cha
   fireEvent.change(input, { target: { value: JSON.stringify(doc) } })
   fireEvent.keyDown(input, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getByDisplayValue('Updated')).toBeTruthy()
+  screen.getByDisplayValue('Updated')
   expect(row.isConnected).toBe(true)
 })
 
@@ -143,7 +143,7 @@ it('preserves private video settings outside the operation when restoring a draf
   fireEvent.click(await screen.findByText(/Auto-saved:|已自动保存：/))
   fireEvent.click(await screen.findByRole('menuitem'))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByText(useAutosave.confirm))
-  expect(await screen.findByDisplayValue(url)).toBeTruthy()
+  await screen.findByDisplayValue(url)
   expect(visibility().checked).toBe(false)
   fireEvent(window, new Event('pagehide'))
   expect(localStorage.getItem(key)).toBe(before)

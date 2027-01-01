@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { createElement, createRef } from 'react'
 import { useForm } from 'react-hook-form'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
-import { InputGroup, Radio, RadioGroup, TextArea } from './Forms'
+import { Checkbox, InputGroup, Radio, RadioGroup, TextArea } from './Forms'
+import { InfoTip } from './Popover'
 
 afterEach(cleanup)
 
@@ -44,4 +45,25 @@ it('uses one native radio group and reports the selected input, not a parent', (
   expect(first.checked).toBe(true)
   fireEvent.click(second)
   expect(changes).toEqual(['private'])
+})
+
+it('opens named help without toggling the enclosing field or submitting its form', async () => {
+  const submit = vi.fn()
+  render(
+    createElement(
+      'form',
+      { onSubmit: submit },
+      createElement(Checkbox, {
+        label: 'Enable',
+        labelAction: createElement(InfoTip, { content: 'Explanation' }),
+      }),
+    ),
+  )
+  const help = screen.getByRole('button', { name: 'Help' })
+  fireEvent.click(help)
+  await screen.findByText('Explanation')
+  expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false)
+  expect(submit).not.toHaveBeenCalled()
+  fireEvent.keyDown(help, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByText('Explanation')).toBeNull())
 })

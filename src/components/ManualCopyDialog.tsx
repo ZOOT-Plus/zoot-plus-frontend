@@ -7,25 +7,41 @@ import { TextArea } from './ui/Forms'
 
 const manualCopyText = atom<string | null>(null)
 let latestCopyAttempt = 0
+let pendingCopies = 0
+let latestSuccess: string | null = null
 
 export function showManualCopy(text: string | null) {
   getDefaultStore().set(manualCopyText, text)
 }
 
-// A shared attempt counter covers both cards/viewers and JSON export. Ignore
-// stale results instead of replacing a newer manual-copy dialog.
+// Cards, viewers and JSON export all write to the same clipboard.
 export async function copyWithManualFallback(text: string, onError: (error: unknown) => void) {
   const attempt = ++latestCopyAttempt
   const isCurrent = () => attempt === latestCopyAttempt
+  pendingCopies++
+  latestSuccess = null
   showManualCopy(null)
 
   try {
     const result = await writeTextToClipboard(text, isCurrent)
-    if (!isCurrent()) return false
-    if (result === 'clipboard') return true
+    if (!isCurrent()) {
+      // A different native write finished after the latest success. We cannot
+      // verify the final contents or safely overwrite the clipboard in the background.
+      if (result === 'clipboard' && latestSuccess !== null && latestSuccess !== text) {
+        showManualCopy(latestSuccess)
+        latestSuccess = null
+      }
+      return false
+    }
+    if (result === 'clipboard') {
+      latestSuccess = text
+      return true
+    }
   } catch (error) {
     if (!isCurrent()) return false
     onError(error)
+  } finally {
+    if (--pendingCopies === 0) latestSuccess = null
   }
 
   showManualCopy(text)

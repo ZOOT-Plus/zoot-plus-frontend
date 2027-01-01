@@ -55,7 +55,6 @@ it('shows inline feedback only after copying and restarts the timeout on another
   render(createElement(CopyShortCodeButton, target))
   const button = screen.getByRole('button', { name: copy.copy_secret_code })
   fireEvent.click(button)
-  fireEvent.click(button)
   expect(write).toHaveBeenCalledExactlyOnceWith(toShortCode(target))
   expect(button.dataset.intent).toBe('primary')
 
@@ -73,6 +72,22 @@ it('shows inline feedback only after copying and restarts the timeout on another
   expect(screen.getByRole('button', { name: copy.copy_secret_code })).toBe(button)
   expect(button.dataset.intent).toBe('primary')
   expect(toaster.show).not.toHaveBeenCalled()
+})
+
+it('starts a second click on the same button immediately and keeps its success feedback', async () => {
+  let finishOld!: () => void
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  write.mockReturnValueOnce(new Promise<void>((resolve) => (finishOld = resolve)))
+  render(createElement(CopyShortCodeButton, target))
+  render(createElement(ManualCopyDialog))
+  const button = screen.getByRole('button', { name: copy.copy_secret_code })
+  fireEvent.click(button)
+  fireEvent.click(button)
+  expect(write).toHaveBeenCalledTimes(2)
+  await screen.findByRole('button', { name: copy.copied })
+  await act(async () => finishOld())
+  expect(button.dataset.intent).toBe('success')
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 it('clears previous success and keeps the error toast if copying a job set fails', async () => {
@@ -189,7 +204,51 @@ it('removes the transient textarea and restores focus even if execCommand throws
   expect(document.activeElement).toBe(original)
 })
 
-it('ignores a late rejected copy instead of overwriting a newer manual-copy dialog', async () => {
+it('offers only the latest text if a different native write lands late, without a background rewrite', async () => {
+  let finishOld!: () => void
+  const pending = new Promise<void>((resolve) => (finishOld = resolve))
+  let clipboard = ''
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(async (text) => {
+    if (text === toShortCode(target)) await pending
+    clipboard = text
+  })
+
+  render(createElement(ManualCopyDialog))
+  const old = copyShortCode(target)
+  expect(await copyWithManualFallback('{}', vi.fn())).toBe(true)
+  expect(clipboard).toBe('{}')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await act(async () => {
+    finishOld()
+    expect(await old).toBe(false)
+  })
+  expect(clipboard).toBe(toShortCode(target))
+  const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: i18n.common.manual_copy.content })
+  expect(field.value).toBe('{}')
+  expect(write.mock.calls).toEqual([[toShortCode(target)], ['{}']])
+  expect(toaster.show).not.toHaveBeenCalled()
+})
+
+it('offers manual copying for a stalled write and ignores its eventual rejection', async () => {
+  vi.useFakeTimers()
+  let reject!: (error: Error) => void
+  vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(new Promise<void>((_, fail) => (reject = fail)))
+  const legacy = legacyCopy(() => true)
+  render(createElement(ManualCopyDialog))
+
+  const copying = copyShortCode(target)
+  await act(() => vi.advanceTimersByTimeAsync(2999))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await act(() => vi.advanceTimersByTimeAsync(1))
+  const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: i18n.common.manual_copy.content })
+  expect(field.value).toBe(toShortCode(target))
+  expect(await copying).toBe(false)
+  await act(async () => reject(new Error('late rejection')))
+  expect(legacy).not.toHaveBeenCalled()
+  expect(toaster.show).not.toHaveBeenCalled()
+})
+
+it('offers manual copying for the latest request without waiting for a stalled write', async () => {
   let rejectOld!: (error: Error) => void
   const write = vi.spyOn(navigator.clipboard, 'writeText')
   write.mockReturnValueOnce(new Promise<void>((_, reject) => (rejectOld = reject)))
@@ -198,15 +257,14 @@ it('ignores a late rejected copy instead of overwriting a newer manual-copy dial
   const second = { type: 'operation-set', id: 77 } as const
   render(createElement(ManualCopyDialog))
 
-  let old!: Promise<boolean>
+  const old = copyShortCode(target)
   await act(async () => {
-    old = copyShortCode(target)
-    await copyShortCode(second)
+    const latest = copyShortCode(second)
+    expect(write).toHaveBeenCalledTimes(2)
+    expect(await latest).toBe(false)
   })
   const labels = i18n.common.manual_copy
   const field = await screen.findByRole('textbox', { name: labels.content })
-  expect((field as HTMLTextAreaElement).value).toBe(toShortCode(second))
-
   await act(async () => {
     rejectOld(new Error('old copy denied'))
     expect(await old).toBe(false)
@@ -216,7 +274,8 @@ it('ignores a late rejected copy instead of overwriting a newer manual-copy dial
   expect(toaster.show).not.toHaveBeenCalled()
 })
 
-it('a newer JSON copy supersedes any in-flight short-code fallback', async () => {
+it.each(['rejection', 'timeout'])('a newer JSON copy supersedes a short-code %s', async (outcome) => {
+  vi.useFakeTimers()
   let rejectOld!: (error: Error) => void
   const write = vi.spyOn(navigator.clipboard, 'writeText')
   write.mockReturnValueOnce(new Promise<void>((_, reject) => (rejectOld = reject)))
@@ -227,8 +286,11 @@ it('a newer JSON copy supersedes any in-flight short-code fallback', async () =>
 
   const old = copyShortCode(target)
   await act(async () => {
-    expect(await copyWithManualFallback('{}', onError)).toBe(true)
-    rejectOld(new Error('old copy denied'))
+    const latest = copyWithManualFallback('{}', onError)
+    expect(write).toHaveBeenLastCalledWith('{}')
+    expect(await latest).toBe(true)
+    if (outcome === 'timeout') await vi.advanceTimersByTimeAsync(3000)
+    else rejectOld(new Error('old copy denied'))
     expect(await old).toBe(false)
   })
   expect(legacy).not.toHaveBeenCalled()

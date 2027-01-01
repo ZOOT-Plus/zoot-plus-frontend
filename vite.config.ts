@@ -47,6 +47,11 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     test: {
+      // Reuse workers, not globals: each file gets its own VM and browser state.
+      pool: 'vmThreads',
+      deps: {
+        optimizer: { client: { enabled: true, include: ['lodash-es', 'lucide-react'] } },
+      },
       environment: 'happy-dom',
       include: ['**/*.test.ts'],
       setupFiles: ['./tests/setup.ts'],

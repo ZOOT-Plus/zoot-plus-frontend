@@ -28,11 +28,11 @@ it('updates pre-delay visibility when a reorder changes the first action', () =>
   store.set(editorAtoms.actions, [first, second])
   const [, actionAtom] = store.get(editorAtoms.actionAtoms)
   render(createElement(ActionLinker, { actionAtom }))
-  expect(screen.getByDisplayValue('125')).toBeTruthy()
+  screen.getByDisplayValue('125')
   act(() => store.set(editorAtoms.actions, [second, first]))
   expect(screen.queryByDisplayValue('125')).toBeNull()
   act(() => store.set(editorAtoms.actions, [first, second]))
-  expect(screen.getByDisplayValue('125')).toBeTruthy()
+  screen.getByDisplayValue('125')
 })
 
 describe('condition value input', () => {

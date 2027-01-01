@@ -39,7 +39,7 @@ it('validates while typing and keeps the last usable form for invalid input', as
   fireEvent.change(input, { target: { value: '{' } })
   await screen.findByText(/Syntax error/)
   fireEvent.blur(input)
-  expect(screen.getByText('Updated', { selector: 'output' })).toBeTruthy()
+  screen.getByText('Updated', { selector: 'output' })
 })
 
 it.each([
@@ -56,8 +56,8 @@ it.each([
   const input = openSource()
   fireEvent.change(input, { target: { value: JSON.stringify(fields) } })
   fireEvent.blur(input)
-  expect(await screen.findByText(/Structure error/)).toBeTruthy()
-  expect(screen.getByText('Original', { selector: 'output' })).toBeTruthy()
+  await screen.findByText(/Structure error/)
+  screen.getByText('Original', { selector: 'output' })
 })
 
 it('accepts incomplete drafts and leaves semantic validation to the form', () => {
@@ -65,7 +65,7 @@ it('accepts incomplete drafts and leaves semantic validation to the form', () =>
   const draft = { doc: { title: 'Draft' }, actions: [{ type: 'Deploy', location: [1, null] }] }
   fireEvent.change(input, { target: { value: JSON.stringify(draft) } })
   fireEvent.blur(input)
-  expect(screen.getByText('Draft', { selector: 'output' })).toBeTruthy()
+  screen.getByText('Draft', { selector: 'output' })
 })
 
 it('keeps incomplete JSON until the user explicitly discards it', async () => {

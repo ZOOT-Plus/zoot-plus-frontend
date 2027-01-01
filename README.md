@@ -44,7 +44,11 @@ pnpm dev
 pnpm build
 ```
 
-浏览器冒烟测试（先构建，再运行 `pnpm test:browser`）。使用本地模拟数据，不连接线上 API。默认使用系统的 Chromium 或 Google Chrome；其他安装位置可通过 `CHROME_PATH` 指定可执行文件。
+单元测试：`pnpm test`。排查用例间的状态干扰时，可用 `pnpm test --sequence.shuffle --sequence.seed=213` 打乱并复现执行顺序。
+
+浏览器冒烟测试：先构建，再运行 `pnpm test:browser`。每种主题的桌面和触屏测试并行运行，使用独立的浏览器上下文和模拟数据，不连接线上 API。默认使用系统的 Chromium 或 Google Chrome；其他安装位置可通过 `CHROME_PATH` 指定可执行文件。
+
+GitHub CI 并行运行「静态检查与单元测试」和「构建与浏览器测试」。[依赖安装步骤](.github/actions/setup-dependencies/action.yml) 优先复用与系统、架构、Node 版本及依赖配置匹配的 `node_modules`，未命中才恢复 pnpm store。两条路径都执行 `pnpm install --frozen-lockfile`。
 
 Lint fix
 

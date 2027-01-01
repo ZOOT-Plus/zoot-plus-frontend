@@ -119,7 +119,7 @@ describe('operation set membership editing', () => {
     openEditor([])
     const t = i18n.components.operationSet.OperationSetEditor
     const name = await screen.findByRole('textbox', { name: (text) => text.startsWith(t.title) })
-    expect(screen.getByLabelText(t.description)).toBeTruthy()
+    screen.getByLabelText(t.description)
     fireEvent.change(name, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: t.save }))
     await screen.findByText(t.title_required)
@@ -174,7 +174,7 @@ describe('operation set membership editing', () => {
     const release = holdPage(page)
     openEditor(ids)
     await waitFor(() => expect(api.query).toHaveBeenCalledTimes(page))
-    if (page === 2) expect(screen.getByText('Job 51')).toBeTruthy()
+    if (page === 2) screen.getByText('Job 51')
 
     expect(await save()).toEqual(ids)
     await act(async () => release())

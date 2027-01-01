@@ -16,12 +16,12 @@ function expectVisibleCount(ratio: string) {
 
 it('shows the positive and total rating counts even when there are not enough ratings', () => {
   const { rerender } = render(h(OperationRating, { operation: initial }))
-  expect(screen.getByText('Not enough ratings yet')).toBeTruthy()
+  screen.getByText('Not enough ratings yet')
   expectVisibleCount('0/0')
   expect(screen.queryByText(/NaN/)).toBeNull()
 
   rerender(h(OperationRating, { operation: { ...initial, like: 2, dislike: 1 } }))
-  expect(screen.getByText('Not enough ratings yet')).toBeTruthy()
+  screen.getByText('Not enough ratings yet')
   expectVisibleCount('2/3')
 
   rerender(
@@ -35,6 +35,6 @@ it('shows the positive and total rating counts even when there are not enough ra
 
 it('preserves the compact list rating layout', () => {
   render(h(OperationRating, { operation: { ...initial, like: 2, dislike: 1 }, layout: 'horizontal' }))
-  expect(screen.getByText('Not enough ratings')).toBeTruthy()
+  screen.getByText('Not enough ratings')
   expect(screen.queryByText('Positive / total: 2/3')).toBeNull()
 })
