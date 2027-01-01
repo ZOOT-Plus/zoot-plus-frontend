@@ -154,6 +154,15 @@ async function checkManualCopy(page, copyButton) {
   const manual = page.getByRole('dialog', { name: '手动复制', exact: true })
   await manual.waitFor()
   const field = manual.getByRole('textbox', { name: '待复制内容' })
+  await manual.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
+  const bounds = await manual.boundingBox()
+  const fieldBounds = await field.boundingBox()
+  const closeBounds = await manual.getByRole('button', { name: '关闭' }).boundingBox()
+  const width = await page.evaluate(() => innerWidth)
+  assert.equal(width, 390)
+  for (const box of [bounds, fieldBounds, closeBounds]) {
+    assert.ok(box && box.x >= 0 && box.x + box.width <= width, 'Manual copy controls must fit the mobile viewport')
+  }
   const code = await field.inputValue()
   assert.match(code, /^(prts|maa):\/\/42$/)
   assert.deepEqual(await page.evaluate(() => window.lastCopyAttempt), {

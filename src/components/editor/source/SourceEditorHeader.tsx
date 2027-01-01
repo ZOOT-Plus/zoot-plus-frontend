@@ -1,4 +1,4 @@
-import { showManualCopy } from 'components/ManualCopyDialog'
+import { copyWithManualFallback } from 'components/ManualCopyDialog'
 import { Button } from 'components/ui/Button'
 import { Icon } from 'components/ui/Icon'
 import { Menu, MenuItem } from 'components/ui/Menu'
@@ -6,7 +6,6 @@ import { Popover } from 'components/ui/Popover'
 import { ChevronDown, Clipboard, Download, FileInput as FileInputIcon, FileOutput, SquarePen } from 'lucide-react'
 import { FC, useState } from 'react'
 
-import { writeTextToClipboard } from 'utils/clipboard'
 import { useTranslation } from '../../../i18n/i18n'
 import { CopilotDocV1 } from '../../../models/copilot.schema'
 import { formatError } from '../../../utils/error'
@@ -47,19 +46,13 @@ export const SourceEditorToolbar: FC<SourceEditorToolbarProps> = ({ text, onChan
   }
 
   const handleCopy = async () => {
-    try {
-      if ((await writeTextToClipboard(text)) === 'legacy') {
-        showManualCopy(text)
-        return
-      }
-    } catch (e) {
+    const success = await copyWithManualFallback(text, (error) => {
       AppToaster.show({
-        message: t.components.editor.source.SourceEditorHeader.json_copy_failed({ error: formatError(e) }),
+        message: t.components.editor.source.SourceEditorHeader.json_copy_failed({ error: formatError(error) }),
         intent: 'danger',
       })
-      showManualCopy(text)
-      return
-    }
+    })
+    if (!success) return
 
     AppToaster.show({
       message: t.components.editor.source.SourceEditorHeader.json_copied,

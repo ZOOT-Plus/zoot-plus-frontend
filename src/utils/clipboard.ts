@@ -1,12 +1,15 @@
 // The old execCommand API can return true even when a mobile browser fails
 // to update the system clipboard. Report that separately from a resolved
 // Clipboard API write so callers can provide a manual copy option.
-export async function writeTextToClipboard(text: string): Promise<'clipboard' | 'legacy'> {
+export async function writeTextToClipboard(text: string, isCurrent = () => true): Promise<'clipboard' | 'legacy'> {
   if (typeof navigator.clipboard?.writeText === 'function') {
     try {
       await navigator.clipboard.writeText(text)
       return 'clipboard'
     } catch (error) {
+      // An older rejected asynchronous write must not start a new legacy
+      // write after the user has requested a different copy.
+      if (!isCurrent()) throw error
       try {
         copyWithExecCommand(text)
         return 'legacy'

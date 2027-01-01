@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManualCopyDialog, showManualCopy } from 'components/ManualCopyDialog'
+import { copyWithManualFallback, ManualCopyDialog, showManualCopy } from 'components/ManualCopyDialog'
 import { SourceEditorToolbar } from 'components/editor/source/SourceEditorHeader'
 import { CopyShortCodeButton } from 'components/viewer/CopyShortCodeButton'
 import { i18n } from '../i18n/i18n'
@@ -187,4 +187,52 @@ it('removes the transient textarea and restores focus even if execCommand throws
   await expect(writeTextToClipboard('secret')).rejects.toThrow('not supported')
   expect(document.querySelector('textarea')).toBeNull()
   expect(document.activeElement).toBe(original)
+})
+
+it('ignores a late rejected copy instead of overwriting a newer manual-copy dialog', async () => {
+  let rejectOld!: (error: Error) => void
+  const write = vi.spyOn(navigator.clipboard, 'writeText')
+  write.mockReturnValueOnce(new Promise<void>((_, reject) => (rejectOld = reject)))
+  write.mockRejectedValueOnce(new Error('new copy denied'))
+  const legacy = legacyCopy(() => true)
+  const second = { type: 'operation-set', id: 77 } as const
+  render(createElement(ManualCopyDialog))
+
+  let old!: Promise<boolean>
+  await act(async () => {
+    old = copyShortCode(target)
+    await copyShortCode(second)
+  })
+  const labels = i18n.common.manual_copy
+  const field = await screen.findByRole('textbox', { name: labels.content })
+  expect((field as HTMLTextAreaElement).value).toBe(toShortCode(second))
+
+  await act(async () => {
+    rejectOld(new Error('old copy denied'))
+    expect(await old).toBe(false)
+  })
+  expect(legacy).toHaveBeenCalledExactlyOnceWith('copy')
+  expect((field as HTMLTextAreaElement).value).toBe(toShortCode(second))
+  expect(toaster.show).not.toHaveBeenCalled()
+})
+
+it('a newer JSON copy supersedes any in-flight short-code fallback', async () => {
+  let rejectOld!: (error: Error) => void
+  const write = vi.spyOn(navigator.clipboard, 'writeText')
+  write.mockReturnValueOnce(new Promise<void>((_, reject) => (rejectOld = reject)))
+  write.mockResolvedValueOnce()
+  const legacy = legacyCopy(() => true)
+  const onError = vi.fn()
+  render(createElement(ManualCopyDialog))
+
+  const old = copyShortCode(target)
+  await act(async () => {
+    expect(await copyWithManualFallback('{}', onError)).toBe(true)
+    rejectOld(new Error('old copy denied'))
+    expect(await old).toBe(false)
+  })
+  expect(legacy).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog', { name: i18n.common.manual_copy.title })).toBeNull()
+  expect(onError).not.toHaveBeenCalled()
+  expect(toaster.show).not.toHaveBeenCalled()
 })
