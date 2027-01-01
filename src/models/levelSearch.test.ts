@@ -3,8 +3,8 @@ import { expect, it } from 'vitest'
 import { createLevelSearch } from './levelSearch'
 import type { Level } from './operation'
 
-function stage(catThree: string, stageId: string, name = '', catTwo = 'Story'): Level {
-  return { catThree, stageId, name, catTwo, catOne: 'Main', levelId: stageId, width: 10, height: 10 }
+function stage(catThree: string, stageId: string, name = '', catTwo = 'Story', catOne = 'Main'): Level {
+  return { catThree, stageId, name, catTwo, catOne, levelId: stageId, width: 10, height: 10 }
 }
 
 const stages = [
@@ -16,11 +16,16 @@ const stages = [
   stage('18-1', 'main_18-01'),
   stage('12-12（标准）', 'main_12-10'),
   stage('H12-1（标准）', 'hard_12-01', '惊霆行动-1', '惊霆无声'),
-  stage('H12-1（险地）', 'hard_12-01#s', '惊霆行动-1', '惊霆无声'),
+  stage('H12-1（险地）', 'hard_12-01#s', '险地行动', '惊霆无声'),
   stage('MT-S-1', 'act42side_s01'),
   stage('MT-S-4', 'act42side_s04'),
   stage('ZT-S-4', 'act29side_s04'),
   stage('MT-S-10', 'act42side_s10'),
+  stage('AA-1', 'act_a01', 'Foo-Bar Trial', 'Event Alpha'),
+  stage('BB-1', 'act_b01', 'Unrelated Title', 'Foo-Bar Event'),
+  stage('CC-1', 'act_c01', 'Random Title', 'Event Charlie', 'Foo-Bar Type'),
+  stage('FOO-BAR', 'act_d01', 'Foo-Bar Code', 'Event Delta'),
+  stage('DD-1', 'act_e01', 'Stage Echo', 'Baz-Qux Event'),
 ]
 
 const search = createLevelSearch(stages)
@@ -40,7 +45,13 @@ it('retains partial stage-code browsing and ranks exact codes first', () => {
 })
 
 it('keeps fuzzy searches for stage titles, categories, and explicit internal IDs', () => {
-  expect(labels('惊霆行动')).toContain('H12-1（标准）')
-  expect(labels('惊霆无声')).toContain('H12-1（险地）')
+  expect(labels('惊霆行动')).toEqual(['H12-1（标准）'])
+  expect(labels('惊霆无声')).toEqual(['H12-1（标准）', 'H12-1（险地）'])
   expect(labels('main_08-16')[0]).toBe('JT8-2')
+})
+
+it('finds literal hyphenated titles and both categories, after code matches and without duplicates', () => {
+  expect(labels('foo-bar')).toEqual(['FOO-BAR', 'AA-1', 'BB-1', 'CC-1'])
+  expect(labels('baz-qux')).toEqual(['DD-1'])
+  expect(labels('foo-baz')).toEqual([])
 })
