@@ -2,17 +2,21 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { ManualCopyDialog, showManualCopy } from 'components/ManualCopyDialog'
 import { SourceEditorToolbar } from 'components/editor/source/SourceEditorHeader'
 import { CopyShortCodeButton } from 'components/viewer/CopyShortCodeButton'
 import { i18n } from '../i18n/i18n'
 import { toShortCode } from '../models/shortCode'
 import { copyShortCode } from '../services/operation'
+import { writeTextToClipboard } from './clipboard'
 
 const toaster = vi.hoisted(() => ({ show: vi.fn() }))
 vi.mock('components/Toaster', () => ({ AppToaster: toaster }))
 
 afterEach(() => {
   cleanup()
+  showManualCopy(null)
+  Reflect.deleteProperty(document, 'execCommand')
   vi.useRealTimers()
   vi.restoreAllMocks()
   vi.clearAllMocks()
@@ -107,4 +111,80 @@ it.each([
   expect(write).toHaveBeenCalledExactlyOnceWith('{}')
   expect(toaster.show).not.toHaveBeenCalled()
   await waitFor(() => expect(toaster.show).toHaveBeenCalledExactlyOnceWith(toast))
+})
+
+// happy-dom implements the modern Clipboard API but not execCommand.
+function legacyCopy(impl: () => boolean) {
+  const copy = vi.fn(impl)
+  Object.defineProperty(document, 'execCommand', { value: copy, configurable: true })
+  return copy
+}
+
+it('selects the entire readonly in-viewport value and restores focus when the Clipboard API is missing', async () => {
+  vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard)
+  const original = render(createElement('button', {}, 'Copy button')).getByRole('button')
+  original.focus()
+  const copy = legacyCopy(() => {
+    const field = document.activeElement as HTMLTextAreaElement
+    expect(field.tagName).toBe('TEXTAREA')
+    expect(field.readOnly).toBe(true)
+    expect(field.selectionStart).toBe(0)
+    expect(field.selectionEnd).toBe(field.value.length)
+    expect(field.value).toBe('script\ncontents')
+    expect(field.style.top).toBe('0px')
+    expect(field.style.left).toBe('0px')
+    return true
+  })
+
+  await expect(writeTextToClipboard('script\ncontents')).resolves.toBe('legacy')
+  expect(copy).toHaveBeenCalledExactlyOnceWith('copy')
+  expect(document.querySelector('textarea')).toBeNull()
+  expect(document.activeElement).toBe(original)
+})
+
+it('falls back on a rejected modern write and never reports legacy success as verified', async () => {
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+  const copy = legacyCopy(() => true)
+  render(createElement(ManualCopyDialog))
+  await act(async () => {
+    expect(await copyShortCode(target)).toBe(false)
+  })
+
+  expect(copy).toHaveBeenCalledExactlyOnceWith('copy')
+  expect(toaster.show).not.toHaveBeenCalled()
+  const labels = i18n.common.manual_copy
+  const content = await screen.findByRole('textbox', { name: labels.content })
+  expect((content as HTMLTextAreaElement).value).toBe(toShortCode(target))
+  fireEvent.focus(content)
+  expect((content as HTMLTextAreaElement).selectionEnd).toBe(toShortCode(target).length)
+})
+
+it.each([true, false])(
+  'offers manual copying for operation sets in legacy browsers (execCommand: %s)',
+  async (success) => {
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard)
+    const copy = legacyCopy(() => success)
+    const set = { type: 'operation-set', id: 77 } as const
+    render(createElement('div', {}, createElement(CopyShortCodeButton, set), createElement(ManualCopyDialog)))
+    fireEvent.click(screen.getByRole('button', { name: i18n.components.viewer.CopyShortCodeButton.copy_secret_code }))
+    const labels = i18n.common.manual_copy
+    const content = await screen.findByRole('textbox', { name: labels.content })
+    expect((content as HTMLTextAreaElement).value).toBe(toShortCode(set))
+    expect(copy).toHaveBeenCalledExactlyOnceWith('copy')
+    expect(screen.queryByRole('button', { name: i18n.components.viewer.CopyShortCodeButton.copied })).toBeNull()
+    expect(toaster.show.mock.calls.every(([toast]) => toast.intent !== 'success')).toBe(true)
+  },
+)
+
+it('removes the transient textarea and restores focus even if execCommand throws', async () => {
+  vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined as unknown as Clipboard)
+  const original = render(createElement('button', {}, 'Copy button')).getByRole('button')
+  original.focus()
+  legacyCopy(() => {
+    throw new Error('not supported')
+  })
+
+  await expect(writeTextToClipboard('secret')).rejects.toThrow('not supported')
+  expect(document.querySelector('textarea')).toBeNull()
+  expect(document.activeElement).toBe(original)
 })

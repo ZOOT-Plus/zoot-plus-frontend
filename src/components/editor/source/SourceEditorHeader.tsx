@@ -1,3 +1,4 @@
+import { showManualCopy } from 'components/ManualCopyDialog'
 import { Button } from 'components/ui/Button'
 import { Icon } from 'components/ui/Icon'
 import { Menu, MenuItem } from 'components/ui/Menu'
@@ -47,12 +48,16 @@ export const SourceEditorToolbar: FC<SourceEditorToolbarProps> = ({ text, onChan
 
   const handleCopy = async () => {
     try {
-      await writeTextToClipboard(text)
+      if ((await writeTextToClipboard(text)) === 'legacy') {
+        showManualCopy(text)
+        return
+      }
     } catch (e) {
       AppToaster.show({
         message: t.components.editor.source.SourceEditorHeader.json_copy_failed({ error: formatError(e) }),
         intent: 'danger',
       })
+      showManualCopy(text)
       return
     }
 

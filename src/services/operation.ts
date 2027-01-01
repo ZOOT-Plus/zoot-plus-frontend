@@ -1,3 +1,4 @@
+import { showManualCopy } from 'components/ManualCopyDialog'
 import { AppToaster } from 'components/Toaster'
 
 import { i18n } from '../i18n/i18n'
@@ -61,8 +62,12 @@ export const handleLazyDownloadJSON = async (id: number, title: string) => {
 }
 
 export const copyShortCode = async (target: ShortCodeContent, { successToast = true } = {}) => {
+  const code = toShortCode(target)
   try {
-    await writeTextToClipboard(toShortCode(target))
+    if ((await writeTextToClipboard(code)) === 'legacy') {
+      showManualCopy(code)
+      return false
+    }
   } catch (e) {
     AppToaster.show({
       message: i18n.services.operation.shortcode_copy_failed({
@@ -70,6 +75,7 @@ export const copyShortCode = async (target: ShortCodeContent, { successToast = t
       }),
       intent: 'danger',
     })
+    showManualCopy(code)
     return false
   }
 

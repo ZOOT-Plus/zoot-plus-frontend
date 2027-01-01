@@ -2,6 +2,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { SWRConfig } from 'swr'
 
 import { GlobalErrorBoundary } from './components/GlobalErrorBoundary'
+import { ManualCopyDialog } from './components/ManualCopyDialog'
 import { Toaster } from './components/Toaster'
 import { I18NProvider } from './i18n/I18NProvider'
 import { FCC } from './types'
@@ -23,6 +24,7 @@ export const App: FCC = ({ children }) => {
           <BrowserRouter useTransitions={false}>
             <Toaster />
             {children}
+            <ManualCopyDialog />
           </BrowserRouter>
         </I18NProvider>
       </GlobalErrorBoundary>

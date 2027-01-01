@@ -1,5 +1,19 @@
 {
   "common": {
+    "manual_copy": {
+      "title": {
+        "cn": "手动复制",
+        "en": "Copy manually"
+      },
+      "description": {
+        "cn": "浏览器无法确认自动复制结果。如果剪贴板未更新，请选择或长按下方文本手动复制。",
+        "en": "The browser could not confirm the copy. If your clipboard did not update, select or long-press the text below to copy manually."
+      },
+      "content": {
+        "cn": "待复制内容",
+        "en": "Text to copy"
+      }
+    },
     "help": {
       "cn": "帮助说明",
       "en": "Help"
